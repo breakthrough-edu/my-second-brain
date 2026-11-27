@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="assets/hero.jpg" alt="My Second Brain: one vault, two wings, operated in plain conversation" width="100%">
+  <img src="assets/hero.jpg" alt="My 2nd Brain: one vault, two wings, operated in plain conversation" width="100%">
 </p>
 
-# My Second Brain
+# My 2nd Brain
 
 **The one asset that stays yours no matter which AI model ships next quarter.**
 
-A Claude Code skill that builds and runs a complete second brain for a business owner: one vault, two wings (your life in a personal wing, your business in a four-layer knowledge map), operated in plain conversation, with Obsidian as the viewing deck.
+A Claude Code skill that builds and runs a complete 2nd Brain for a business owner: one vault, two wings (your life in a personal wing, your business in a four-layer knowledge map), operated in plain conversation, with Obsidian as the viewing deck.
 
 And it does the two things note systems never do: it **grows its own memory** (every AI conversation becomes searchable history, and what a working session taught is written down at its closeout, while whoever was in it still remembers; nothing is kept until you approve the exact words), and it **keeps machines on guard** (a read-only inspector that sweeps the vault, plus a safety lock that blocks the one delete you cannot undo). The rules are not just written down; they are enforced.
 
@@ -30,7 +30,7 @@ Already running it? See [Updating](#updating), right below.
 
 Updating to the latest version is one line, and it never touches your vault, only the skill files.
 
-⚠️ **Read this before you update, if your vault was built before August 2026.** The vault's shape changed in that release: the business wing moved and gained an activity layer, folder doors changed name, and one frontmatter field was renamed. Because an update never touches your vault, **an older vault and a newer skill no longer describe the same house**, and the skill now notices instead of proceeding as though they matched. What that means in practice: it will tell you, in specifics, which parts differ; reading, answering, searching and the morning brief go on working; **and it will decline to move your files or open new rooms until you say what you want** (Capture and the tidy scan are the two that stop). Nothing is changed or deleted, and no migration runs behind your back. **There is no tool that upgrades an older vault to the new shape**: re-addressing a house full of real content, where rooms moved, doors were renamed and a frontmatter field changed name, is its own piece of work and it is not written. ⚠️ **Do not read that as the box being empty, and do not read the box as covering this.** `breakthrough-vault-migrator` does ship, and it does a different job: it brings material from somewhere else **into** a vault (another system, an export, years of loose folders), and it has no opinion about a vault this product itself built under an earlier version. If your vault is fine as it is, staying on your current version is a legitimate choice.
+⚠️ **Read this before you update, if your vault was built before August 2026.** The vault's shape changed in that release: the business wing moved and gained an activity layer, folder doors changed name, and one frontmatter field was renamed. Because an update never touches your vault, **an older vault and a newer skill no longer describe the same house**, and the skill now notices instead of proceeding as though they matched. What that means in practice: it will tell you, in specifics, which parts differ; reading, answering, searching and the morning brief go on working; **and it will decline to move your files or open new rooms until you say what you want** (Capture and the tidy scan are the two that stop). Nothing is changed or deleted, and no migration runs behind your back. **This product does not convert an older vault to the new shape.** ⚠️ **Do not read that as the box being empty, and do not read the box as covering this.** `breakthrough-vault-migrator` does ship, and it does a different job: it brings material from somewhere else **into** a vault (another system, an export, years of loose folders), and it has no opinion about a vault this product itself built under an earlier version. If your vault is fine as it is, staying on your current version is a legitimate choice.
 
 ```bash
 npx skills update -g my-second-brain
@@ -42,7 +42,7 @@ One thing the update command cannot do: the machine guards and session memory ar
 
 For the same reason, the weekly rhythm's doorbell lives in the command-base skill Setup generated for you, and an update never touches generated skills. A vault built before the rhythm changed keeps the doorbell it was born with; say **"update my maintenance doorbell"** and the skill brings the current one over, verifying through the installed path before it reports anything.
 
-One more thing an update brings but cannot switch on: a companion skill that joined the box after your setup night is refreshed in the payload but never linked into place. Say **"install the missing skills"** (or ask for one by name, such as **"connect my company wiki"**) and the skill installs what is not there yet, the same way Setup would have, and leaves everything already installed alone, except an older copy of the same skill (a standalone SOP Builder, say), which it names and replaces only on your yes.
+One more thing an update brings but cannot switch on: a companion skill that joined the box after your setup is refreshed in the payload but never linked into place. Say **"install the missing skills"** (or ask for one by name, such as **"connect my company wiki"**) and the skill installs what is not there yet, the same way Setup would have, and leaves everything already installed alone, except an older copy of the same skill (a standalone SOP Builder, say), which it names and replaces only on your yes.
 
 ## The idea underneath
 
@@ -67,16 +67,16 @@ The idea only works if the vault survives contact with daily life, and this is w
 ## What you get: four modes
 
 <p align="center">
-  <img src="assets/modes.svg" alt="Four modes, one conversation: Setup once, Capture room by room, Distill weekly, Create-My-Jarvis once at home" width="100%">
+  <img src="assets/modes.svg" alt="Four modes, one conversation: Setup once, Capture room by room, Distill weekly, Create-My-Jarvis once" width="100%">
 </p>
 
-**Setup** (six stations in two halves. The first three, in order: the foundation, the dashboard, the rest; the second half, when you say "continue setup": your first SOP, your company's Lark, the tables). Installs Obsidian if needed, builds a fully wired vault (every room has a front desk, navigation live from day zero), asks only two things (what to call you, and your business name), offers an optional calendar connection so your morning brief sees the day's schedule, and generates a **personal command-base skill named after your business**. You install one skill; it builds you another one that only fits you.
+**Setup** (six stations in two halves. The first three, in order: the foundation, the dashboard, the rest; the second half, when you say "continue setup": your first SOP, your company's Lark, the tables). Installs Obsidian if needed, builds a fully wired vault (every room has a front desk, navigation live from day zero), asks a few questions (starting with what to call you, and your business name), offers an optional calendar connection so your morning brief sees the day's schedule, and generates a **personal command-base skill named after your business**. You install one skill; it builds you another one that only fits you.
 
-**Capture** (15 min per room). Your Business Profile first, then one room at a time: clients, products, SOPs, whichever you pick. One question at a time, talking is fine, and there is a bulk lane when you already have material. Every session ends with one observation about your business you had not noticed, plus two good questions.
+**Capture** (15 to 20 min for a first room, about 10 after that). Your Business Profile first, then one room at a time: clients, products, SOPs, whichever you pick. One question at a time, talking is fine, and there is a bulk lane when you already have material. Every session ends with one observation about your business you had not noticed, plus two good questions.
 
 **Distill** (10 min weekly). Two halves behind one doorbell. First the anti-drift pass: the inspector sweeps, then orphans, misfiles, stale maps and the week's rollup. Then the distillation pass: the AI audits what the week's closeouts left behind and proposes what they add up to, up to a playbook when several methods have earned one. You only rule yes or no. The methodology layer of your business map fills from your judgment, never from raw capture.
 
-**Create-My-Jarvis** (45 to 60 min, at home). Two interviews, one about you and one about the character, that give your AI a real persona and a real understanding of who you are, so it stops sounding like a vending machine.
+**Create-My-Jarvis** (a light tier in one 45 to 60 min sitting, or a deep tier across three conversations). Two interviews, one about you and one about the character, that give your AI a real persona and a real understanding of who you are, so it stops sounding like a vending machine.
 
 ## The structure it builds
 
@@ -121,7 +121,7 @@ The handbook stays alive because answering and updating are the same motion. The
 
 ## The loop that keeps it alive
 
-Most second brains die the same death: capture keeps adding, nothing ever settles, and three months in, the vault is a junk drawer the owner no longer trusts. The weekly Distill ritual is this system's answer, and it is where the compounding happens.
+Most second brains die the same death: capture keeps adding, nothing ever settles, and three months in, the vault is a junk drawer you no longer trust. The weekly Distill ritual is this system's answer, and it is where the compounding happens.
 
 <p align="center">
   <img src="assets/loop.svg" alt="The weekly loop: capture, tidy scan, propose, you rule, the methodology layer grows, and your AI's answers get sharper week after week" width="100%">
@@ -146,7 +146,7 @@ Most AI setups have amnesia: every conversation starts from zero, and the fix yo
   <img src="assets/memory.svg" alt="The memory loop: sessions are the negatives, indexed and searchable; a closeout develops what one session taught; you approve the exact words; approved judgment is what the next session reads" width="100%">
 </p>
 
-- **Every conversation becomes searchable.** Session memory (optional, offered at setup, validated on macOS) is a small local tool that indexes Claude Code's own transcripts into a full-text search database, so "how did we solve that before?" gets answered from history. It reads only the transcripts, read-only; it writes only its own database in `~/.my-second-brain/`; it is purely local, with no network code and no background process. It is a filing cabinet, not a colleague who reads it over the weekend: it answers when somebody asks, and it never speaks first.
+- **Every conversation becomes searchable.** Session memory (optional, offered at setup, built for macOS) is a small local tool that indexes Claude Code's own transcripts into a full-text search database, so "how did we solve that before?" gets answered from history. It reads only the transcripts, read-only; it writes only its own database in `~/.my-second-brain/`; it is purely local, with no network code and no background process. It is a filing cabinet, not a colleague who reads it over the weekend: it answers when somebody asks, and it never speaks first.
 - **What a session taught is written down at its closeout.** Say "wrap up" and the `breakthrough-session-report` skill lands what the session actually produced, while whoever was in it still remembers: the lesson a pit earned, the decision that was made but never written, the task that got finished but never closed, what that task left that belongs in an asset room, the claim about you that is still a hypothesis rather than memory, and a one-paragraph baton your next session reads. Nothing reaches your methodology layer until you have seen the exact words.
 
 Same law as everywhere else in this system: the AI proposes, you rule. A memory that only ever grows goes stale, so the weekly distill audits what closeouts left behind and proposes what to promote, what to merge, and what to retire. That is what "grows its own memory" means here, and it is the part a notes app cannot copy, because the raw material is your working history with the AI itself.
@@ -160,16 +160,16 @@ Written rules die without enforcement, so the rules that matter most are backed 
 </p>
 
 - **The inspector** (`scripts/checkup.py`): a read-only hygiene sweep over the whole vault, run before every weekly tidy.
-- **The safety lock** (offered at setup, validated on macOS): a hook that blocks recursive deletes aimed at your vault or your skills folder, the one category of accident there is no undo for.
+- **The safety lock** (offered at setup, built for macOS): a hook that blocks recursive deletes aimed at your vault or your skills folder, the one category of accident there is no undo for.
 - **The frontmatter guard** (offered in the same breath): a hook that judges a note at the moment it is about to be born. A filename that breaks the doctrine or frontmatter that breaks the record schema is refused, and on a pass the session is handed the filing protocol, so notes get filed by the law rather than from memory. It reads the law live out of your vault's own constitution, so it can never disagree with the weekly inspector.
 
 One contract across every one of them: machines find, block, and propose. Only you rule.
 
 ## Create-My-Jarvis: your AI gets a character
 
-Out of the box, every AI assistant is the same person: helpful, generic, nobody's. The fourth mode is where that ends, and it is the part owners remember.
+Out of the box, every AI assistant is the same person: helpful, generic, nobody's. The fourth mode is where that ends, and it is the part people remember.
 
-Two interviews, done at home in a quiet hour:
+Two interviews, done in a quiet hour:
 
 - **The profile interview** (ten questions) writes down who you actually are: how you really make hard decisions (the pattern, not the aspiration), what kind of criticism lands with you, what money does for you. Answers are transcribed near verbatim. Thin answers make a thin profile, and the skill says so instead of inventing personality to fill the gaps.
 - **The soul interview** (eight beats) has you author a character: its name and why the name matters, what it should do first when you ship something hard, what it should do first when you are stuck, what it must never do, and at least three voice rules concrete enough to test a single sentence against.
@@ -195,7 +195,7 @@ Setup also installs a few smaller skills that travel inside this one's payload, 
 - **`breakthrough-sop-builder`** gets one process out of your head and into an SOP your staff can follow, in one sitting: the steps as they are done today (the Before), the new way two fresh AI agents work out and you rule on (the After), where every record is born and which hand touches it, and a swimlane map with Before and After boards and a Master Table you can expand and filter. With your brain behind it, it also reprints a Machinery Roster for each business: every Pipe, Watcher and Gate bot that business's processes need, counted and named by rule. It is still published on its own (`breakthrough-edu/breakthrough-sop-builder`) for anyone without a vault, and hand-writing an SOP stays legal.
 - **`breakthrough-base-schema-design`** designs your company's Data Hub tables in one guided interview, starting from the records your first SOP already named, and leaves a plan a fresh session builds from. It is what Station 6 runs. Its old home, `breakthrough-edu/breakthrough-database-skills`, keeps a copy printed from this one at each release.
 - **`breakthrough-wiki-sync`** gives your team a read-only mirror of the parts of your brain written for them: your SOPs, your methodology, your systems, your own brands' assets. One way, never back; your brain stays the source, the wiki is always the latest copy, and a teammate who wants a page changed asks its author (in a company, as a knowledge CR through a Gate bot), so nothing is ever edited in the wiki itself. It is asleep until you say "connect my company wiki", and after that it pushes what changed each time a session closes out, with no background process on your machine. Lark is the first wiki it speaks to; the rules are written so another could follow.
-- **`breakthrough-knowledge-map`** lays out who in the company keeps which part of its shared knowledge, in one sitting with the Chief once a second person works in the system: one row per topic (its home folder, its keeper, who reads it, what the SOPs still need) in the registry's Knowledge Map, and each Lead's second brain told what is theirs. In a company of one it says so in one line and waits.
+- **`breakthrough-knowledge-map`** lays out who in the company keeps which part of its shared knowledge, in one sitting with the Chief once a second person works in the system: one row per topic (its home folder, its keeper, who reads it, what the SOPs still need) in the registry's Knowledge Map, and each Lead's 2nd Brain told what is theirs. In a company of one it says so in one line and waits.
 
 ## Tools that live outside the box
 
@@ -214,7 +214,7 @@ These have nothing to do with this vault and it needs none of them. They are lis
 - **`breakthrough-meta-performance-skills`** is one repo carrying more than one skill: `breakthrough-performance-db-setup` installs a Meta ad performance database and wires the daily sync, and `breakthrough-performance-analysis` reads that database each week and says in plain language whose problem the numbers are.
 - **`breakthrough-content-engine`** takes one business objective and returns a whole cycle of content planning, down to the draft. ⚠️ It works in Chinese, unlike everything else on this page.
 
-Each installs the same way: `npx skills add -g breakthrough-edu/<repo-name>`. Or, once your second brain is set up, say **"install more skills"**: it shows most of these and a few more (an LLM council, an evaluator agent, Grill Me), installs the ones you pick, and never installs a second copy of a skill that is already in the box.
+Each installs the same way: `npx skills add -g breakthrough-edu/<repo-name>`. Or, once your 2nd Brain is set up, say **"install more skills"**: it shows most of these and a few more (an LLM council, an evaluator agent, Grill Me), installs the ones you pick, and never installs a second copy of a skill that is already in the box.
 
 ## Design decisions
 
@@ -253,21 +253,21 @@ The trigger is deliberately human-sized: when the same lesson shows up in that l
 - Obsidian has no permission layers; if staff need a piece, export that piece.
 - Not an ERP and not a CRM. Structured high-frequency data stays in the systems built for it.
 - Early insights are observations, and the skill says so honestly. Depth comes from months of captured judgment, not from week one.
-- The machine guards and session memory are validated on macOS, the machine this is built on. The vault, the modes, and the inspector work everywhere, with one exception worth naming rather than burying: the branch inside Setup that installs your generated command-base skill behaves differently on Windows and is not verified there (details in the Windows self-serve path below). On Windows and Linux, Setup says so plainly and then tries each guard anyway, with a real probe on your machine deciding whether it counts as installed; Windows owners who want session memory have a documented, self-driven route (see [Windows self-serve path](#windows-self-serve-path)).
+- The machine guards and session memory are built for macOS. On Windows and Linux, Setup tries each guard and a probe on your machine decides whether it counts as installed. On Windows your generated command-base skill is installed as a copy, not a link (see the Windows path below). Windows users who want session memory have a documented, self-driven route (see [Windows self-serve path](#windows-self-serve-path)).
 
 ## Requirements
 
 - [Claude Code](https://claude.com/claude-code)
 - [Obsidian](https://obsidian.md) (free; the skill can install it for you). The dashboard is a plain HTML page the vault writes, so no plugin is needed for it.
 - Python 3, for the inspector, the guards, the dashboard and session memory. macOS ships everything they need; on Windows use Python from python.org (not Anaconda, whose SQLite lacks the FTS5 extension session memory needs).
-- Works on macOS, Windows, Linux. The machine guards and session memory are validated on macOS only; see Honest boundaries and the [Windows self-serve path](#windows-self-serve-path) below.
+- Works on macOS, Windows, Linux. The machine guards and session memory are built for macOS; see Honest boundaries and the [Windows self-serve path](#windows-self-serve-path) below.
 - English or 中文 interaction; your choice at setup.
 
 ## Windows self-serve path
 
-The vault, the Obsidian layer, and the inspector work on Windows as-is. The four modes run there too, with one branch inside Setup that behaves differently and is described below. The machine-layer pieces are validated on macOS only. This is how a Windows owner gets what is portable and knows what is not.
+The vault, the Obsidian layer, and the inspector work on Windows as-is. The four modes run there too, with one branch inside Setup that behaves differently and is described below. The machine guards are built for macOS. This is what a Windows user gets and how.
 
-**How your command-base skill gets installed, and the one trade in it.** On macOS and Linux, Setup symlinks the generated skill from your vault into `~/.claude/skills/`, so editing the vault copy edits the live skill. **On Windows the default is a plain copy**, which means an edit to the vault copy does not reach the live skill until it is copied over again. That is handled rather than ignored: the retrofit path reads the installed file back and re-copies before it will report that anything changed, so you do not get told about an update you cannot load. If you would rather have the link behaviour, Setup can make a **junction** instead (`mklink /J`, no elevation needed) when you ask for it, and it will tell you the trade first: the safety lock below is the thing that stops a recursive delete from following that link into your vault, **and the safety lock is unverified on Windows**. A copy cannot be followed, which is the one advantage the copy has. Junctions also do not work on network paths, and can confuse a sync client if your vault lives inside OneDrive or Dropbox.
+**How your command-base skill gets installed, and the one trade in it.** On macOS and Linux, Setup symlinks the generated skill from your vault into `~/.claude/skills/`, so editing the vault copy edits the live skill. **On Windows the default is a plain copy**, which means an edit to the vault copy does not reach the live skill until it is copied over again. That is handled rather than ignored: the retrofit path reads the installed file back and re-copies before it will report that anything changed, so you do not get told about an update you cannot load. If you would rather have the link behaviour, Setup can make a **junction** instead (`mklink /J`, no elevation needed) when you ask for it, and it will tell you the trade first: the safety lock below is the thing that stops a recursive delete from following that link into your vault, **and the safety lock is built for macOS**. A copy cannot be followed, which is the one advantage the copy has. Junctions also do not work on network paths, and can confuse a sync client if your vault lives inside OneDrive or Dropbox.
 
 **Session memory works on native Windows**, as long as your Python ships SQLite with the FTS5 extension. Run Claude Code on native Windows (the PowerShell or CMD installer). WSL works too, but if your vault lives on the Windows drive (reached from WSL as `/mnt/c/...`), file operations and search run 5 to 20 times slower, so native is the recommended path.
 
@@ -281,9 +281,9 @@ The vault, the Obsidian layer, and the inspector work on Windows as-is. The four
 5. On first run the tool probes for FTS5. If it reports FTS5 missing, you are almost certainly on Anaconda; switch to python.org Python and run it again.
 6. The inspector (`checkup.py`) runs the same way and needs nothing special.
 
-**What is unverified on Windows: the safety lock.** It is built and validated on macOS. Setup will try to install it and then probe it on your machine; if the probe fails it says so, and then there is no machine-level block on accidental recursive deletes of your vault or skills folder. Lean on your own backups in that case. ⚠️ This is also why the copy install is the Windows default: with a copy there is no link for a recursive delete to follow into your vault, so a missing lock costs you less. Taking the junction gives that back up, on a platform where the lock may not be watching.
+**The safety lock is built for macOS.** Setup will try to install it and then probe it on your machine; if the probe fails it says so, and then there is no machine-level block on accidental recursive deletes of your vault or skills folder. Lean on your own backups in that case. ⚠️ This is also why the copy install is the Windows default: with a copy there is no link for a recursive delete to follow into your vault, so a missing lock costs you less. Taking the junction gives that back up, on a platform where the lock may not be watching.
 
-This path is best-effort and community-validated rather than officially tested on Windows: it is built on macOS and we have no Windows machine to verify against, which is why the FTS5 probe hands you a clear pass or fail rather than the skill claiming "works on Windows." If something breaks, tell us; it feeds the next iteration.
+On Windows each step checks itself: the FTS5 probe gives you a clear pass or fail, and Setup falls back to the copy install when a step does not pass.
 
 ## Repo layout
 
@@ -293,13 +293,13 @@ The skill payload lives in [`my-second-brain/`](my-second-brain/) (the nesting i
 
 Beside it, [`dev/citations-accept.py`](dev/citations-accept.py) holds the guardian's citation table to its own form: every citation there is a file plus a string that appears verbatim in that file, never a line number. **Run it after editing any file that table cites**, and after editing the table. ⭐ The reason it tests anchors rather than line numbers is on paper in the script's own header: a line number can only be tested for landing on a non-blank line, which passes green on a citation that has quietly slid onto unrelated code, and a check that certifies a broken file as healthy is worse than no check at all.
 
-And [`dev/report-back-accept.py`](dev/report-back-accept.py) holds three pieces of written behaviour in place: the report-back loop (a handoff carries a return address, and the closing session sends the report's path back and names the result in one of four words), the chip (a handoff queued as the next session's opening message still carries that address, and the click that starts it stays the owner's) and the weekly check that every playbook folder has its memory pointer. **Run it after editing any of the five files it names.** Run bare, it checks the text as it stands and stays valid after a merge; given a base ref, it also holds a branch under review to its scope (red lines on every added line, the frozen files untouched, nothing unexpected changed). ⛔ A green run means the text is where it belongs and keeps the red lines; whether a session that has never seen that text can follow it is a question only a clean session answers, by doing it, and the script says so in its last line.
+And [`dev/report-back-accept.py`](dev/report-back-accept.py) holds three pieces of written behaviour in place: the report-back loop (a handoff carries a return address, and the closing session sends the report's path back and names the result in one of four words), the chip (a handoff queued as the next session's opening message still carries that address, and the click that starts it stays yours) and the weekly check that every playbook folder has its memory pointer. **Run it after editing any of the five files it names.** Run bare, it checks the text as it stands and stays valid after a merge; given a base ref, it also holds a branch under review to its scope (red lines on every added line, the frozen files untouched, nothing unexpected changed). ⛔ A green run means the text is where it belongs and keeps the red lines; whether a session that has never seen that text can follow it is a question only a clean session answers, by doing it, and the script says so in its last line.
 
 And [`dev/sop-flow-accept.py`](dev/sop-flow-accept.py) holds the SOP Builder's data flow in place (Station 4): the Before and After step tables and the two data tables of an SOP note with their closed vocabularies, the map's two boards and its Master Table drawn from them, the interview's shape pinned in the skill text, the Machinery Roster printed from every SOP, and the print into the standalone repo. Its fixture is an invented trader's order-to-payment process in `dev/fixtures/sop-flow/`. **Run it after editing anything under `skills/breakthrough-sop-builder/` or `scripts/machinery-roster/`.** [`dev/print-standalone-sop-builder.py`](dev/print-standalone-sop-builder.py) is the release step that replaces the standalone `breakthrough-sop-builder` repo's skill folder with the payload's, whole; ⛔ that repo is never edited by hand.
 
-And [`dev/step23-round2-accept.py`](dev/step23-round2-accept.py) is a regression suite built from replies recorded on a real Lark tenant: no lark-cli api path carries a query, wiki-sync's `--profile`, every `--approval` kept and read back, the five scope lists as data with `registry.py scopes` and `login-check`, each lark-cli refusal's `Next:` line by its cause, Lark's `[url](url)` cells, the bracket rule's shared cases, and a handful of file fixes. **Run it after editing `scripts/registry/`, `scripts/wiki-sync/`, the registry schema's scope lists or bracket rule, or any reference it names.**
+And [`dev/step23-round2-accept.py`](dev/step23-round2-accept.py) is a regression suite for the registry and wiki-sync command lines: no lark-cli api path carries a query, wiki-sync's `--profile`, every `--approval` kept and read back, the five scope lists as data with `registry.py scopes` and `login-check`, each lark-cli refusal's `Next:` line by its cause, Lark's `[url](url)` cells, the bracket rule's shared cases, and a handful of file fixes. **Run it after editing `scripts/registry/`, `scripts/wiki-sync/`, the registry schema's scope lists or bracket rule, or any reference it names.**
 
-And [`dev/step23-round3-accept.py`](dev/step23-round3-accept.py) is a second regression suite built from the same recorded replies: every login line is the login's whole line, built from the registry schema's `logins` by `registry.py login-line`, `login-check` tells the app, the login and "cannot be granted" apart with `scope_supersets` counting, `scopes --check` names every extra and missing scope of an app's Export on the schema's shared `scope_check` cases and on recorded Exports, a Gate bot's record lines refused on the free plan, and the Operations Base's time zone with Request times written as epoch milliseconds.
+And [`dev/step23-round3-accept.py`](dev/step23-round3-accept.py) is a second regression suite for logins and scope checks: every login line is the login's whole line, built from the registry schema's `logins` by `registry.py login-line`, `login-check` tells the app, the login and "cannot be granted" apart with `scope_supersets` counting, `scopes --check` names every extra and missing scope of an app's Export on the schema's shared `scope_check` cases and on sample Exports, a Gate bot's record lines refused on the free plan, and the Operations Base's time zone with Request times written as epoch milliseconds.
 
 And [`dev/re-home-accept.py`](dev/re-home-accept.py) holds `references/re-home.md` (taking over a leaver's pages) to the two scripts it drives: every `org.py` and `wiki-sync` command in it is checked against their own parsers, then the whole flow runs against their fakes. **Run it after editing `references/re-home.md`, `scripts/registry/org.py` or wiki-sync's command line.**
 

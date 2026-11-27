@@ -1,6 +1,6 @@
-# My Second Brain
+# My 2nd Brain
 
-A Claude Code skill that builds and runs a complete second brain for a business owner: one vault, two wings (your life in a personal wing, your business in a four-layer knowledge map), operated in plain conversation with Obsidian as the viewing deck.
+A Claude Code skill that builds and runs a complete 2nd Brain for a business owner: one vault, two wings (your life in a personal wing, your business in a four-layer knowledge map), operated in plain conversation with Obsidian as the viewing deck.
 
 The idea underneath: **AI execution is cheap now; what is scarce is your judgment having a home.** Models keep changing; your knowledge base, plain markdown files on your own disk, stays yours.
 
@@ -40,7 +40,7 @@ The structural rules live in your vault after setup (`99_Meta/structure-doctrine
 - [Claude Code](https://claude.com/claude-code)
 - [Obsidian](https://obsidian.md) (free; the skill can install it for you). It is the reading and graph surface. The dashboard is a generated HTML file that opens in any browser, so it needs no plugin.
 - Python 3, for the inspector and session memory. macOS ships everything they need; on Windows use Python from python.org (not Anaconda, whose SQLite lacks the FTS5 extension session memory needs).
-- Works on macOS, Windows, Linux, with two honest caveats. The optional machine guards are macOS-gated: the safety lock is macOS only, and the session-memory install step is written for macOS. And **Windows is best-effort rather than tested**: this skill is built on macOS and we have no Windows machine to verify against, so the Windows install path (a plain folder copy for your generated command-base skill by default, with a `mklink /J` junction available on request once Setup has told you what you give up by taking it) is written to verify itself and fall back cleanly rather than to promise it works. Full detail in Honest boundaries and the Windows self-serve path on the [repo front page](https://github.com/breakthrough-edu/my-second-brain).
+- Works on macOS, Windows, Linux, with two honest caveats. The optional machine guards are macOS-gated: the safety lock is macOS only, and the session-memory install step is written for macOS. On Windows, your generated command-base skill is installed as a plain folder copy by default, with a `mklink /J` junction available on request once Setup has told you what you give up by taking it. Each step verifies itself and falls back to the copy. Full detail in Honest boundaries and the Windows self-serve path on the [repo front page](https://github.com/breakthrough-edu/my-second-brain).
 
 ## License
 

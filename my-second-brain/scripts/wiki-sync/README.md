@@ -11,7 +11,7 @@ Standard library only, Python 3.9 or newer. Lark calls go through `lark-cli` (ve
 
 ## Rules the code holds
 
-- **Link sharing is closed after every create or overwrite, and read back.** Lark makes every new wiki page readable by anyone in the organization who has the link, children included, whatever the parent says (seen on a real Lark tenant). The subtree root is the first node closed. A close that does not read back as `closed` fails that page: it is not recorded as pushed and the next push tries again.
+- **Link sharing is closed after every create or overwrite, and read back.** Lark makes every new wiki page readable by anyone in the organization who has the link, children included, whatever the parent says. The subtree root is the first node closed. A close that does not read back as `closed` fails that page: it is not recorded as pushed and the next push tries again.
 - **The Lark owner moves to the Chief's account** (`--chief-id`) right after the node is closed and read back. The page author keeps edit, so later pushes still overwrite, but can no longer reopen link sharing or delete the page. From then on the page author cannot even read the node's link sharing (Lark answers `1063002`); the manifest records such a node as `held`, and its sharing is checked only by the Chief's own weekly sharing sweep (the auditor reads pages, never sharing: it reads only the day of that sweep). The Chief's own brain sets no `--chief-id` and every node stays `self`.
 - **Nothing deletes a wiki page**. A note that left the layers is archived with `--archive-removed`: moved out of the audience folders into the subtree's `Archive` folder (shared with no Gate bot), titled `Archived · ...`, a banner on top, its own app shares removed, its address unchanged. `--delete-removed` is the 0.1 name and archives too. A new page that fails its read-back keeps its node with an empty fingerprint, and the next push fills the same node in.
 - **No company index page** is built or kept: each person's index is Lark's own Shared With Me, the subtree tree and search.
@@ -80,7 +80,7 @@ Only tags from the DocxXML reference: `p`, `h1` to `h6`, `b`, `em`, `del`, `code
 
 ## Provider contract
 
-An adapter implements `do_create_node`, `do_overwrite`, `do_read_back`, `do_rename`, `do_resolve` (title, parent, Lark owner), `do_close_link_sharing`, `do_read_link_sharing`, `do_transfer_owner`, `do_move`, `do_share_app`, `do_unshare_app`, `do_app_members`, `do_children` and `do_registry_rows`, and raises `ProviderError` with `fatal` (stop the run) or `denied` (this identity may not do that to this node). There is no public delete. The Lark adapter's 0.2 verbs follow the shapes first tested by hand on a real Lark tenant; they have since run from this module against real tenants.
+An adapter implements `do_create_node`, `do_overwrite`, `do_read_back`, `do_rename`, `do_resolve` (title, parent, Lark owner), `do_close_link_sharing`, `do_read_link_sharing`, `do_transfer_owner`, `do_move`, `do_share_app`, `do_unshare_app`, `do_app_members`, `do_children` and `do_registry_rows`, and raises `ProviderError` with `fatal` (stop the run) or `denied` (this identity may not do that to this node). There is no public delete.
 
 ## Tests
 

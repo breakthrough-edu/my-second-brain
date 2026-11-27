@@ -46,7 +46,7 @@
   <rect x="1190" y="180" width="330" height="280" rx="18" fill="#131318" stroke="#FF6600" stroke-opacity="0.55" stroke-width="1.5"/>
   <text x="1355" y="238" text-anchor="middle" font-size="20" font-weight="600" letter-spacing="2" fill="#FF7A26">CREATE-MY-JARVIS</text>
   <rect x="1272" y="256" width="166" height="26" rx="13" fill="#FF6600" fill-opacity="0.12" stroke="#FF6600" stroke-opacity="0.5" stroke-width="1"/>
-  <text x="1355" y="274" text-anchor="middle" font-size="12" letter-spacing="2" fill="#FF9A5C">ONCE, AT HOME</text>
+  <text x="1355" y="274" text-anchor="middle" font-size="12" letter-spacing="2" fill="#FF9A5C">ONCE</text>
   <text x="1355" y="330" text-anchor="middle" font-size="14" fill="#FF9A5C" font-family="Menlo, monospace">"create my jarvis"</text>
   <text x="1355" y="366" text-anchor="middle" font-size="14" fill="#85858E">two interviews, your AI</text>
   <text x="1355" y="390" text-anchor="middle" font-size="14" fill="#85858E">gets a real character</text>

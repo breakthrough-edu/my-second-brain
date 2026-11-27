@@ -35,9 +35,9 @@ The cases: a Base or a table deleted and gone from Lark's recycle bin, the Chief
 7. **Read back** (rule 4), then **the links** (rule 5).
 8. **Requests and Sharing Sweeps** come back the same way into Operations, only what is missing. A Request restored keeps its words, kind and status as the backup holds them; one restored as Open goes back to whoever it was assigned to.
 
-## What is still unproven
+## Check these by eye the first time
 
-These have not been tried on a real company's Lark, so the first time each happens, check the result by eye with the Chief:
+The first time each of these happens, check the result by eye with the Chief:
 
 - How long Lark keeps a Base's history, and its recycle bin, on the free plan and on Pro.
 - That putting a whole Base back to a point in time also undoes every good change made after it (the steps above assume it does, and say so before it is pressed).

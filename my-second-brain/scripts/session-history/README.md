@@ -24,7 +24,7 @@ python3 -m session_history ingest        # or: ./sh ingest
 
 # Cross-session full-text search (ranked, with snippets)
 ./sh search "rm -rf symlink"
-./sh search "GHL order form product picker"
+./sh search "invoice template wording"
 
 # One session, chronological
 ./sh show <session-id>          # accepts a uuid prefix
@@ -115,22 +115,6 @@ tests/                 unittest suite
 tests/fixtures/        small committed jsonl corpus + generator
 ```
 
-## Two copies, one source
+## A vendored copy
 
-This package lives in two places: a standalone dev-bench repo (where
-development happens) and a vendored copy inside the `my-second-brain` skill
-payload at `scripts/session-history/` (what installs ship). If you are reading
-this inside the skill payload, you have the vendored copy; it is complete and
-self-contained, nothing else to fetch.
-
-Every product release re-syncs the package from the dev bench into the payload
-as a fixed release step, so the two copies never drift:
-
-```bash
-rsync -av --delete \
-  --exclude .git --exclude data --exclude __pycache__ --exclude .DS_Store \
-  <dev-bench>/session-history/ \
-  <product-repo>/my-second-brain/scripts/session-history/
-```
-
-Run the tests in BOTH locations after syncing.
+This is a vendored copy. It is complete and self-contained, nothing else to fetch.
