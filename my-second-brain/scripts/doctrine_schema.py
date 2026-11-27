@@ -22,7 +22,7 @@ WHAT IT READS, AND WHY IT HARD-CODES NO FAMILY OR FIELD NAMES
     Section 8 opens with a meta-rule comment that describes its own shape:
     which keys are reserved, and what an unreserved key means. This reader
     obeys that comment rather than a list of names baked in here. Two reasons,
-    both measured rather than assumed (see the 2026-08-15 harness session):
+    both measured rather than assumed:
 
       1. Walking by the meta-rule writes ZERO family names and ZERO field
          names into this file. Hard-coding those would have meant naming every
@@ -87,9 +87,14 @@ PYYAML IS A REAL DEPENDENCY, AND ITS ABSENCE IS LOUD
     the exact failure this file exists to prevent, so it uses PyYAML.
 
     That is a departure from "standard library only", and it is deliberate:
-    the alternative was a schema reader nobody could trust. The import failing
-    raises SchemaUnavailable, which carries the exact install command for the
-    interpreter that is running. Callers MUST surface that as an error.
+    the alternative was a schema reader nobody could trust. So the payload
+    SHIPS it: the pure-Python PyYAML (its yaml/ package and LICENSE) sits in
+    scripts/vendor/, and the reader falls back to it when the interpreter has
+    no PyYAML of its own. A fresh Python with nothing installed reads the law
+    the same on macOS, Windows and Linux. Only a vendored copy that is missing
+    or broken raises SchemaUnavailable, which carries the exact install
+    command for the interpreter that is running. Callers MUST surface that as
+    an error.
 
     ⛔ A caller may NOT downgrade a missing PyYAML into "check skipped, 0
     findings". Zero findings is indistinguishable from a clean vault, and a
@@ -117,7 +122,7 @@ class SchemaUnavailable(SchemaError):
 def install_hint():
     """The pip command that actually works on the interpreter now running.
 
-    Measured on macOS 2026-08-16 across the three interpreters a Mac commonly
+    Measured on macOS across the three interpreters a Mac commonly
     carries, because guessing here produces advice that fails in front of the
     user:
 
@@ -147,26 +152,45 @@ def install_hint():
     return cmd, user_site, managed
 
 
+VENDOR_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "vendor")
+
+
 def _load_yaml_module():
+    """PyYAML: the interpreter's own copy if it has one, else the pure-Python
+    copy that ships in scripts/vendor/ (so a fresh Python with nothing
+    installed reads the law). The install hint is only for a vendored copy
+    that is missing or broken."""
     try:
         import yaml  # noqa: F401
         return yaml
     except ImportError:
-        cmd, user_site, managed = install_hint()
-        flavour = ("This interpreter is externally managed (PEP 668), so plain "
-                   "`--user` is refused on its own and the command below adds "
-                   "--break-system-packages. It writes into the per-user site "
-                   "directory only; nothing the package manager owns is touched."
-                   if managed else
-                   "This interpreter accepts a plain per-user install.")
-        raise SchemaUnavailable(
-            "PyYAML is not installed for %s, so section 8 of the structure "
-            "doctrine cannot be read and NOTHING it declares can be enforced. "
-            "%s\n  install:   %s\n  lands in:  %s\n"
-            "Ask before installing, then re-run. Do not treat this as a check "
-            "that can be skipped: a report with no findings because nothing "
-            "was read looks exactly like a healthy vault."
-            % (sys.executable or "python3", flavour, cmd, user_site))
+        pass
+    vendor_error = "scripts/vendor/yaml is not in this payload"
+    if os.path.isdir(os.path.join(VENDOR_DIR, "yaml")):
+        if VENDOR_DIR not in sys.path:
+            sys.path.append(VENDOR_DIR)
+        try:
+            import yaml  # noqa: F401,F811
+            return yaml
+        except Exception as e:  # a broken copy, not a missing one
+            sys.modules.pop("yaml", None)
+            vendor_error = "the copy in scripts/vendor/yaml did not load (%s)" % e
+    cmd, user_site, managed = install_hint()
+    flavour = ("This interpreter is externally managed (PEP 668), so plain "
+               "`--user` is refused on its own and the command below adds "
+               "--break-system-packages. It writes into the per-user site "
+               "directory only; nothing the package manager owns is touched."
+               if managed else
+               "This interpreter accepts a plain per-user install.")
+    raise SchemaUnavailable(
+        "PyYAML is not installed for %s and %s, so section 8 of the structure "
+        "doctrine cannot be read and NOTHING it declares can be enforced. "
+        "The cleanest fix is to install this product again, which puts the "
+        "copy back. %s\n  install:   %s\n  lands in:  %s\n"
+        "Ask before installing, then re-run. Do not treat this as a check "
+        "that can be skipped: a report with no findings because nothing "
+        "was read looks exactly like a healthy vault."
+        % (sys.executable or "python3", vendor_error, flavour, cmd, user_site))
 
 
 # --------------------------------------------------------------------------

@@ -444,7 +444,7 @@ def _read_task_law(scan, vault):
     try:
         schema = doctrine_schema.load_schema(vault, meta_dir=META_DIR)
     except doctrine_schema.SchemaUnavailable:
-        scan.task_law_unread = "PyYAML is not installed for this python3"
+        scan.task_law_unread = "PyYAML could not be loaded for this python3 (neither installed nor the shipped copy)"
         return
     except doctrine_schema.SchemaError as exc:
         scan.task_law_unread = str(exc)

@@ -14,9 +14,9 @@ A test page. Every construct below is one thing Obsidian writes that a wiki conv
 ## 1. Links
 
 - Bare wikilink: [[_Lark-Guide]]
-- Aliased wikilink: [[2026-10-21-company-knowledge-sot-is-each-hods-second-brain-one-way-synced-to-the-wiki|the 10/21 decision]]
+- Aliased wikilink: [[2026-10-21-the-wiki-is-a-one-way-mirror-of-each-brain|the 10/21 decision]]
 - Heading wikilink: [[_Lark-Guide#Recent runs]]
-- Path-qualified wikilink: [[04_Breakthrough-Business-Wing/04_Methodology/Playbooks/lark/_Lark-Guide|guide]]
+- Path-qualified wikilink: [[04_Acme-Business-Wing/04_Methodology/Playbooks/lark/_Lark-Guide|guide]]
 - Ordinary markdown link: [Lark](https://www.larksuite.com)
 - Embedded image: ![[sample-image.png]]
 

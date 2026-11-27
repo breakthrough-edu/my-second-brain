@@ -67,4 +67,4 @@ maintained_by: AI (with owner approval)
 
 ## Revision log
 
-- **{{DATE}}**: v0 from the Create-My-Jarvis profile interview.
+- **{{DATE}}**: opened empty at vault setup.

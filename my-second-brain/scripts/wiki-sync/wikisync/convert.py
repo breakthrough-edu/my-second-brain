@@ -14,10 +14,19 @@ import html
 import os
 import re
 
+# The first block of every page. The Contribution Space sentence is gone
+# (by design: staff never touch the wiki; a change goes to
+# the page author, as a knowledge CR through a Gate bot in a company).
 HEADER_TEMPLATE = (
-    "Owner: {owner} · Reviewed: {date} · Source: the owner's second brain. "
-    "This page is a read-only mirror; suggestions go to the Contribution Space."
+    "Page author: {owner} · Reviewed: {date} · Source: the page author's second brain. "
+    "This page is a read-only mirror: an edit made here is overwritten by the next push; "
+    "a change goes to the page author."
 )
+# Printed instead of a date when the note carries neither last_verified nor
+# updated (the review dates doctrine law 7 names). Never stamp
+# today's date on a page nobody reviewed.
+NOT_REVIEWED = "not yet reviewed"
+HEADER_RE = re.compile(r"^(?:Page author|Owner): (.*?) · Reviewed: (.*?) · Source: ")
 FOOTER_TEMPLATE = "Published {date} · fingerprint {fingerprint}"
 
 # Children a callout (and, to be safe, a blockquote) may hold.
@@ -102,8 +111,8 @@ def read_frontmatter(text):
     return {}, text
 
 
-def page_title(body, filename):
-    """First H1 of the body (outside code fences), else the file stem."""
+def first_h1(body):
+    """The first H1 of the body, outside code fences, or ""."""
     in_fence = None
     for line in body.split("\n"):
         m = FENCE_OPEN_RE.match(line)
@@ -117,7 +126,20 @@ def page_title(body, filename):
         h = HEADING_RE.match(line)
         if h and len(h.group(1)) == 1:
             return h.group(2).strip()
-    return os.path.splitext(os.path.basename(filename))[0]
+    return ""
+
+
+def page_title(body, filename, meta=None):
+    """First H1 of the body (outside code fences), else the file stem.
+
+    A note whose frontmatter ``type`` is ``sop`` is titled ``<file stem> · <first H1>``
+    (the stem alone when it has no H1): an SOP's H1 is its goal line, and the file
+    name is what people look for. Every other note keeps its first H1."""
+    stem = os.path.splitext(os.path.basename(filename))[0]
+    h1 = first_h1(body)
+    if str((meta or {}).get("type", "")).strip().lower() == "sop":
+        return "%s · %s" % (stem, h1) if h1 else stem
+    return h1 or stem
 
 
 # [inline rendering]
@@ -489,13 +511,13 @@ def convert_note(text, title, owner_name, fingerprint, resolver=None, today=None
     """Convert one note. Returns (xml, fallbacks).
 
     ``title`` is the page title the node was created with (see page_title);
-    a leading H1 equal to it is dropped. ``resolver`` maps a wikilink target
+    a leading H1 equal to it, or that an SOP's title ends with, is dropped. ``resolver`` maps a wikilink target
     to a url or None. ``today`` defaults to the current date."""
     today = today or datetime.date.today().isoformat()
     meta, body = read_frontmatter(text)
     body = strip_comments(body)
     owner = meta.get("owner") or owner_name or "unknown"
-    date = meta.get("last_verified") or meta.get("updated") or today
+    date = meta.get("last_verified") or meta.get("updated") or NOT_REVIEWED
 
     lines = body.split("\n")
     k = 0
@@ -503,7 +525,9 @@ def convert_note(text, title, owner_name, fingerprint, resolver=None, today=None
         k += 1
     if k < len(lines):
         m = HEADING_RE.match(lines[k])
-        if m and len(m.group(1)) == 1 and m.group(2).strip() == title:
+        h1 = m.group(2).strip() if m and len(m.group(1)) == 1 else None
+        # An SOP's title is "<file stem> · <H1>" (page_title): its H1 is dropped the same way.
+        if h1 is not None and (h1 == title or title.endswith(" · " + h1)):
             lines = lines[k + 1:]
 
     inline = Inline(resolver)

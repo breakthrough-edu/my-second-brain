@@ -317,6 +317,36 @@ renew_by is the ONE expiry key in this vault, on every family that has a deadlin
 -->
 ```
 
+## Policy.md
+
+```markdown
+---
+type: policy
+updated: {{DATE}}
+tags: []
+---
+
+# <The rule, in the company's own words>
+
+## The rule
+
+## Who it applies to
+
+## How to ask for an exception
+
+<!--
+One rule everyone in the company follows (leave, claims, attendance, conduct, onboarding), one
+  note, in 01_Assets/Company-Policies/. The room is made the day the first rule is written.
+A person's own contract, pay and reviews are never a policy: they stay on that person's note
+  in 01_Assets/Employees/, which is private.
+audience: add it to say who may read the page once the company's wiki mirrors it: Whole company,
+  a department by its name, or Management only (a pay structure is Management only). Without it
+  the page is management only, the narrowest.
+updated: the day the rule was last checked against how the company really runs. It is the
+  page's review date, so bump it only when someone checked.
+-->
+```
+
 ## Equipment.md
 
 ```markdown
@@ -517,7 +547,7 @@ Eight pillars, one family, across TWO folders: seven in <Brand>-Brand-Assets/Bra
 The "Part of" line points at the guide of the folder this stub is actually in, so the seven and
   the one point at two different doors. It is one line rather than a navigation section: a stub
   is a note, not a directory, and this is the link that keeps eight files from sitting in the
-  graph with no relationship to anything, which is what they did until 2026-08-23.
+  graph with no relationship to anything, which is what they did before this line existed.
 pillar: one of DNA / Personality / Proposition / Relationship / Sensory-Cues / Positioning /
   Style / Journey. Closed list, and a value outside it will not land.
 status flips off `empty` the moment the pillar is actually answered. Anything outward-facing
@@ -577,10 +607,35 @@ tags: []
 **Trigger**: <the event that starts it>
 **Finished when**: <the test that says it is done>
 
-| # | Step | R | A | C | I | Done looks like |
-|---|---|---|---|---|---|---|
-| 1 |  |  |  |  |  |  |
-| 2 |  |  |  |  |  |  |
+| # | Step | R | A | C | I | Done looks like | Read first |
+|---|---|---|---|---|---|---|---|
+| 1 |  |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |  |
+
+| Gap today | Noticed only when |
+|---|---|
+|  |  |
+
+The step table above is the Before: how the work is done today, and what staff follow until something lands. The After below is the decided new way; `## Data flow` and `## Records` belong to its steps. The day something lands (a machine is installed, or people really work the new way), the matching Before step is rewritten to read exactly as its After step.
+
+## After
+
+| # | Step | R | A | C | I | Done looks like | Read first |
+|---|---|---|---|---|---|---|---|
+| 1 |  |  |  |  |  |  |  |
+| 2 |  |  |  |  |  |  |  |
+
+## Data flow
+
+| Step | Hand | Writes | Reads | Class |
+|---|---|---|---|---|
+|  |  |  |  |  |
+
+## Records
+
+| Record | Born in | Reaches the Data Hub by |
+|---|---|---|
+|  |  |  |
 
 ## Only the owner can do
 
@@ -593,6 +648,14 @@ tags: []
 ## Known unresolved
 
 (raised, not settled. Kept on purpose so the next reader sees it too.)
+
+## Company layer
+
+| Question | For | Answer |
+|---|---|---|
+|  |  |  |
+
+(with a vault only: the company's answers that have no other home in this note, and one Lark automation recipe per step with someone to inform)
 
 ## Attachments
 
@@ -620,6 +683,26 @@ playbook: optional. Link it when a step needs a judgment call rather than an ins
 
 Every step needs a verb and something visible in the Done column. If a row's Done column is
 empty, that row is not a step yet.
+The Before (the table under When this runs) is always today. The After is the decided new way;
+an After step that does not change is the Before step word for word. Data flow and Records
+belong to the After's steps (closed vocabulary in the skill's references/data-flow.md); whether
+a machine is built lives in the registry, never here. The day something lands, the Before step
+is rewritten to read exactly as its After step.
+Without a vault the After changes only steps and who does them, Data flow has no Hand column,
+Records has no third column, and the sentence under the step table is the no-vault one in
+data-flow.md section 1.
+An SOP written before Read first, After, Data flow and Records existed is still a valid SOP:
+nothing in it has to change, and the scripts read it as steps only.
+Company layer: with a vault only, filled at stage 6 by the skill's references/data-flow.md
+  section 8. Question is one of: Stand-in and overdue hours (For: After step N), Watcher stand-in
+  and overdue hours (For: the Watcher), Data Owner (For: the record), Pipe how often (For: the
+  record), Gate bot group (For: the Gate bot), Who maintains (For: this SOP), Notice (For: After
+  step N; the Answer is the Lark automation recipe). Answer is the answer, or `ask when going
+  organization`, or `not needed`, or `proposal: <answer>` in a vault that joined a company. A
+  question whose answer has a home elsewhere (the approver is the step's A, a person's Lark and
+  Company role lines on their page, who may see as audience:) gets a row here only while it reads
+  `ask when going organization` or `not needed` (Lark and role, For: the person; Who may see, For:
+  this SOP). Leave the section out without a vault, and when no question applied.
 Only the owner can do: an empty section means every step has a backup. That is the good outcome,
 so write "None" rather than leaving it blank, or the next reader will think it was skipped.
 -->
@@ -868,6 +951,10 @@ A lesson is a PIT: something that actually hurt, written down so it never surpri
   with the owner saying yes in that moment, which is what confirmed_by_owner records
   (doctrine §8: the owner who was in the room, out loud, then). Until that flag is true,
   this note is a proposal sitting in a draft, not a lesson.
+The one exception to "the session the pit happened in" is a lesson RECEIVED from a
+  predecessor at handover: add received_from:, leave What happened untouched, and set
+  confirmed_by_owner only after this vault's owner says yes to it. A book or a teacher
+  never gives you a lesson (doctrine §7).
 date is when the pit happened, not when it was written up.
 -->
 ```
@@ -915,6 +1002,8 @@ A method written into a folder that ALREADY has a playbook does not supersede an
   is not a mistake: it is a move the playbook has not absorbed yet, and it feeds that
   playbook's next revision at the weekly distillation. Superseded methods are never
   deleted: "which fights did this playbook come out of" has to stay answerable.
+Received from someone else (a predecessor, a book, a teacher)? Add received_from: to the
+  frontmatter; it is yours from your yes onward, and is rewritten whole like any other.
 -->
 ```
 
@@ -947,7 +1036,9 @@ It is EARNED, two ways and no third, and the two have deliberately different bar
   one way of working. The owner asking for one out loud needs nothing at all: this can be
   the FIRST note in its folder, written on day one, dictated from how they already work.
   EARNED means the owner's confirmed judgment put it here, ⛔ never a count of methods, and
-  ⛔ a skill never decides this by itself. When it was composed from methods, those methods flip to status: superseded and carry
+  ⛔ a skill never decides this by itself. A playbook RECEIVED from someone else (doctrine §7)
+  is the other legal origin: add received_from: to the frontmatter; it lands on the same
+  yes, for this page. When it was composed from methods, those methods flip to status: superseded and carry
   distilled_into: pointing here, so the fights this came out of stay traceable. A playbook
   the owner dictated on day one has none of that, which is normal and is also how a reader
   can tell the two apart.

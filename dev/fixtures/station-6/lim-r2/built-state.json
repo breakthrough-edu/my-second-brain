@@ -1,0 +1,52 @@
+{
+  "built_state_version": 1,
+  "read_at": "2026-11-13",
+  "registry_schema": 1,
+  "tables": [
+    {
+      "name": "Orders",
+      "approvals": [],
+      "role": "Source",
+      "fields": [
+        "Amount",
+        "Created by",
+        "Customer",
+        "Discount %",
+        "Invoice No",
+        "Items",
+        "Last modified by",
+        "Order Date",
+        "Order No",
+        "Owner"
+      ],
+      "views": [
+        "グリッド",
+        "Not invoiced"
+      ]
+    },
+    {
+      "name": "Invoice Table",
+      "approvals": [],
+      "role": "Mirror",
+      "fields": [
+        "Amount",
+        "Customer",
+        "Days Overdue",
+        "Due Date",
+        "Last Synced",
+        "Outstanding",
+        "Remark",
+        "Source Ref",
+        "Sync Note",
+        "Sync Status"
+      ],
+      "views": [
+        "グリッド",
+        "Owed",
+        "By customer",
+        "Late"
+      ]
+    }
+  ],
+  "machines": []
+}

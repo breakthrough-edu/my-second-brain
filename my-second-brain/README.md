@@ -22,12 +22,12 @@ Update anytime with `npx skills update -g my-second-brain` (your vault is never 
 
 ## Four modes, one skill
 
-- **Setup** (three stations, in order: the foundation, the dashboard, the rest): builds the fully wired vault, generates your personal command-base skill named after your business, and ends each station with something on your machine to look at.
+- **Setup** (six stations in two halves. The first three, in order: the foundation, the dashboard, the rest): builds the fully wired vault, generates your personal command-base skill named after your business, and ends each station with something on your machine to look at. The second half opens when you say "continue setup": your first SOP, connecting your company's Lark, and the tables.
 - **Capture** (15 to 20 min for a first room, 10 for a regular one): guided move-in, one room at a time. Every session ends with one observation you had not noticed plus two good questions.
 - **Distill** (weekly, two passes behind one doorbell): first the anti-drift pass, which keeps the house from rotting, then distillation proposals for your methodology layer. You rule yes or no.
 - **Create-My-Jarvis** (a light tier in one 45 to 60 min sitting, or a deep tier across three separate conversations): interviews that give your AI a real character and a real understanding of who you are.
 
-The companion skills (`breakthrough-project-consultant`, `breakthrough-session-report`, `breakthrough-method-builder`, `breakthrough-vault-guardian`, `breakthrough-vault-migrator`) ride in this payload and setup installs them for you, so they update when this skill updates. Other tools are published separately and installed by you when you want them, and nothing here breaks while they are missing: `breakthrough-sop-builder` writes an SOP properly in its own sitting, and `breakthrough-brand-strategy` carries the brand pillar stubs setup leaves behind off `status: empty`. The repo front page lists both, plus the skills from the same workshop that do work this vault does not do.
+The companion skills (`breakthrough-project-consultant`, `breakthrough-session-report`, `breakthrough-method-builder`, `breakthrough-vault-guardian`, `breakthrough-vault-migrator`, `breakthrough-sop-builder`, `breakthrough-base-schema-design`, `breakthrough-wiki-sync`, `breakthrough-knowledge-map`) ride in this payload and setup installs them for you, so they update when this skill updates. Other tools are published separately and installed by you when you want them, and nothing here breaks while they are missing: `breakthrough-brand-strategy` carries the brand pillar stubs setup leaves behind off `status: empty`. The repo front page lists it, plus the skills from the same workshop that do work this vault does not do.
 
 ## What is in this folder
 

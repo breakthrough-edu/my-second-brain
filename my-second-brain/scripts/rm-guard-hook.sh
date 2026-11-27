@@ -23,7 +23,7 @@
 #   installed guard a call it must refuse and checking that it did. The call has
 #   to travel with the guard rather than live in setup's prose: whoever writes
 #   the third guard would otherwise have to hand-compose a payload for it, and a
-#   hand-composed payload is how the 2026-08-16 install session nearly filed a
+#   hand-composed payload is how an install session once nearly filed a
 #   healthy guard as broken (it invented one the guard was right to allow).
 #   Format: `# MSB-PROBE:` then `expect=block` or `expect=allow`, then `stdin=`,
 #   which is last and runs to the end of the line: one line of JSON, exactly the

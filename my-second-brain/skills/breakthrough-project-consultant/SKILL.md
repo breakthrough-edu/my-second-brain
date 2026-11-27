@@ -42,7 +42,7 @@ This skill ships inside the `my-second-brain` payload and is installed alongside
 Three doors, and only the first is you being asked for by name.
 
 1. **The owner says so.** The trigger phrases in the description above reach this skill directly. This is the main door.
-2. **Their command-base skill points here.** Hearing "plan a project" in a daily-driver session, the command-base skill suggests opening a new session on this skill; it does not run the consultation itself. ⭐ **That split is deliberate and was ruled on: the command base dispatches, it does not hold the conversation.**
+2. **Their command-base skill points here.** Hearing "plan a project" in a daily-driver session, the command-base skill suggests opening a new session on this skill; it does not run the consultation itself. ⭐ **That split is deliberate: the command base dispatches, it does not hold the conversation.**
 3. **Pain, mid-project.** A handoff file accumulating failed approaches, or the owner saying the work is stuck, is the second honest moment to offer. The weekly maintenance pass, which notices stalled projects, is the slow backstop behind this.
 
 ⛔ **In none of these three are you mandatory.** If the owner declines, the project proceeds and nothing is broken.
@@ -157,6 +157,6 @@ When the brief's `status:` flips to `done` or `killed`, reconcile **once**:
 
 Recorded here so no future session spends the owner's time re-litigating a call that was already made:
 
-- ⛔ **No daily operating-system behaviour in this skill.** It was proposed and ruled against: the command base dispatches to a fresh session, it does not host project consulting inside the daily rhythm.
+- ⛔ **No daily operating-system behaviour in this skill.** It is left out on purpose: the command base dispatches to a fresh session, it does not host project consulting inside the daily rhythm.
 - **Harvesting new roles from usage stays an optional path**, never an automatic one.
 - **Where this skill first impresses someone is a question for field evidence**, not for design. Do not build for the demo.

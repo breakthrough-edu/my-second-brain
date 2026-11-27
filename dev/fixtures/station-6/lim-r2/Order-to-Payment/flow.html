@@ -1,0 +1,1477 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Order-to-Payment · flow</title>
+<style>
+:root{--bg:#fbfbfa;--bg0:#fbfbfa00;--ink:#1c1c1a;--muted:#6d6c66;--line:#d9d7d1;--card:#fff;--edge:#c7c4bc;--wire:#87837a;--tag:#a4531f;--lane:#f2f1ed;--head:#eceae5;--sys:#eef2f1;--syslane:#e3eae8;--rec:#3d4fb8;--sync:#0b7a6e;--gate:#8a5a00;--gatebg:#fdf0c8;--viabg:#e6e9fb;--warn:#b42318}
+@media (prefers-color-scheme:dark){:root{--bg:#15171a;--bg0:#15171a00;--ink:#e8e7e3;--muted:#9a998f;--line:#32353b;--card:#202227;--edge:#3d4047;--wire:#8e9199;--tag:#e0904f;--lane:#1b1d21;--head:#1e2025;--sys:#171d1e;--syslane:#1a2324;--rec:#a3b0ff;--sync:#4fd1c0;--gate:#f0c14b;--gatebg:#3a2f10;--viabg:#272c4d;--warn:#ff8a7a}}
+*{box-sizing:border-box}
+body{margin:0;padding:22px;background:var(--bg);color:var(--ink);font:15px/1.45 system-ui,-apple-system,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+h1{font-size:18px;margin:0 0 4px}
+.meta{color:var(--muted);font-size:12.5px;margin:0 0 12px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#flow-status,#flow-built,#flow-landing{border:1px solid var(--line);border-radius:999px;padding:2px 10px}
+#flow-built:empty,#flow-landing:empty{display:none}
+.switches{display:flex;flex-wrap:wrap;gap:8px 18px;margin:0 0 12px}
+.views{display:flex;gap:6px}
+.views button{font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:1px solid var(--edge);border-radius:999px;padding:3px 12px;cursor:pointer}
+.views button[aria-pressed="true"]{border-color:var(--rec);color:var(--rec);box-shadow:0 0 0 2px var(--viabg)}
+.views button:disabled{cursor:default;color:var(--muted);border-style:dashed}
+[hidden]{display:none!important}
+.boardwrap{position:relative}
+.boardwrap::after{content:"";position:absolute;top:1px;right:1px;bottom:1px;width:64px;z-index:3;border-radius:0 9px 9px 0;pointer-events:none;background:linear-gradient(to right,var(--bg0),var(--bg));display:none}
+.boardwrap.more::after{display:block}
+.board{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.canvas{position:relative;width:100%;padding-bottom:16px}
+.grid{display:grid;position:relative;z-index:1}
+.head,.lane,.cell{border-bottom:1px solid var(--line)}
+.head{background:var(--head);padding:9px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.lane{background:var(--lane);border-right:1px solid var(--line);padding:16px 12px;font-weight:600;font-size:13.5px}
+.lane span{display:block;font-weight:400;font-size:11.5px;color:var(--muted)}
+.cell{border-right:1px solid var(--line);padding:16px 24px;display:flex;flex-direction:column;gap:24px;min-height:104px}
+.band{grid-column:1/-1;background:var(--head);border-bottom:1px solid var(--line);border-top:2px solid var(--edge);padding:6px 12px;font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted)}
+.lane.sys{background:var(--syslane)}
+.cell.sys{background:var(--sys);min-height:92px;padding:22px 24px;justify-content:center;gap:26px}
+.step{background:var(--card);border:1px solid var(--edge);border-radius:8px;padding:9px 11px;font-size:13.5px;transition:opacity .15s}
+.step .top{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:3px}
+.step .top b{font-size:10.5px;color:var(--tag);letter-spacing:.07em;font-weight:600}
+.lands{display:block;margin-top:4px;font-size:11px;color:var(--muted)}
+.via{font-size:10.5px;font-weight:600;color:var(--rec);background:var(--viabg);border:1px solid transparent;border-radius:999px;padding:1px 8px 1px 3px;white-space:nowrap;display:inline-flex;align-items:center;gap:5px}
+.via.nonum{padding-left:8px}
+.via.planned{background:transparent;border:1px dashed var(--rec)}
+.num{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;background:var(--rec);color:var(--card);font-size:10px;font-weight:700;font-style:normal;flex:none}
+.num.w{background:var(--sync)}
+.foot{margin-top:8px;padding-top:6px;border-top:1px dashed var(--line);display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.touch{font-size:11px;color:var(--rec);font-weight:600}
+.touch.read{font-weight:400;opacity:.78}
+.gate{font-size:10.5px;font-weight:600;color:var(--gate);background:var(--gatebg);border:1px solid var(--gate);border-radius:5px;padding:1px 7px}
+.gate.note{background:transparent;border-style:dashed;font-weight:500}
+.ba{font-size:10.5px;color:var(--tag);border:1px dashed var(--tag);border-radius:5px;padding:1px 7px}
+.ba.same{color:var(--muted);border:1px solid var(--line)}
+.rec{margin:0 22px 0 36px;border-radius:7px;padding:6px 10px;font-size:13px;background:var(--card);cursor:pointer;transition:opacity .15s}
+.rec b{display:block;font-weight:600}
+.rec span{display:block;font-size:10.5px;color:var(--muted)}
+.rec.home{border:1.5px solid var(--rec);border-left-width:6px}
+.rec.chg{border:1.5px solid var(--rec);padding:4px 10px}
+.rec.copy{border:1.5px dashed var(--sync);background:transparent}
+.rec.copy span{color:var(--sync)}
+.rec.today{border:1.5px solid var(--edge);border-left-width:6px;cursor:default}
+.chan{margin:0 22px 0 36px;border:1px dotted var(--wire);border-radius:7px;padding:6px 10px;font-size:12.5px;color:var(--muted)}
+.chan span{display:block;font-size:10.5px}
+svg.wires{position:absolute;left:0;top:0;z-index:2;pointer-events:none;overflow:visible}
+svg.wires path,svg.wires circle,svg.wires text{transition:opacity .15s}
+svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys);stroke-width:3;paint-order:stroke;text-anchor:start;font-weight:600}
+.canvas.focus .step:not(.hit),.canvas.focus .rec:not(.hit),.canvas.focus .chan:not(.hit){opacity:.25}
+.canvas.focus .wires .w:not(.hit){opacity:.12}
+.canvas.focus .step.hit{border-color:var(--rec);box-shadow:0 0 0 2px var(--viabg)}
+.mach{border:1px solid var(--line);border-radius:10px;margin:12px 0 0;padding:10px 14px;background:var(--lane)}
+.mach .mh{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--muted);margin-bottom:8px}
+.mrow{display:flex;flex-wrap:wrap;gap:8px}
+.mi{font:inherit;color:var(--ink);background:var(--card);border:1px dashed var(--edge);border-radius:8px;padding:5px 10px 5px 6px;display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:12.5px;text-align:left}
+.mi.built{border-style:solid}
+.mi.on{border-color:var(--rec);box-shadow:0 0 0 2px var(--viabg)}
+.mi b{font-weight:600}
+.mi span{color:var(--muted);font-size:11.5px}
+.mt{margin-top:9px;font-size:12.5px;color:var(--ink)}
+.mt em{font-style:normal;color:var(--muted)}
+.legend{color:var(--muted);font-size:12.5px;margin:12px 0 0}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:8px 22px;margin:14px 0 0;font-size:12.5px;color:var(--ink)}
+.key div{display:flex;align-items:center;gap:10px}
+.key svg{flex:none}
+.key .rec,.key .chan{margin:0;flex:none;padding:3px 8px;font-size:11.5px;cursor:default}
+.key .via,.key .gate{flex:none}
+.key .wide{grid-column:span 2}
+@media (max-width:760px){.key .wide{grid-column:auto;flex-wrap:wrap}}
+/* the Master Table: assembled from the tables in the md, nobody types here */
+.mtab .bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin:0 0 10px;font-size:12.5px;color:var(--muted)}
+.mtab select,.mtab .bar button{font:inherit;font-size:12.5px;color:var(--ink);background:var(--card);border:1px solid var(--edge);border-radius:6px;padding:2px 6px}
+.mtab .bar button{cursor:pointer}
+.mtab .note{font-size:12px;color:var(--muted);margin:0 0 10px}
+.mtab table{border-collapse:collapse;width:100%;font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.mtab th{background:var(--head);color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.08em;font-weight:600;text-align:left;padding:7px 10px;border-bottom:1px solid var(--line)}
+.mtab td{padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.mtab tr.row{cursor:pointer}
+.mtab tr.row:hover td{background:var(--lane)}
+.mtab tr.row td:first-child{color:var(--tag);font-weight:600;white-space:nowrap}
+.mtab tr.row td:first-child::before{content:"\25B8  ";color:var(--muted)}
+.mtab tr.row.open td:first-child::before{content:"\25BE  "}
+.mtab tr.det td{background:var(--lane);padding:10px 14px 12px 34px}
+.mtab dl{display:grid;grid-template-columns:150px 1fr;gap:4px 14px;margin:0;font-size:12.5px}
+.mtab dt{color:var(--muted)}
+.mtab dd{margin:0}
+.mtab .empty{padding:14px;color:var(--muted);font-size:12.5px}
+.warn{color:var(--warn)}
+</style>
+</head>
+<body>
+
+<h1>Order-to-Payment</h1>
+<div class="meta"><span id="flow-status">Final · the canonical SOP is the md next door: Order-to-Payment.md</span><span id="flow-version">v2</span><span id="flow-built"></span><span id="flow-landing"></span></div>
+<div class="switches">
+<div class="views" role="group" aria-label="View"><button type="button" data-view="map" aria-pressed="true">Map</button><button type="button" data-view="table" aria-pressed="false">Master Table</button></div>
+<div class="views" role="group" aria-label="Before or After"><button type="button" data-ba="before" aria-pressed="true">Before · today</button><button type="button" data-ba="after" aria-pressed="false">After · decided</button></div>
+</div>
+
+<div id="view-map">
+<div class="boardwrap" data-map="before"><div class="board"><div class="canvas">
+<svg class="wires" aria-hidden="true"></svg>
+<div class="grid" style="grid-template-columns:150px repeat(5,minmax(216px,1fr))">
+
+  <div class="head"></div>
+  <div class="head">下单</div>
+  <div class="head">拿货</div>
+  <div class="head">送货</div>
+  <div class="head">开单</div>
+  <div class="head">收钱</div>
+
+  <div class="lane">Lim<span>老板</span></div>
+  <div class="cell">
+    <div class="step" id="b1" data-step="1" data-to="b5" data-system="Lim 的 WhatsApp">收客人 WhatsApp 来的单 (voice note 或手写单照片)</div>
+    <div class="step" id="b5" data-step="5" data-to="b7" data-system="nowhere written down">自己接的单跟 Ah Hock 讲：人在店里就当面讲，不在就 WhatsApp 或者打电话，看情况；急的单自己打电话给他</div>
+    <div class="step" id="b6" data-step="6" data-to="b11" data-system="Siew Ling 的 WhatsApp">批新客人的 credit、超过 5% 的 discount，把「OK 批」的 WhatsApp forward 给 Siew Ling，或在 office 直接跟她讲</div>
+  </div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell">
+    <div class="step" id="b15" data-step="15" data-system="Lim 的脑里">一个月看一次 overdue list (1 号 Siew Ling 放了才看)，自己打电话追客人；客人要迟付，答应了记在脑里</div>
+  </div>
+
+  <div class="lane">Mei<span>sales</span></div>
+  <div class="cell">
+    <div class="step" id="b2" data-step="2" data-to="b4" data-system="Mei 的 WhatsApp">收客人 WhatsApp 来的单 (voice note 或手写单照片)</div>
+    <div class="step" id="b3" data-step="3" data-system="Google Sheet Orders 2026">有时把单打进 Google Sheet "Orders 2026"，急的单跳过</div>
+    <div class="step" id="b4" data-step="4" data-to="b7" data-system="Ah Hock 的 private chat">把客人的 WhatsApp 单 forward 给 Ah Hock (private chat)</div>
+  </div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+
+  <div class="lane">Ah Hock<span>仓库</span></div>
+  <div class="cell"></div>
+  <div class="cell">
+    <div class="step" id="b7" data-step="7" data-to="b9" data-system="carbon book">在仓库拣货，在 carbon book 手写 DO (号码印好)</div>
+    <div class="step" id="b8" data-step="8" data-system="box file">黄色那联收进仓库 office 的 box file，一个月一个</div>
+  </div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+
+  <div class="lane">Raju<span>driver</span></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell">
+    <div class="step" id="b9" data-step="9" data-to="b10" data-system="DO (纸)">送货，客人在 DO 上签名</div>
+    <div class="step" id="b10" data-step="10" data-to="b11" data-system="WhatsApp Delivery group">拍签好的 DO 发去 "Delivery" group (有时忘记拍)</div>
+  </div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+
+  <div class="lane">Siew Ling<span>accounts</span></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell">
+    <div class="step" id="b11" data-step="11" data-to="b12" data-system="SQL Account">看到 DO 照片，在 SQL Account 开 invoice (号码 SQL 出)</div>
+    <div class="step" id="b12" data-step="12" data-to="b13" data-system="客人的 WhatsApp">invoice PDF WhatsApp 给客人</div>
+  </div>
+  <div class="cell">
+    <div class="step" id="b13" data-step="13" data-to="b14" data-system="SQL Account">一个礼拜看一次 bank statement，在 SQL Account mark paid</div>
+    <div class="step" id="b14" data-step="14" data-to="b15" data-system="Lim 的桌上">每个月 1 号在 SQL Account 印 Debtor Aging report，放在 Lim 桌上</div>
+  </div>
+
+  <div class="band">Systems · where records live today</div>
+
+  <div class="lane sys">WhatsApp<span>Lim、Mei、Ah Hock 的手机</span></div>
+  <div class="cell sys"><div class="rec today"><b>单</b><span>客人发给 Lim 或 Mei, Mei forward 给 Ah Hock</span></div><div class="rec today"><b>批</b><span>Lim 的「OK 批」</span></div></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+
+  <div class="lane sys">Orders 2026<span>Google Sheet</span></div>
+  <div class="cell sys"><div class="rec today"><b>单</b><span>Mei 有时打一行, 急的没有</span></div></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+
+  <div class="lane sys">Carbon book<span>仓库, DO 号码印好; 黄联进 box file</span></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"><div class="rec today"><b>DO</b><span>Ah Hock 写, 黄联进 box file</span></div></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+
+  <div class="lane sys">WhatsApp Delivery group<span>签好的 DO 照片</span></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"><div class="rec today"><b>DO</b><span>Raju 拍签好的照片</span></div></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+
+  <div class="lane sys">SQL Account<span>invoice 号码在这里出</span></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"><div class="rec today"><b>Invoice</b><span>Siew Ling 开</span></div></div>
+  <div class="cell sys"><div class="rec today"><b>Overdue list</b><span>Debtor Aging, 每月 1 号</span></div></div>
+
+  <div class="lane sys">银行<span>bank transfer</span></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"><div class="rec today"><b>付款</b><span>Siew Ling 看 statement</span></div></div>
+
+  <div class="lane sys">Lim 的脑里<span>没写下来</span></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"><div class="rec today"><b>迟付答应</b><span>Lim 答应</span></div></div>
+
+</div></div></div></div>
+
+<div class="boardwrap" data-map="after" hidden><div class="board"><div class="canvas">
+<svg class="wires" aria-hidden="true"></svg>
+<div class="grid" style="grid-template-columns:150px repeat(5,minmax(216px,1fr))">
+
+  <div class="head"></div>
+  <div class="head">下单</div>
+  <div class="head">拿货</div>
+  <div class="head">送货</div>
+  <div class="head">开单</div>
+  <div class="head">收钱</div>
+
+  <div class="lane">Lim<span>老板</span></div>
+  <div class="cell">
+    <div class="step" id="s1" data-step="1" data-to="s4" data-system="Lim 的 WhatsApp">收客人 WhatsApp 来的单 (voice note 或手写单照片)</div>
+    <div class="step" id="s4" data-step="4" data-to="s6" data-system=""Orders" group">自己接的单也 forward 进 "Orders" group；急的单 forward 完再打电话给 Ah Hock</div>
+    <div class="step" id="s5" data-step="5" data-to="s10" data-system=""Orders" group">批新客人的 credit、超过 5% 的 discount：在 "Orders" group 那张单下面 reply「OK 批」，这句本身就算数，当面讲的不算</div>
+  </div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell">
+    <div class="step" id="s17" data-step="17" data-system="Lim 的 WhatsApp">处理 Siew Ling 转来的：批 credit、特别情况</div>
+  </div>
+
+  <div class="lane">Mei<span>sales</span></div>
+  <div class="cell">
+    <div class="step" id="s2" data-step="2" data-to="s3" data-system="Mei 的 WhatsApp">收客人 WhatsApp 来的单 (voice note 或手写单照片)</div>
+    <div class="step" id="s3" data-step="3" data-to="s6" data-system=""Orders" group">把客人的 WhatsApp 单 forward 进 "Orders" group (Ah Hock、Siew Ling 在里面)</div>
+  </div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+
+  <div class="lane">Ah Hock<span>仓库</span></div>
+  <div class="cell"></div>
+  <div class="cell">
+    <div class="step" id="s6" data-step="6" data-to="s7" data-system="carbon book">从 "Orders" group 看单，在仓库拣货，在 carbon book 手写 DO (号码印好)</div>
+    <div class="step" id="s7" data-step="7" data-to="s8" data-system="box file">黄色那联收进仓库 office 的 box file，一个月一个</div>
+  </div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+
+  <div class="lane">Raju<span>driver</span></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell">
+    <div class="step" id="s8" data-step="8" data-to="s9" data-system="DO (纸)">送货，客人在 DO 上签名</div>
+    <div class="step" id="s9" data-step="9" data-to="s10" data-system=""Delivery" group">拍签好的 DO 发去 "Delivery" group (有时忘记拍)</div>
+  </div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+
+  <div class="lane">Siew Ling<span>accounts</span></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell"></div>
+  <div class="cell">
+    <div class="step" id="s10" data-step="10" data-to="s11" data-system="SQL Account">看到 DO 照片，在 SQL Account 开 invoice (号码 SQL 出)；新客人和 discount 超过 5% 的单，照 "Orders" group 里 Lim 的「OK 批」开，不多填栏位</div>
+    <div class="step" id="s11" data-step="11" data-to="s12" data-system="客人的 WhatsApp">invoice PDF WhatsApp 给客人</div>
+  </div>
+  <div class="cell">
+    <div class="step" id="s12" data-step="12" data-to="s13" data-system="SQL Account">一个礼拜看两次 bank statement，在 SQL Account mark paid，其中一次在礼拜一早上</div>
+    <div class="step" id="s13" data-step="13" data-to="s14" data-system="客人的 WhatsApp">每个礼拜在 SQL Account 看快到期和刚过 due date 还没 paid 的 invoice，WhatsApp 客人一句提醒，附 invoice PDF</div>
+    <div class="step" id="s14" data-step="14" data-to="s17" data-system="SQL Account">每个礼拜一 mark paid 之后，在 SQL Account 印 Debtor Aging report，打电话追过了 due date 还没付的、答应迟付但日期过了的；客人要批 credit 或特别情况，转给 Lim</div>
+    <div class="step" id="s15" data-step="15" data-system="SQL Account">客人答应迟付，在 SQL Account 那张 invoice 的 remark 写一句 (哪天付)，不另外填别的</div>
+    <div class="step" id="s16" data-step="16" data-system=""Delivery" group">同一个礼拜一，在 "Delivery" group 按号码看一遍这礼拜的 DO 照片，号码跳掉的问 Raju</div>
+  </div>
+
+  <div class="band">Systems · where records live</div>
+
+  <div class="lane sys">Data Hub<span>公司自己的资料库</span></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"><div class="rec copy" data-rec="Invoice Table"></div></div>
+  <div class="cell sys"></div>
+
+  <div class="lane sys">SQL Account<span>invoice 号码在这里出</span></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"><div class="rec home" data-rec="Invoice Table"></div></div>
+  <div class="cell sys"><div class="rec chg" data-rec="Invoice Table"></div></div>
+
+  <div class="lane sys">银行<span>bank transfer</span></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"><div class="rec home" data-rec="Payment"></div></div>
+
+  <div class="lane sys">"Orders" group<span>WhatsApp, 单和「OK 批」</span></div>
+  <div class="cell sys"><div class="rec home" data-rec="Order"></div><div class="rec home" data-rec="Credit or discount approval"></div></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+
+  <div class="lane sys">Carbon book<span>DO 号码印好; 黄联进 box file</span></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"><div class="rec home" data-rec="DO"></div></div>
+  <div class="cell sys"><div class="rec chg" data-rec="DO"></div></div>
+  <div class="cell sys"></div>
+  <div class="cell sys"></div>
+
+</div></div></div></div>
+
+<div class="mach" id="mach" hidden></div>
+
+<div class="key">
+  <div><svg width="46" height="14"><path d="M2 7H36" stroke="var(--wire)" stroke-width="1.5" fill="none"/><path d="M36 3L44 7L36 11z" fill="var(--wire)"/></svg><span>Work moves on. Crossing rows is a handoff.</span></div>
+  <div><svg width="46" height="14"><path d="M2 7H36" stroke="var(--rec)" stroke-width="1.6" fill="none"/><path d="M36 3L44 7L36 11z" fill="var(--rec)"/></svg><span>This step writes a record. The line drops straight down to where that record is born.</span></div>
+  <div data-shape="vault"><svg width="46" height="14"><circle cx="5" cy="7" r="3.5" fill="var(--sync)"/><path d="M8 7H36" stroke="var(--sync)" stroke-width="3" stroke-dasharray="6 4" fill="none"/><path d="M35 2L45 7L35 12z" fill="var(--sync)"/></svg><span>A Pipe copies it into the Data Hub. One way only, nobody at the wheel.</span></div>
+  <div data-shape="vault"><svg width="46" height="14"><path d="M2 7H36" stroke="var(--rec)" stroke-width="1.6" stroke-dasharray="1.5 4" stroke-linecap="round" fill="none"/><path d="M36 3L44 7L36 11z" fill="var(--rec)"/></svg><span>A Watcher listens to a Channel and drafts the record.</span></div>
+  <div><span class="rec home"><b>Record</b></span><span>Born here. The original, and the only place it changes.</span></div>
+  <div><span class="rec chg"><b>Record</b></span><span>The same record, changed by a later step.</span></div>
+  <div data-shape="vault"><span class="rec copy"><b>Record</b></span><span>A Mirror. Look, do not touch.</span></div>
+  <div><span class="rec today"><b>Record</b></span><span>On the Before: where the record lives today, drawn by hand.</span></div>
+  <div class="wide" data-shape="vault"><span class="via"><i class="num">2</i>Gate bot</span><span class="via planned"><i class="num">2</i>Gate bot</span><span>Whose hand. The number is the machine in the strip. Dashed means decided, not built yet. No badge means by hand.</span></div>
+  <div><span class="gate">approval · name</span><span>Somebody must say yes before it happens.</span></div>
+  <div><span class="gate note">outward · by hand</span><span>Touches money or leaves the company. Done by hand, so nobody is asked.</span></div>
+  <div><span class="ba">changes in the After</span><span class="ba same">same as today</span><span>On the Before, a step that is still to change. On the After, a step that has already landed.</span></div>
+  <div data-shape="vault"><span class="ba">same words, waiting on machine 2</span><span>The words are today's, but the machine it needs is not built yet, so it has not landed.</span></div>
+</div>
+
+<p class="legend">Two boards. Before is how the work is done today, and it is what staff follow. After is the decided new way; the colour is drawn on the After, and the difference between the two boards is what is still to land. The day something lands, the Before step is rewritten to read as its After step. Row is a person. Below the Systems band a row is a place where records live, never a person. Column is a stage. <span data-shape="vault">Gate bot and Watcher always show the person a Confirmation Card before they write, so cards are not drawn. Click a record or a machine to light up every step that touches it, reads included. </span>The tables in the md next door are the authority; the boards and the Master Table are drawn from them.</p>
+</div>
+
+<div id="view-table" class="mtab" hidden></div>
+
+<script type="application/json" id="sop-data">
+{
+ "generator": "sopflow 2",
+ "note": "Order-to-Payment.md",
+ "process": "货要送对、准时送到，钱要在 30 天里面收回来",
+ "owner": "Lim",
+ "rendered": "2026-11-13",
+ "shape": "vault",
+ "registry": {
+  "connected": true,
+  "read_at": "2026-11-13"
+ },
+ "flow_on": "after",
+ "landing": {
+  "landed": 6,
+  "total": 17,
+  "pending": [
+   3,
+   4,
+   5,
+   6,
+   10,
+   12,
+   13,
+   14,
+   15,
+   16,
+   17
+  ],
+  "changing": [
+   3,
+   4,
+   5,
+   6,
+   7,
+   11,
+   13,
+   14,
+   15
+  ],
+  "done": false
+ },
+ "before": [
+  {
+   "n": 1,
+   "text": "收客人 WhatsApp 来的单 (voice note 或手写单照片)",
+   "r": "Lim",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "单在 Lim 的 WhatsApp",
+   "read_first": [],
+   "same_as_after": 1
+  },
+  {
+   "n": 2,
+   "text": "收客人 WhatsApp 来的单 (voice note 或手写单照片)",
+   "r": "Mei",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "单在 Mei 的 WhatsApp",
+   "read_first": [],
+   "same_as_after": 2
+  },
+  {
+   "n": 3,
+   "text": "有时把单打进 Google Sheet \"Orders 2026\"，急的单跳过",
+   "r": "Mei",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "\"Orders 2026\" 多一行 (急的单没有)",
+   "read_first": [],
+   "same_as_after": null
+  },
+  {
+   "n": 4,
+   "text": "把客人的 WhatsApp 单 forward 给 Ah Hock (private chat)",
+   "r": "Mei",
+   "a": "Lim",
+   "c": "-",
+   "i": "Ah Hock",
+   "done": "Ah Hock 的 private chat 里有客人的单",
+   "read_first": [],
+   "same_as_after": null
+  },
+  {
+   "n": 5,
+   "text": "自己接的单跟 Ah Hock 讲：人在店里就当面讲，不在就 WhatsApp 或者打电话，看情况；急的单自己打电话给他",
+   "r": "Lim",
+   "a": "Lim",
+   "c": "-",
+   "i": "Ah Hock",
+   "done": "当面和电话讲的没有留下；WhatsApp 的在 Ah Hock 手机里",
+   "read_first": [],
+   "same_as_after": null
+  },
+  {
+   "n": 6,
+   "text": "批新客人的 credit、超过 5% 的 discount，把「OK 批」的 WhatsApp forward 给 Siew Ling，或在 office 直接跟她讲",
+   "r": "Lim",
+   "a": "Lim",
+   "c": "-",
+   "i": "Siew Ling",
+   "done": "Siew Ling 的 WhatsApp 里有「OK 批」(当面讲的没有留下)",
+   "read_first": [],
+   "same_as_after": null
+  },
+  {
+   "n": 7,
+   "text": "在仓库拣货，在 carbon book 手写 DO (号码印好)",
+   "r": "Ah Hock",
+   "a": "Lim",
+   "c": "-",
+   "i": "Raju",
+   "done": "carbon book 里有一张写好的 DO，号码印好",
+   "read_first": [],
+   "same_as_after": null
+  },
+  {
+   "n": 8,
+   "text": "黄色那联收进仓库 office 的 box file，一个月一个",
+   "r": "Ah Hock",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "那个月的 box file 里有黄色那联",
+   "read_first": [],
+   "same_as_after": 7
+  },
+  {
+   "n": 9,
+   "text": "送货，客人在 DO 上签名",
+   "r": "Raju",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "DO 上有客人签名",
+   "read_first": [],
+   "same_as_after": 8
+  },
+  {
+   "n": 10,
+   "text": "拍签好的 DO 发去 \"Delivery\" group (有时忘记拍)",
+   "r": "Raju",
+   "a": "Lim",
+   "c": "-",
+   "i": "Siew Ling",
+   "done": "Delivery group 里有签好的 DO 照片",
+   "read_first": [],
+   "same_as_after": 9
+  },
+  {
+   "n": 11,
+   "text": "看到 DO 照片，在 SQL Account 开 invoice (号码 SQL 出)",
+   "r": "Siew Ling",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "SQL Account 里有这张 invoice，号码 SQL 出",
+   "read_first": [],
+   "same_as_after": null
+  },
+  {
+   "n": 12,
+   "text": "invoice PDF WhatsApp 给客人",
+   "r": "Siew Ling",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "客人的 WhatsApp 里有那份 PDF",
+   "read_first": [],
+   "same_as_after": 11
+  },
+  {
+   "n": 13,
+   "text": "一个礼拜看一次 bank statement，在 SQL Account mark paid",
+   "r": "Siew Ling",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "SQL Account 里那张 invoice 显示 paid",
+   "read_first": [],
+   "same_as_after": null
+  },
+  {
+   "n": 14,
+   "text": "每个月 1 号在 SQL Account 印 Debtor Aging report，放在 Lim 桌上",
+   "r": "Siew Ling",
+   "a": "Lim",
+   "c": "-",
+   "i": "Lim",
+   "done": "Lim 桌上有这个月的 Debtor Aging report",
+   "read_first": [],
+   "same_as_after": null
+  },
+  {
+   "n": 15,
+   "text": "一个月看一次 overdue list (1 号 Siew Ling 放了才看)，自己打电话追客人；客人要迟付，答应了记在脑里",
+   "r": "Lim",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "没有写下来；list 上的客人都打过电话就算做完",
+   "read_first": [],
+   "same_as_after": null
+  }
+ ],
+ "gaps": [
+  {
+   "gap": "Raju 忘记拍 DO 照片，Siew Ling 没看到照片就不会开 invoice，没人 check",
+   "noticed": "客人说没收到货，或者月尾 DO 号码跳号，Siew Ling 才发现"
+  }
+ ],
+ "steps": [
+  {
+   "n": 1,
+   "text": "收客人 WhatsApp 来的单 (voice note 或手写单照片)",
+   "r": "Lim",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "单在 Lim 的 WhatsApp",
+   "read_first": [],
+   "hand": null,
+   "hand_kind": null,
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [],
+   "reads": [],
+   "views": [],
+   "classes": [],
+   "gate": null,
+   "machines": [],
+   "same_as_before": 1
+  },
+  {
+   "n": 2,
+   "text": "收客人 WhatsApp 来的单 (voice note 或手写单照片)",
+   "r": "Mei",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "单在 Mei 的 WhatsApp",
+   "read_first": [],
+   "hand": null,
+   "hand_kind": null,
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [],
+   "reads": [],
+   "views": [],
+   "classes": [],
+   "gate": null,
+   "machines": [],
+   "same_as_before": 2
+  },
+  {
+   "n": 3,
+   "text": "把客人的 WhatsApp 单 forward 进 \"Orders\" group (Ah Hock、Siew Ling 在里面)",
+   "r": "Mei",
+   "a": "Lim",
+   "c": "-",
+   "i": "Ah Hock, Siew Ling",
+   "done": "\"Orders\" group 里有这张单",
+   "read_first": [],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [
+    {
+     "verb": "creates",
+     "record": "Order",
+     "field": null
+    }
+   ],
+   "reads": [],
+   "views": [],
+   "classes": [],
+   "gate": null,
+   "machines": [],
+   "same_as_before": null
+  },
+  {
+   "n": 4,
+   "text": "自己接的单也 forward 进 \"Orders\" group；急的单 forward 完再打电话给 Ah Hock",
+   "r": "Lim",
+   "a": "Lim",
+   "c": "-",
+   "i": "Ah Hock",
+   "done": "\"Orders\" group 里有这张单",
+   "read_first": [],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [
+    {
+     "verb": "creates",
+     "record": "Order",
+     "field": null
+    }
+   ],
+   "reads": [],
+   "views": [],
+   "classes": [],
+   "gate": null,
+   "machines": [],
+   "same_as_before": null
+  },
+  {
+   "n": 5,
+   "text": "批新客人的 credit、超过 5% 的 discount：在 \"Orders\" group 那张单下面 reply「OK 批」，这句本身就算数，当面讲的不算",
+   "r": "Lim",
+   "a": "Lim",
+   "c": "-",
+   "i": "Siew Ling",
+   "done": "那张单下面有 Lim 的「OK 批」",
+   "read_first": [],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [
+    {
+     "verb": "creates",
+     "record": "Credit or discount approval",
+     "field": null
+    }
+   ],
+   "reads": [
+    "Order"
+   ],
+   "views": [],
+   "classes": [
+    "approve",
+    "money"
+   ],
+   "gate": {
+    "kind": "approval",
+    "label": "money · approval · Lim",
+    "who": "Lim"
+   },
+   "machines": [],
+   "same_as_before": null
+  },
+  {
+   "n": 6,
+   "text": "从 \"Orders\" group 看单，在仓库拣货，在 carbon book 手写 DO (号码印好)",
+   "r": "Ah Hock",
+   "a": "Lim",
+   "c": "-",
+   "i": "Raju",
+   "done": "carbon book 里有一张写好的 DO，号码印好",
+   "read_first": [],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [
+    {
+     "verb": "creates",
+     "record": "DO",
+     "field": null
+    }
+   ],
+   "reads": [
+    "Order",
+    "Credit or discount approval"
+   ],
+   "views": [],
+   "classes": [],
+   "gate": null,
+   "machines": [],
+   "same_as_before": null
+  },
+  {
+   "n": 7,
+   "text": "黄色那联收进仓库 office 的 box file，一个月一个",
+   "r": "Ah Hock",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "那个月的 box file 里有黄色那联",
+   "read_first": [],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [
+    {
+     "verb": "changes",
+     "record": "DO",
+     "field": "黄色那联"
+    }
+   ],
+   "reads": [],
+   "views": [],
+   "classes": [],
+   "gate": null,
+   "machines": [],
+   "same_as_before": 8
+  },
+  {
+   "n": 8,
+   "text": "送货，客人在 DO 上签名",
+   "r": "Raju",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "DO 上有客人签名",
+   "read_first": [],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [
+    {
+     "verb": "changes",
+     "record": "DO",
+     "field": "客人签名"
+    }
+   ],
+   "reads": [],
+   "views": [],
+   "classes": [],
+   "gate": null,
+   "machines": [],
+   "same_as_before": 9
+  },
+  {
+   "n": 9,
+   "text": "拍签好的 DO 发去 \"Delivery\" group (有时忘记拍)",
+   "r": "Raju",
+   "a": "Lim",
+   "c": "-",
+   "i": "Siew Ling",
+   "done": "Delivery group 里有签好的 DO 照片",
+   "read_first": [],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [
+    {
+     "verb": "changes",
+     "record": "DO",
+     "field": "签好的照片"
+    }
+   ],
+   "reads": [],
+   "views": [],
+   "classes": [],
+   "gate": null,
+   "machines": [],
+   "same_as_before": 10
+  },
+  {
+   "n": 10,
+   "text": "看到 DO 照片，在 SQL Account 开 invoice (号码 SQL 出)；新客人和 discount 超过 5% 的单，照 \"Orders\" group 里 Lim 的「OK 批」开，不多填栏位",
+   "r": "Siew Ling",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "SQL Account 里有这张 invoice，号码 SQL 出",
+   "read_first": [
+    "SQL-Account"
+   ],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [
+    {
+     "verb": "creates",
+     "record": "Invoice Table",
+     "field": null,
+     "in": "[[SQL-Account]]"
+    }
+   ],
+   "reads": [
+    "DO",
+    "Credit or discount approval"
+   ],
+   "views": [],
+   "classes": [
+    "money"
+   ],
+   "gate": {
+    "kind": "by_hand",
+    "label": "money · by hand",
+    "who": null
+   },
+   "machines": [],
+   "same_as_before": null
+  },
+  {
+   "n": 11,
+   "text": "invoice PDF WhatsApp 给客人",
+   "r": "Siew Ling",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "客人的 WhatsApp 里有那份 PDF",
+   "read_first": [],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [
+    {
+     "verb": "changes",
+     "record": "Invoice Table",
+     "field": "PDF 发给客人",
+     "in": "[[SQL-Account]]"
+    }
+   ],
+   "reads": [
+    "Invoice Table"
+   ],
+   "views": [],
+   "classes": [
+    "outward",
+    "money"
+   ],
+   "gate": {
+    "kind": "by_hand",
+    "label": "outward · money · by hand",
+    "who": null
+   },
+   "machines": [],
+   "same_as_before": 12
+  },
+  {
+   "n": 12,
+   "text": "一个礼拜看两次 bank statement，在 SQL Account mark paid，其中一次在礼拜一早上",
+   "r": "Siew Ling",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "SQL Account 里那张 invoice 显示 paid",
+   "read_first": [
+    "SQL-Account"
+   ],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [
+    {
+     "verb": "changes",
+     "record": "Invoice Table",
+     "field": "paid",
+     "in": "[[SQL-Account]]"
+    }
+   ],
+   "reads": [
+    "Payment"
+   ],
+   "views": [],
+   "classes": [
+    "money"
+   ],
+   "gate": {
+    "kind": "by_hand",
+    "label": "money · by hand",
+    "who": null
+   },
+   "machines": [],
+   "same_as_before": null
+  },
+  {
+   "n": 13,
+   "text": "每个礼拜在 SQL Account 看快到期和刚过 due date 还没 paid 的 invoice，WhatsApp 客人一句提醒，附 invoice PDF",
+   "r": "Siew Ling",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "那些客人的 WhatsApp 都收到提醒和 PDF",
+   "read_first": [
+    "SQL-Account"
+   ],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [
+    {
+     "verb": "changes",
+     "record": "Invoice Table",
+     "field": "提醒过",
+     "in": "[[SQL-Account]]"
+    }
+   ],
+   "reads": [
+    "Invoice Table"
+   ],
+   "views": [],
+   "classes": [
+    "outward",
+    "money"
+   ],
+   "gate": {
+    "kind": "by_hand",
+    "label": "outward · money · by hand",
+    "who": null
+   },
+   "machines": [],
+   "same_as_before": null
+  },
+  {
+   "n": 14,
+   "text": "每个礼拜一 mark paid 之后，在 SQL Account 印 Debtor Aging report，打电话追过了 due date 还没付的、答应迟付但日期过了的；客人要批 credit 或特别情况，转给 Lim",
+   "r": "Siew Ling",
+   "a": "Lim",
+   "c": "-",
+   "i": "Lim",
+   "done": "report 上的都打过；要 Lim 的已经转给他",
+   "read_first": [
+    "SQL-Account"
+   ],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [],
+   "reads": [
+    "Invoice Table"
+   ],
+   "views": [],
+   "classes": [
+    "money",
+    "outward"
+   ],
+   "gate": {
+    "kind": "by_hand",
+    "label": "money · outward · by hand",
+    "who": null
+   },
+   "machines": [],
+   "same_as_before": null
+  },
+  {
+   "n": 15,
+   "text": "客人答应迟付，在 SQL Account 那张 invoice 的 remark 写一句 (哪天付)，不另外填别的",
+   "r": "Siew Ling",
+   "a": "Lim",
+   "c": "-",
+   "i": "-",
+   "done": "那张 invoice 的 remark 有答应的日期",
+   "read_first": [
+    "SQL-Account"
+   ],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [
+    {
+     "verb": "changes",
+     "record": "Invoice Table",
+     "field": "Remark",
+     "in": "[[SQL-Account]]"
+    }
+   ],
+   "reads": [
+    "Invoice Table"
+   ],
+   "views": [
+    {
+     "record": "Invoice Table",
+     "view": "Late"
+    }
+   ],
+   "classes": [
+    "money"
+   ],
+   "gate": {
+    "kind": "by_hand",
+    "label": "money · by hand",
+    "who": null
+   },
+   "machines": [],
+   "same_as_before": null
+  },
+  {
+   "n": 16,
+   "text": "同一个礼拜一，在 \"Delivery\" group 按号码看一遍这礼拜的 DO 照片，号码跳掉的问 Raju",
+   "r": "Siew Ling",
+   "a": "Lim",
+   "c": "-",
+   "i": "Raju",
+   "done": "这礼拜的 DO 号码都看过，跳掉的问过 Raju",
+   "read_first": [],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [],
+   "reads": [
+    "DO"
+   ],
+   "views": [],
+   "classes": [],
+   "gate": null,
+   "machines": [],
+   "same_as_before": null
+  },
+  {
+   "n": 17,
+   "text": "处理 Siew Ling 转来的：批 credit、特别情况",
+   "r": "Lim",
+   "a": "Lim",
+   "c": "-",
+   "i": "Siew Ling",
+   "done": "转来的都回了 Siew Ling",
+   "read_first": [],
+   "hand": "-",
+   "hand_kind": "-",
+   "hand_machine": null,
+   "hand_built": null,
+   "source": null,
+   "writes": [],
+   "reads": [
+    "Invoice Table"
+   ],
+   "views": [
+    {
+     "record": "Invoice Table",
+     "view": "Late"
+    }
+   ],
+   "classes": [
+    "approve",
+    "money"
+   ],
+   "gate": {
+    "kind": "approval",
+    "label": "money · approval · Lim",
+    "who": "Lim"
+   },
+   "machines": [],
+   "same_as_before": null
+  }
+ ],
+ "records": [
+  {
+   "name": "Order",
+   "born_in": "WhatsApp (\"Orders\" group)",
+   "route": "none",
+   "role": "stays in WhatsApp (\"Orders\" group), not copied"
+  },
+  {
+   "name": "Credit or discount approval",
+   "born_in": "WhatsApp (\"Orders\" group)",
+   "route": "none",
+   "role": "stays in WhatsApp (\"Orders\" group), not copied"
+  },
+  {
+   "name": "DO",
+   "born_in": "carbon book",
+   "route": "none",
+   "role": "stays in carbon book, not copied"
+  },
+  {
+   "name": "Invoice Table",
+   "born_in": "SQL-Account",
+   "route": "unknown",
+   "role": "Mirror, connection not known yet"
+  },
+  {
+   "name": "Payment",
+   "born_in": "银行",
+   "route": "none",
+   "role": "stays in 银行, not copied"
+  }
+ ],
+ "machines": [
+  {
+   "n": 1,
+   "kind": "Pipe",
+   "family": "resident worker",
+   "name": "SQL-Account pipe",
+   "status": "not built",
+   "steps": [],
+   "records": [
+    "Invoice Table"
+   ],
+   "route": "unknown"
+  }
+ ],
+ "built": {
+  "built": 0,
+  "total": 1
+ },
+ "pages_missing": []
+}
+</script>
+<script id="sop-render">
+(function(){
+  var D={}; try{D=JSON.parse(document.getElementById('sop-data').textContent||'{}');}catch(e){D={};}
+  var design=D.steps||[], before=D.before||[], recs=D.records||[], machines=D.machines||[], vault=D.shape==='vault';
+  // the Data flow and Records belong to the After when there is one, else to today's steps
+  var flowOn=D.flow_on==='after'?'after':'before', hasAfter=flowOn==='after';
+  if(!before.length&&!hasAfter) before=design;
+  var boards={}; document.querySelectorAll('.boardwrap[data-map]').forEach(function(w){boards[w.getAttribute('data-map')]=w;});
+  var state={view:'map',ba:'before'}, focus=null;
+  var mach=document.getElementById('mach'), tv=document.getElementById('view-table');
+  function norm(s){return String(s||'').replace(/\s+/g,' ').trim().toLowerCase();}
+  function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+  function el(tag,cls,html){var e=document.createElement(tag); if(cls) e.className=cls; if(html!=null) e.innerHTML=html; return e;}
+  function byNum(list){var o={}; list.forEach(function(s){o[s.n]=s;}); return o;}
+  function listFor(which){return which===flowOn?design:before;}
+  var recBy={}; recs.forEach(function(r){recBy[norm(r.name)]=r;});
+  var mBy={}; machines.forEach(function(m){mBy[m.n]=m;});
+  function built(m){return m&&/^built/.test(m.status);}
+  function badge(s){
+    if(!s.hand||s.hand==='-') return '';
+    /*vault*/if(s.hand_kind==='Session') return '<span class="via nonum planned">Session</span>';
+    var m=mBy[s.hand_machine], label=s.hand_kind==='Watcher'?'Watcher':s.hand_kind;
+    return '<span class="via'+(built(m)?'':' planned')+'"><i class="num">'+esc(s.hand_machine)+'</i>'+esc(label)+'</span>';/*/vault*/
+    return '';
+  }
+  function gateTag(g){ if(!g) return ''; return '<span class="gate'+(g.kind==='by_hand'?' note':'')+'">'+esc(g.label)+'</span>'; }
+  function touchKeys(s){var k=[]; (s.writes||[]).forEach(function(w){k.push(norm(w.record));}); (s.reads||[]).forEach(function(r){k.push(norm(r));}); return k;}
+  function baMark(which,s){
+    if(!hasAfter) return '';
+    // same words but the machine is not built yet: not landed, and said so
+    if(which==='before') return s.same_as_after?'':'<span class="ba">'+(s.waiting?esc(s.waiting):'changes in the After')+'</span>';
+    return s.same_as_before?'<span class="ba same">same as today</span>':(s.waiting?'<span class="ba">'+esc(s.waiting)+'</span>':'');
+  }
+
+  // 0. each board sizes itself from its own columns
+  Object.keys(boards).forEach(function(k){
+    var w=boards[k], g=w.querySelector('.grid'), c=w.querySelector('.canvas'); if(!g||!c) return;
+    var n=g.querySelectorAll(':scope > .head').length-1;
+    if(n>0) c.style.minWidth=(150+n*216)+'px';
+    if(n>0&&!g.style.gridTemplateColumns) g.style.gridTemplateColumns='150px repeat('+n+',minmax(216px,1fr))';
+  });
+
+  // 1. steps: the board the data belongs to gets the design; the other board stays plain
+  function decorate(which){
+    var w=boards[which]; if(!w) return;
+    var full=which===flowOn, by=byNum(listFor(which));
+    w.querySelectorAll('.step[data-step]').forEach(function(box){
+      var s=by[+box.getAttribute('data-step')]||{n:+box.getAttribute('data-step')};
+      var html='<div class="top"><b>STEP '+esc(s.n)+'</b>'+(full?badge(s):'')+'</div>'+box.innerHTML;
+      var sys=box.getAttribute('data-system'); if(sys) html+='<span class="lands">lands in: '+esc(sys)+'</span>';
+      var foot=[];
+      if(full){
+        if(s.reads&&s.reads.length) foot.push('<span class="touch read">reads '+s.reads.map(esc).join(' · ')+'</span>');
+        (s.writes||[]).forEach(function(w2){foot.push('<span class="touch">'+esc(w2.verb)+' '+esc(w2.record)+(w2.field?' ('+esc(w2.field)+')':'')+'</span>');});
+        if(s.gate) foot.push(gateTag(s.gate));
+      }
+      var mk2=baMark(which,s); if(mk2) foot.push(mk2);
+      if(foot.length) html+='<div class="foot">'+foot.join('')+'</div>';
+      box.innerHTML=html;
+      if(full){ box.setAttribute('data-touch',touchKeys(s).join('\u0001')); box.setAttribute('data-m',(s.machines||[]).join(' ')); }
+    });
+    if(!full) return;
+    // 2. records and channels on that board: label from the Records table
+    w.querySelectorAll('.rec[data-rec]').forEach(function(b){
+      var r=recBy[norm(b.getAttribute('data-rec'))]||{name:b.getAttribute('data-rec')};
+      var sub=b.classList.contains('copy')?'copy · read only':b.classList.contains('chg')?'changed here':(r.route==='none'?'born here · stays here, not copied':'born here');
+      b.innerHTML='<b>'+esc(r.name)+'</b><span>'+sub+'</span>';
+      b.setAttribute('data-key',norm(r.name));
+      /*vault*/var ms=machines.filter(function(m){return m.kind==='Pipe'&&(m.records||[]).some(function(x){return norm(x)===norm(r.name);});}).map(function(m){return m.n;});
+      b.setAttribute('data-m',ms.join(' '));/*/vault*/
+    });
+    w.querySelectorAll('.chan[data-source]').forEach(function(c){
+      if(!c.querySelector('span')) c.insertAdjacentHTML('beforeend','<span>a message, not a record</span>');
+      /*vault*/var src=norm(c.getAttribute('data-source'));
+      var ms=machines.filter(function(m){return m.kind==='Watcher'&&norm(m.name)===src+' watcher';}).map(function(m){return m.n;});
+      c.setAttribute('data-m',ms.join(' '));
+      var keys=[]; design.forEach(function(s){ if(s.hand_kind==='Watcher'&&norm(s.source)===src) keys=keys.concat(touchKeys(s)); });
+      c.setAttribute('data-key',keys.join('\u0001'));/*/vault*/
+    });
+  }
+  decorate('before'); if(hasAfter) decorate('after');
+  document.querySelectorAll('[data-shape="vault"]').forEach(function(k){ if(!vault) k.hidden=true; });
+
+  /*vault*/
+  // 3. the built count and the machinery strip: counted from the After, never typed
+  if(machines.length){
+    var nb=machines.filter(built).length;
+    document.getElementById('flow-built').textContent='machinery '+nb+' of '+machines.length+' built'+(D.registry&&D.registry.connected?'':' · registry not connected');
+    var fam={}; machines.forEach(function(m){fam[m.family]=(fam[m.family]||0)+1;});
+    var appr=design.filter(function(s){return s.gate&&s.gate.kind==='approval'&&s.gate.who!==s.r;}).map(function(s){return s.n;});
+    var yes1=design.filter(function(s){return s.gate&&s.gate.kind==='yes_first';}).map(function(s){return s.n;});
+    var parts=Object.keys(fam).map(function(f){return fam[f]+' '+f+(fam[f]>1?'s':'');});
+    if(appr.length) parts.push(appr.length+' step'+(appr.length>1?'s wait':' waits')+' for someone else\'s approval (step '+appr.join(', ')+')');
+    if(yes1.length) parts.push(yes1.length+' step'+(yes1.length>1?'s are':' is')+' read back to the person before it happens (step '+yes1.join(', ')+')');
+    mach.innerHTML='<div class="mh">Machinery the '+(hasAfter?'After':'process')+' needs · details are in the Machinery Roster</div><div class="mrow">'+
+      machines.map(function(m){return '<button class="mi'+(built(m)?' built':'')+'" type="button" data-focus-m="'+esc(m.n)+'"><i class="num'+(m.kind==='Pipe'?' w':'')+'">'+esc(m.n)+'</i><b>'+esc(m.name)+'</b><span>'+esc(m.family)+' · '+esc(m.status)+'</span></button>';}).join('')+
+      '</div><div class="mt">'+esc(parts.join(' · '))+' <em>· counted from the SOP next door, never typed here</em></div>';
+  }
+  /*/vault*/
+  if(D.landing){
+    var L=D.landing, lt=document.getElementById('flow-landing');
+    if(lt) lt.textContent=L.done?'Before reads as the After: everything has landed':'landed '+L.landed+' of '+L.total+' After steps';
+  }
+
+  // 4. wires, drawn on the board in view
+  function box(e,c){var r=e.getBoundingClientRect();return{l:r.left-c.left,r:r.right-c.left,t:r.top-c.top,b:r.bottom-c.top,cx:r.left-c.left+r.width/2,cy:r.top-c.top+r.height/2};}
+  function mk(id,v,size){size=size||7;return '<marker id="'+id+'" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="'+size+'" markerHeight="'+size+'" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10z" fill="var('+v+')"/></marker>';}
+  function tag(k,m){return ' data-key="'+esc(k||'')+'" data-m="'+esc(m||'')+'"';}
+  function hint(){var w=boards[state.ba]; if(!w) return; var b=w.querySelector('.board'); w.classList.toggle('more',b.scrollWidth-b.scrollLeft-b.clientWidth>2);}
+  function draw(){
+    var which=state.ba, w=boards[which]; if(!w||w.hidden||state.view!=='map') return;
+    var canvas=w.querySelector('.canvas'), svg=w.querySelector('svg.wires'); if(!canvas||!svg) return;
+    var full=which===flowOn, by=byNum(listFor(which));
+    var c=canvas.getBoundingClientRect(), W=canvas.offsetWidth, H=canvas.offsetHeight;
+    svg.setAttribute('width',W); svg.setAttribute('height',H); svg.setAttribute('viewBox','0 0 '+W+' '+H);
+    var p=which+'-', out=['<defs>'+mk(p+'ah','--wire')+mk(p+'aw','--rec')+mk(p+'as','--sync',11)+'</defs>'];
+    function blocked(a,t,A,B){var lo=Math.min(A.cy,B.cy),hi=Math.max(A.cy,B.cy),hit=false; w.querySelectorAll('.step').forEach(function(o){ if(o===a||o===t) return; var O=box(o,c); if(Math.abs(O.l-A.l)<6&&O.cy>lo&&O.cy<hi) hit=true; }); return hit;}
+    w.querySelectorAll('.step[data-to]').forEach(function(a){
+      var t=w.querySelector('[id="'+a.getAttribute('data-to')+'"]'); if(!t) return;
+      var A=box(a,c), B=box(t,c), d, dash='';
+      if(B.l>=A.r-4){ if(Math.abs(A.cy-B.cy)<6){d='M'+A.r+' '+A.cy+'H'+(B.l-2);} else {var mx=(A.r+B.l)/2; d='M'+A.r+' '+A.cy+'H'+mx+'V'+B.cy+'H'+(B.l-2);} }
+      else if(Math.abs(A.l-B.l)<6&&blocked(a,t,A,B)){var dx=A.l-17; d='M'+A.l+' '+A.cy+'H'+dx+'V'+B.cy+'H'+(B.l-2);}
+      else if(Math.abs(A.l-B.l)<6&&B.t>A.b-4){d='M'+A.cx+' '+A.b+'V'+(B.t-2);}
+      else if(Math.abs(A.l-B.l)<6&&B.b<A.t+4){d='M'+A.cx+' '+A.t+'V'+(B.b+2);}
+      else {var gy=Math.max(A.b,B.b)+16; dash=' stroke-dasharray="5 4"'; d='M'+A.cx+' '+A.b+'V'+gy+'H'+B.cx+'V'+(B.b+2);}
+      out.push('<path class="w w-work" d="'+d+'" fill="none" stroke="var(--wire)" stroke-width="1.5"'+dash+' marker-end="url(#'+p+'ah)"/>');
+    });
+    if(full){
+      var target=function(stepEl,wr){
+        var want=wr.verb==='changes'?['chg','home']:['home'];
+        var A=box(stepEl,c), best=null, bestD=1e9;
+        want.forEach(function(kind,pri){
+          w.querySelectorAll('.rec.'+kind).forEach(function(r){
+            if(norm(r.getAttribute('data-rec'))!==norm(wr.record)) return;
+            var B=box(r,c), d=Math.abs(B.cx-A.cx)+pri*400;
+            if(d<bestD){bestD=d;best=r;}
+          });
+        });
+        return best;
+      };
+      // writes drop down the step's own column to where the record is born or changed; one lane per writing step
+      var cols={};
+      w.querySelectorAll('.step[data-step]').forEach(function(a){ var s=by[+a.getAttribute('data-step')]; if(s&&s.writes&&s.writes.length){var k=Math.round(box(a,c).l);(cols[k]=cols[k]||[]).push(a);} });
+      Object.keys(cols).forEach(function(k){
+        var list=cols[k].sort(function(x,y){return box(x,c).t-box(y,c).t;}), gap=Math.min(7,20/list.length);
+        list.forEach(function(a,i){
+          var s=by[+a.getAttribute('data-step')];
+          s.writes.forEach(function(wr){
+            var t=target(a,wr); if(!t) return;
+            var A=box(a,c), B=box(t,c), gx=A.r+7+i*gap, y0=A.b-12;
+            out.push('<path class="w w-write"'+tag(norm(wr.record),(s.machines||[]).join(' '))+' d="M'+A.r+' '+y0+'H'+gx+'V'+B.cy+'H'+(B.r+2)+'" fill="none" stroke="var(--rec)" stroke-width="1.6" marker-end="url(#'+p+'aw)"/>');
+          });
+        });
+      });
+      /*vault*/
+      // a Watcher's feed: from its Channel up to the step it drafts for
+      w.querySelectorAll('.step[data-step]').forEach(function(a){
+        var s=by[+a.getAttribute('data-step')]; if(!s||s.hand_kind!=='Watcher') return;
+        var t=null; w.querySelectorAll('.chan[data-source]').forEach(function(x){ if(norm(x.getAttribute('data-source'))===norm(s.source)) t=x; }); if(!t) return;
+        var A=box(a,c), B=box(t,c), gx=A.l-11, y1=A.b-12;
+        out.push('<path class="w w-feed"'+tag(touchKeys(s).join('\u0001'),(s.machines||[]).join(' '))+' d="M'+B.l+' '+B.cy+'H'+gx+'V'+y1+'H'+(A.l-2)+'" fill="none" stroke="var(--rec)" stroke-width="1.6" stroke-dasharray="1.5 4" stroke-linecap="round" marker-end="url(#'+p+'aw)"/>');
+      });
+      // a Pipe: from the record's home to its Mirror in the Data Hub, one lane per system row
+      var sysRows=[].slice.call(w.querySelectorAll('.lane.sys'));
+      recs.forEach(function(r){
+        if(['api','auto-export','manual-export','unknown'].indexOf(r.route)<0) return;
+        var home=null, copy=null;
+        w.querySelectorAll('.rec.home').forEach(function(x){ if(norm(x.getAttribute('data-rec'))===norm(r.name)) home=x; });
+        w.querySelectorAll('.rec.copy').forEach(function(x){ if(norm(x.getAttribute('data-rec'))===norm(r.name)) copy=x; });
+        if(!home||!copy) return;
+        var A=box(home,c), B=box(copy,c), k=1;
+        sysRows.forEach(function(l,i){var L2=box(l,c); if(A.cy>L2.t&&A.cy<L2.b) k=Math.max(1,i);});
+        var x=Math.min(A.l,B.l)-6-10*k, m=home.getAttribute('data-m');
+        out.push('<circle class="w w-sync"'+tag(norm(r.name),m)+' cx="'+(A.l-1)+'" cy="'+A.cy+'" r="3.5" fill="var(--sync)"/>');
+        out.push('<path class="w w-sync"'+tag(norm(r.name),m)+' d="M'+(A.l-4)+' '+A.cy+'H'+x+'V'+B.cy+'H'+(B.l-3)+'" fill="none" stroke="var(--sync)" stroke-width="3" stroke-dasharray="6 4" marker-end="url(#'+p+'as)"/>');
+        out.push('<text class="w"'+tag(norm(r.name),m)+' x="'+B.l+'" y="'+(B.b+15)+'">'+(m?'('+esc(m)+') ':'')+esc(r.route)+' · one way</text>');
+      });
+      /*/vault*/
+    }
+    svg.innerHTML=out.join('');
+    paint(); hint();
+  }
+  function has(e,attr,key,sep){return (e.getAttribute(attr)||'').split(sep).indexOf(key)>=0;}
+  function paint(){
+    var w=boards[flowOn]; if(!w) return; var canvas=w.querySelector('.canvas');
+    canvas.classList.toggle('focus',!!focus);
+    canvas.querySelectorAll('.step,.rec,.chan,.wires .w').forEach(function(e){
+      var hit=false;
+      if(focus){ if(focus.kind==='rec') hit=has(e,'data-key',focus.key,'\u0001')||has(e,'data-touch',focus.key,'\u0001'); else hit=has(e,'data-m',focus.key,' '); }
+      e.classList.toggle('hit',hit);
+    });
+    document.querySelectorAll('.mi').forEach(function(b){b.classList.toggle('on',!!focus&&focus.kind==='m'&&b.getAttribute('data-focus-m')===focus.key);});
+  }
+  function set(kind,key){focus=(focus&&focus.kind===kind&&focus.key===key)?null:{kind:kind,key:key}; paint();}
+  if(boards[flowOn]) boards[flowOn].querySelector('.canvas').addEventListener('click',function(e){var r=e.target.closest?e.target.closest('.grid .rec[data-rec]'):null; if(r) set('rec',norm(r.getAttribute('data-rec'))); else if(focus){focus=null; paint();}});
+  document.querySelectorAll('.mi').forEach(function(b){b.addEventListener('click',function(){set('m',b.getAttribute('data-focus-m'));});});
+
+  // 5. the Master Table: one per board, one row per step; collapsed shows who and the words, open shows the data
+  function recLine(name){var r=recBy[norm(name)]; if(!r) return esc(name); var where='born in '+esc(r.born_in), tail='';
+    /*vault*/if(r.born_in==='Data Hub') where='born in the Data Hub'; if(r.route&&r.route!=='-') tail=' · '+esc(r.route==='none'?'not copied':r.route+' into the Data Hub');/*/vault*/
+    return '<b>'+esc(r.name)+'</b> · '+where+tail;}
+  function machLine(n){/*vault*/var m=mBy[n]; if(m) return '<i class="num'+(m.kind==='Pipe'?' w':'')+'">'+esc(m.n)+'</i> '+esc(m.name)+' · '+esc(m.kind)+' · <span class="'+(built(m)?'':'warn')+'">'+esc(m.status)+'</span>';/*/vault*/ return '';}
+  function buildTable(which){
+    var full=which===flowOn, list=listFor(which), root=el('div','tview'); root.setAttribute('data-tab',which);
+    var id=function(x){return 'f-'+x+'-'+which;};
+    var persons=[]; list.forEach(function(s){if(persons.indexOf(s.r)<0) persons.push(s.r);});
+    var opt=function(v,t){return '<option value="'+esc(v)+'">'+esc(t)+'</option>';};
+    var unb='', regn='';
+    /*vault*/if(full&&machines.length){ unb='<label><input type="checkbox" id="'+id('unbuilt')+'"> only steps waiting on a machine not built</label>';
+      regn=D.registry&&D.registry.connected?' Built status read from the registry on '+esc(D.registry.read_at||'')+'.':' Registry not connected, so every machine reads as not built.'; }/*/vault*/
+    var bar='<div class="bar"><label>Person <select id="'+id('person')+'">'+opt('','everyone')+persons.map(function(x){return opt(x,x);}).join('')+'</select></label>'+
+      (full&&recs.length?'<label>Record <select id="'+id('rec')+'">'+opt('','any record')+recs.map(function(r){return opt(norm(r.name),r.name);}).join('')+'</select></label>':'')+
+      unb+
+      (hasAfter?'<label><input type="checkbox" id="'+id('moving')+'"> only steps '+(which==='after'?'not landed yet':'that change')+'</label>':'')+
+      '<button type="button" class="f-open">Expand all</button><button type="button" class="f-close">Collapse all</button></div>';
+    var what=which==='after'?'The After: the decided new way.':(hasAfter?'The Before: how the work is done today, and what staff follow until something lands.':'');
+    var note='<p class="note">'+what+(what?' ':'')+'Assembled from the tables in '+esc(D.note||'the md next door')+' on '+esc(D.rendered||'')+'. Nobody types here; change the md and render again.'+
+      regn+'</p>';
+    var words=which==='after'?'The new way':'Today';
+    var head=full?'<tr><th>#</th><th>Who</th><th>'+words+'</th><th>Hand</th><th>Gate</th></tr>':'<tr><th>#</th><th>Who</th><th>Today</th><th>In the After</th></tr>', rows='';
+    list.forEach(function(s){
+      var moving=which==='after'?!s.same_as_before:!s.same_as_after;
+      var ba=which==='before'?(s.same_as_after?'same as After step '+esc(s.same_as_after):(s.waiting?esc(s.waiting):'changes or goes away')):'';
+      rows+='<tr class="row" data-n="'+s.n+'"><td>STEP '+esc(s.n)+'</td><td>'+esc(s.r)+'</td><td>'+esc(s.text)+'</td>'+
+        (full?'<td>'+(badge(s)||'<span class="lands">by hand</span>')+'</td><td>'+gateTag(s.gate)+'</td>':'<td>'+(hasAfter?ba:'')+'</td>')+'</tr>';
+      var dl='';
+      function item(t,v){ if(v) dl+='<dt>'+t+'</dt><dd>'+v+'</dd>'; }
+      if(full){
+        item('Writes',(s.writes||[]).map(function(w){return esc(w.verb)+' '+recLine(w.record)+(w.field?' (field: '+esc(w.field)+')':'');}).join('<br>'));
+        item('Reads',(s.reads||[]).map(recLine).join('<br>'));
+        /*vault*/item('Machines',(s.machines||[]).map(machLine).join('<br>'));/*/vault*/
+      }
+      if(which==='after') item('Today',s.same_as_before?'already done this way (Before step '+esc(s.same_as_before)+')':(s.waiting?esc(s.waiting):'not landed yet'));
+      item('Read first',(s.read_first||[]).map(esc).join(', '));
+      item('Done looks like',esc(s.done));
+      item('Answers for it (A)',esc(s.a));
+      item('Asked first (C)',s.c&&s.c!=='-'?esc(s.c):'');
+      item('Told after (I)',s.i&&s.i!=='-'?esc(s.i):'');
+      rows+='<tr class="det" data-n="'+s.n+'" data-moving="'+(moving?1:0)+'" hidden><td colspan="5"><dl>'+(dl||'<dt>Data</dt><dd>this step touches no record</dd>')+'</dl></td></tr>';
+    });
+    root.innerHTML=bar+note+(list.length?'<table><thead>'+head+'</thead><tbody>'+rows+'</tbody></table><div class="empty f-none" hidden>No step matches.</div>':'<div class="empty">No data block yet: render the md into this map.</div>');
+    tv.appendChild(root);
+    var by=byNum(list);
+    root.querySelectorAll('tr.row').forEach(function(tr){tr.addEventListener('click',function(){var d=root.querySelector('tr.det[data-n="'+tr.getAttribute('data-n')+'"]'); var open=d.hidden; d.hidden=!open; tr.classList.toggle('open',open);});});
+    function all(open){root.querySelectorAll('tr.row').forEach(function(tr){ if(tr.hidden) return; tr.classList.toggle('open',open); root.querySelector('tr.det[data-n="'+tr.getAttribute('data-n')+'"]').hidden=!open;});}
+    var fo=root.querySelector('.f-open'), fc=root.querySelector('.f-close');
+    if(fo) fo.addEventListener('click',function(){all(true);}); if(fc) fc.addEventListener('click',function(){all(false);});
+    function val(x){var e=document.getElementById(id(x)); return e?(e.type==='checkbox'?e.checked:e.value):'';}
+    function filter(){
+      var pp=val('person'), r=val('rec'), u=val('unbuilt'), mv=val('moving'), shown=0;
+      list.forEach(function(s){
+        var moving=which==='after'?!s.same_as_before:!s.same_as_after;
+        var ok=(!pp||s.r===pp)&&(!r||touchKeys(s).indexOf(r)>=0)&&(!u||(s.machines||[]).some(function(n){return !built(mBy[n]);}))&&(!mv||moving);
+        var tr=root.querySelector('tr.row[data-n="'+s.n+'"]'), d=root.querySelector('tr.det[data-n="'+s.n+'"]');
+        tr.hidden=!ok; if(!ok){d.hidden=true; tr.classList.remove('open');} if(ok) shown++;
+      });
+      var none=root.querySelector('.f-none'); if(none) none.hidden=shown>0;
+    }
+    ['person','rec','unbuilt','moving'].forEach(function(x){var e=document.getElementById(id(x)); if(e) e.addEventListener('change',filter);});
+    return root;
+  }
+  buildTable('before'); if(hasAfter) buildTable('after');
+
+  // 6. two switches: Map or Master Table, and Before or After
+  var afterBtn=document.querySelector('[data-ba="after"]');
+  if(!hasAfter){ if(afterBtn){afterBtn.disabled=true; afterBtn.textContent='After · not decided yet';} if(boards.after) boards.after.hidden=true; }
+  function show(){
+    document.querySelectorAll('[data-view]').forEach(function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-view')===state.view));});
+    document.querySelectorAll('[data-ba]').forEach(function(x){x.setAttribute('aria-pressed',String(x.getAttribute('data-ba')===state.ba));});
+    document.getElementById('view-map').hidden=state.view!=='map'; tv.hidden=state.view!=='table';
+    Object.keys(boards).forEach(function(k){boards[k].hidden=k!==state.ba;});
+    tv.querySelectorAll('.tview').forEach(function(t){t.hidden=t.getAttribute('data-tab')!==state.ba;});
+    mach.hidden=!(machines.length&&state.ba===flowOn);
+    draw();
+  }
+  document.querySelectorAll('[data-view]').forEach(function(b){b.addEventListener('click',function(){state.view=b.getAttribute('data-view'); show();});});
+  document.querySelectorAll('[data-ba]').forEach(function(b){b.addEventListener('click',function(){ if(b.disabled) return; state.ba=b.getAttribute('data-ba'); show();});});
+  // flow.html#after opens on the After; #table on the Master Table; #table-open with every row expanded; they combine (#after-table-open)
+  var h=location.hash||'';
+  if(/after/.test(h)&&hasAfter) state.ba='after';
+  if(/table/.test(h)) state.view='table';
+  show();
+  if(/open/.test(h)){ var t=tv.querySelector('.tview[data-tab="'+state.ba+'"] .f-open'); if(t) t.click(); }
+
+  Object.keys(boards).forEach(function(k){ var b=boards[k].querySelector('.board'); if(b) b.addEventListener('scroll',hint); });
+  addEventListener('resize',draw);
+  addEventListener('load',draw);
+  if(window.ResizeObserver) Object.keys(boards).forEach(function(k){ var g=boards[k].querySelector('.grid'); if(g) new ResizeObserver(draw).observe(g); });
+})();
+</script>
+</body>
+</html>

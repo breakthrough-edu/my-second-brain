@@ -46,8 +46,9 @@ USAGE
     Exit code is 0 even when problems are found (report-only). It is non-zero
     only when the vault itself cannot be read (bad path).
 
-Python 3 standard library, plus PyYAML for reading section 8. That single
-dependency is argued in scripts/doctrine_schema.py; its absence is loud.
+Python 3 standard library, plus PyYAML for reading section 8, which ships in
+scripts/vendor/ for an interpreter that has none. That single dependency is
+argued in scripts/doctrine_schema.py; a copy that will not load is loud.
 """
 
 import argparse
@@ -564,7 +565,7 @@ def _get_schema(vault, cfg):
             result = (None, [Finding(
                 ERROR, "schema-unreadable",
                 "%s" % e, "%s/structure-doctrine.md" % meta_dir)],
-                "PyYAML missing; no schema enforcement ran")
+                "PyYAML could not be loaded; no schema enforcement ran")
         except doctrine_schema.SchemaError as e:
             result = (None, [Finding(
                 ERROR, "schema-unreadable",

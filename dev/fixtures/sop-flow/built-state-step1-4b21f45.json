@@ -1,0 +1,132 @@
+{
+  "built_state_version": 1,
+  "read_at": "2026-11-13",
+  "registry_schema": 1,
+  "tables": [
+    {
+      "name": "Order",
+      "approvals": [
+        {
+          "action": "creates",
+          "approver": "Tan"
+        },
+        {
+          "action": "changes",
+          "field": "delivery date",
+          "approver": "Tan"
+        }
+      ]
+    },
+    {
+      "name": "Invoice",
+      "approvals": [
+        {
+          "action": "creates",
+          "approver": "Lim"
+        },
+        {
+          "action": "changes",
+          "approver": "Lim"
+        }
+      ],
+      "approval_errors": [
+        "approve everything: not 'creates', 'changes' or 'changes <field>'"
+      ]
+    },
+    {
+      "name": "Receipt",
+      "approvals": [
+        {
+          "action": "creates",
+          "approver": "Tan"
+        },
+        {
+          "action": "changes",
+          "approver": "Tan"
+        }
+      ],
+      "approval_errors": [
+        "changes amount: the field cannot be checked: Table ID is blank"
+      ]
+    },
+    {
+      "name": "Payment",
+      "approvals": [
+        {
+          "action": "creates",
+          "approver": "Tan"
+        },
+        {
+          "action": "changes",
+          "approver": "Tan"
+        }
+      ],
+      "approval_errors": [
+        "changes amount, delivery date: one field per line, not a list",
+        "changes any: 'any' is not a field: write 'changes' alone for any field",
+        "changes Invoice (amount): no column 'Invoice (amount)' in this table (Approval names the field only: the row is already the table)",
+        "changes Amout: no column 'Amout' in this table"
+      ]
+    },
+    {
+      "name": "Quote",
+      "approvals": [
+        {
+          "action": "creates"
+        }
+      ],
+      "approvers_missing": [
+        "Approver",
+        "Backup approver"
+      ]
+    },
+    {
+      "name": "Note",
+      "approvals": []
+    },
+    {
+      "name": "Refund",
+      "approvals": [
+        {
+          "action": "creates",
+          "approver": "Tan"
+        },
+        {
+          "action": "changes",
+          "approver": "Tan"
+        }
+      ],
+      "approval_errors": [
+        "changes amount: the field cannot be checked: Table ID tblNOWHERE is not a table in the Data Hub"
+      ]
+    }
+  ],
+  "machines": [
+    {
+      "kind": "Pipe",
+      "name": "Accounting app pipe",
+      "source": "Accounting app",
+      "installed": "2026-11-20",
+      "grants": [
+        {
+          "table": "Invoice",
+          "action": "creates"
+        },
+        {
+          "table": "Invoice",
+          "action": "changes"
+        },
+        {
+          "table": "Order",
+          "action": "changes",
+          "field": "送货日期"
+        }
+      ],
+      "route": "api",
+      "action_errors": [
+        "deletes Invoice: verb 'deletes' is not one of creates, changes",
+        "changes Order (): empty brackets name no field"
+      ]
+    }
+  ]
+}

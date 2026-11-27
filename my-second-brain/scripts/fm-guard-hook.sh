@@ -17,8 +17,9 @@
 # ⭐ WHY THE PROBE IS A FRONTMATTER CASE AND NOT A FILENAME CASE. This guard has
 #   two gates and only one of them can die quietly. The filename gate is pure
 #   string work and always runs; the frontmatter gate needs section 8, which
-#   needs scripts/doctrine_schema.py, which needs PyYAML, and when PyYAML is
-#   absent this guard FAILS OPEN (see the block below) and says so only in
+#   needs scripts/doctrine_schema.py, which needs PyYAML (the interpreter's own,
+#   or the copy shipped in scripts/vendor/), and when neither loads
+#   this guard FAILS OPEN (see the block below) and says so only in
 #   injected context nobody reads during an install. So a probe with an illegal
 #   NAME passes on a machine where the schema gate is stone dead, and reports
 #   the guard as working. The declared probe therefore carries a legal name and
@@ -267,9 +268,11 @@ def parse_fm(text):
     except Exception:
         return {}
 
-def schema_gate(root, path, content):
+def schema_gate(root, path, content, notepad_folder=False):
     """Returns (block_reason_or_None, context_note_or_None)."""
     fm = parse_fm(content)
+    if not fm and notepad_folder:
+        return None, None   # SOP Builder's own working files need no frontmatter
     if not fm:
         return None, ("This note is about to land with no frontmatter. Every "
                       "family in §8 requires at least a type or a marker; check "
@@ -286,8 +289,13 @@ def schema_gate(root, path, content):
                       "tell the owner the guard is running half-blind." % why_not)
 
     spec = schema.spec_for(fm)
+    mkey, tkey = schema.marker_key, schema.type_key
+    if spec is None and not (mkey and mkey in fm) and not (tkey and tkey in fm):
+        # Neither mounting key: a machine's notepad, which §8's control row
+        # says carries no `type:` on purpose (SOP Builder's _Draft-State.md,
+        # the 99_Meta state files). Not a family, so nothing to judge.
+        return None, None
     if spec is None:
-        mkey, tkey = schema.marker_key, schema.type_key
         declared = fm.get(mkey) if mkey in fm else fm.get(tkey)
         return ("BLOCKED by the frontmatter guard: %r is not a shape section 8 "
                 "declares, so this note has no law to be checked against and "
@@ -371,13 +379,19 @@ def check_new_markdown(path, content):
     if os.path.exists(path):
         return None, None  # an edit, not a birth; this guard watches births
 
-    problems = filename_problems(root, path)
+    # SOP Builder's working folder (`<Process-Name>-sop-draft/`, anywhere in
+    # the vault) holds its own fixed names: draft.md, spill.md, resolve.md,
+    # _Draft-State.md. They are the skill's, not the owner's, so §5's name
+    # checks do not apply inside it.
+    rel_dir = os.path.relpath(os.path.dirname(os.path.realpath(os.path.abspath(path))), root)
+    in_sop_draft = any(part.endswith("-sop-draft") for part in rel_dir.split(os.sep))
+    problems = [] if in_sop_draft else filename_problems(root, path)
     if problems:
         return ("BLOCKED by the frontmatter guard: the filename breaks doctrine §5.\n"
                 + "\n".join("  - %s" % p for p in problems)
                 + "\n§5 is the law on names; rename and write again."), None
 
-    reason, note = schema_gate(root, path, content)
+    reason, note = schema_gate(root, path, content, notepad_folder=in_sop_draft)
     if reason:
         return reason, None
 

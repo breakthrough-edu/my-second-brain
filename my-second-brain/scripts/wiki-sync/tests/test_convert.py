@@ -42,8 +42,10 @@ class ConvertFixtureTest(unittest.TestCase):
 
     def test_header_paragraph(self):
         self.assertTrue(self.xml.startswith(
-            "<p>Owner: Test Owner · Reviewed: 2026-10-21 · Source: the owner's second brain."))
-        self.assertIn("read-only mirror; suggestions go to the Contribution Space.</p>", self.xml)
+            "<p>Page author: Test Owner · Reviewed: 2026-10-21 · Source: the page author's second brain."))
+        self.assertIn("read-only mirror: an edit made here is overwritten by the next push; "
+                      "a change goes to the page author.</p>", self.xml)
+        self.assertNotIn("Contribution Space", self.xml)
 
     def test_unresolved_wikilink_becomes_alias_text(self):
         self.assertIn("Aliased wikilink: the 10/21 decision</li>", self.xml)
@@ -111,14 +113,20 @@ class ConvertSamplesTest(unittest.TestCase):
         self.assertIn("<pre><code>if a &lt; b: print(x)</code></pre>", xml)
         self.assertNotIn("<external", xml)
 
-    def test_owner_falls_back_to_manifest_and_date_to_today(self):
+    def test_author_falls_back_to_manifest_and_no_date_says_not_reviewed(self):
+        # A page nobody reviewed never carries today's date as its review.
         xml, _ = self.convert("Body only, no frontmatter.")
-        self.assertTrue(xml.startswith("<p>Owner: Owner Name · Reviewed: 2026-10-21"))
+        self.assertTrue(xml.startswith("<p>Page author: Owner Name · Reviewed: not yet reviewed ·"))
+        self.assertIn("Published 2026-10-21 · fingerprint", xml)
 
-    def test_last_verified_wins_over_updated(self):
+    def test_last_verified_wins_over_updated_and_today_is_never_a_review(self):
         text = "---\nowner: A\nupdated: 2026-01-01\nlast_verified: 2026-02-02\n---\nHi"
         xml, _ = self.convert(text)
-        self.assertIn("Owner: A · Reviewed: 2026-02-02", xml)
+        self.assertIn("Page author: A · Reviewed: 2026-02-02", xml)
+        xml, _ = self.convert("---\nowner: A\nupdated: 2026-01-01\n---\nHi")
+        self.assertIn("Page author: A · Reviewed: 2026-01-01", xml)
+        xml, _ = self.convert("---\nowner: A\n---\nHi")
+        self.assertIn("Page author: A · Reviewed: not yet reviewed", xml)
 
     def test_h1_not_equal_to_title_is_kept(self):
         xml, _ = self.convert("# Another heading\n\ntext", title="Sample")
@@ -143,6 +151,37 @@ class ConvertSamplesTest(unittest.TestCase):
         self.assertEqual(xml.count('<a href="https://example.larksuite.com/wiki/wikcnGUIDE">'), 2)
         self.assertIn(">the guide</a>", xml)
         self.assertIn(">_Lark-Guide</a>", xml)
+
+
+class SopTitleTest(unittest.TestCase):
+    """An SOP page is titled '<file name> · <first H1>'; every other note keeps its first H1."""
+
+    BODY = "\n# Order to payment\n\nThe steps.\n"
+    PATH = "04_Acme/03_SOP/Order-to-Payment.md"
+
+    def test_sop_gets_file_name_and_h1(self):
+        self.assertEqual(page_title(self.BODY, self.PATH, {"type": "sop"}), "Order-to-Payment · Order to payment")
+
+    def test_non_sop_keeps_its_h1(self):
+        self.assertEqual(page_title(self.BODY, self.PATH, {"type": "method"}), "Order to payment")
+        self.assertEqual(page_title(self.BODY, self.PATH, {}), "Order to payment")
+        self.assertEqual(page_title(self.BODY, self.PATH), "Order to payment")
+
+    def test_missing_h1_still_works(self):
+        self.assertEqual(page_title("No heading here.\n", self.PATH, {"type": "sop"}), "Order-to-Payment")
+        self.assertEqual(page_title("No heading here.\n", self.PATH, {"type": "method"}), "Order-to-Payment")
+
+    def test_the_fixture_sop_is_titled_with_its_file_name(self):
+        with open(FIXTURE, "r", encoding="utf-8") as fh:
+            meta, body = read_frontmatter(fh.read())
+        self.assertEqual(page_title(body, FIXTURE, meta), "dialect-fixture · Dialect fixture: what survives the push")
+
+    def test_sop_h1_is_not_repeated_in_the_page(self):
+        text = "---\ntype: sop\n---\n" + self.BODY
+        meta, body = read_frontmatter(text)
+        xml, _ = convert_note(text, page_title(body, self.PATH, meta), "Owner", FP, today="2026-10-21")
+        self.assertNotIn("Order to payment", xml)
+        self.assertIn("The steps.", xml)
 
 
 if __name__ == "__main__":

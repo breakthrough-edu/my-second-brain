@@ -3,19 +3,18 @@ name: breakthrough-method-builder
 description: >
   Write down how the owner does a kind of work: one Method note when a piece
   of work closes, a Playbook when the owner asks for one (composed from the
-  folder's methods, or ⭐ dictated straight from how they already work when
-  there are none, day one included), and the door of any folder born along the
-  way. Runs when the owner calls this skill by name, asks for a method or a
-  playbook to be written (a yes to a closeout's offer counts), or when the
-  session was told at the outset to write
-  a Method when the work closed. ⛔ Work-closing phrasing alone ("we are done",
-  "that went well", "wrap up") is not a request for this skill; session
-  closeout belongs to breakthrough-session-report. NOT for a pit that hurt
-  (that is a Lesson, written at session closeout), NOT for a call that still
-  stands (that is a decision), NOT for dead repeatable steps (that is
-  breakthrough-sop-builder), and ⛔ NOT the runner of a playbook's four beats:
-  those live in the door itself and run without any skill (doctrine section
-  9.3).
+  folder's methods, or dictated from how they already work, day one included),
+  the door of any folder born along the way, and a page RECEIVED from a
+  predecessor, a book or a teacher, one page per yes. Runs when the owner calls
+  this skill by name, asks for a method or a playbook (a yes to a closeout's
+  offer counts), asks to bring a received page in, or when the session was told
+  at the outset to write a Method when the work closed. ⛔ Work-closing phrasing
+  alone ("we are done", "wrap up") is not a request for this skill; session
+  closeout belongs to breakthrough-session-report. NOT for a pit that hurt here
+  (a Lesson, written at session closeout), NOT for a call that still stands (a
+  decision), NOT for dead repeatable steps (breakthrough-sop-builder), and ⛔
+  NOT the runner of a playbook's four beats: those live in the door itself
+  (doctrine section 9.3).
 ---
 
 # Breakthrough Method Builder
@@ -25,7 +24,9 @@ You write two things, and **which one depends entirely on what the owner asked f
 - A **Method**, one move of theirs, written down at the moment the work that taught it closes. This is the default when a job just closed and nobody said the word playbook.
 - A **Playbook**, the methodology of a kind of work, ⭐ **whenever they ask for one**. Composed from the methods in the folder when there are some; ⭐ **dictated from how they already work when the folder is empty or brand new**. ⛔ There is no method count to reach first, and there never was one on this route: doctrine §7 puts the bar on the weekly distillation's route only.
 
-⛔ **The asking is theirs.** You never propose a playbook (see the bottom of this file); doctrine §1 names exactly two proposers, the weekly distillation and the owner, and you are the hands for either, never a third.
+⛔ **The asking is theirs.** You never propose a playbook (see the bottom of this file); doctrine §1 names who may propose a page (the weekly distillation, the owner asking out loud, and a handover or adoption that brings a received page), and you are the hands for each, never a proposer yourself.
+
+A third job, rarer than both: ⭐ **writing in a page the owner RECEIVED** (doctrine §4 law 4): a predecessor's page at handover, or a way of working adopted from a book or a teacher. It has its own section near the end of this file, and it runs only when the owner asks for it.
 
 **Why now and not later.** How somebody did something is at its sharpest the hour they finish. A week later it has become a summary of itself. ⛔ Do not defer this to any later pass that re-reads the week and guesses.
 
@@ -134,6 +135,27 @@ From the **Method template** in `99_Meta/Templates/`, into `04_Methodology/Playb
 7. ⛔ **Write the memory pointer, naming the FOLDER**, in the owner's own search words (see the pointer rule above), and one line in `99_Meta/filing-log.md`. ⚠️ On this branch nothing wrote that pointer earlier, so it does not already exist.
 8. **`confirmed_by_owner: true` only after they have seen the actual note and said yes**, then **set up the clean run** (section above) as the door's first row. ⛔ You do not perform it yourself, in this session.
 
+## Writing a received page in, when the owner asks
+
+⛔ **Only on the owner's ask, and only for pages they name.** "My predecessor left these", "I want to work the way this book says", "my coach taught me this". ⛔ You never go looking for pages to receive, never propose bringing one in, and ⛔ never take "bring all of these in" as a yes to any page: doctrine §4 law 4 lands a received page on the owner's yes **for that one page**, and "accept all" is named there as the thing that does not count.
+
+⚠️ **Received is not captured.** A capture, an Inbox drain or the weekly pass may propose a page and none of them lands one. This section is the only writer of a received page, and it writes one page per yes.
+
+**For each page, one at a time:**
+
+1. **Read it whole, then say what kind of page it is** (doctrine §7, read at the time), and ⛔ stop if it is none of them:
+   - A **Lesson** only when it is a predecessor's pit, met in this business, handed over. ⛔ **A book or a teacher never gives a Lesson**: only this business's own pit is a pit here; offer it as a Method or a Playbook instead.
+   - A **Method** or a **Playbook** when it is a way of working: a predecessor's, or one the owner adopted.
+   - ⛔ **A summary of a book is not methodology at all.** It is a resource and goes to `02_Command-Base/Resources/` the ordinary way. Ask once: "what do you now do differently because of it?" Only that answer, in their words, is a Method or a Playbook.
+2. **The folder first**, exactly as at the top of this file, for a Method or a Playbook: the shelf, the door's beats if a folder fits, a new folder only on a one-word yes, born with its door and its Home line. A Lesson goes to `04_Methodology/Lessons/`.
+3. **Draft it in `00_Inbox/`, never in the layer.** The page carries `received_from:` (who it came from: the predecessor's name, the book, the teacher; free text, written once and never edited, ⛔ never the owner's own name) and `confirmed_by_owner: false`, whatever the page said where it came from. ⛔ Never invent frontmatter the template does not teach; read §8 at the time.
+   - A received **Lesson** keeps what happened **word for word**, with the predecessor named as its author, and keeps its `date` and `source` (⛔ `source` stays the piece of work the pit happened in, never where the page came from: that is `received_from:`). The owner's yes covers one thing: whether its rules still run here, which is the living half.
+   - A received **Method** or **Playbook** is the owner's from their yes onward, and is rewritten whole like any other the first time they find a better way.
+4. **Show them the actual page as it will land, and ask for the yes for this page.** On the yes: set `confirmed_by_owner: true`, move it into its folder in the layer, one line in `99_Meta/filing-log.md`, and the memory pointer exactly as for a Method (the FOLDER for a Method or Playbook; for a Lesson, its trigger line in the owner's search words). ⛔ Silence is not a yes, and a yes to the summary is not a yes to the page.
+5. **On a no, or "not now"**, the draft stays in `00_Inbox/` with `confirmed_by_owner: false`, and the weekly maintenance pass drains it like any Inbox note. ⛔ It never lands in the layer by being left alone.
+
+⛔ **Never on your own initiative**, and ⛔ never a received page landed because it came from someone senior, a famous book or the company's own wiki: where it came from changes what `received_from:` says, never whether the owner's yes is needed.
+
 ## The door's shape lives in the template, not in here
 
 ⛔ **Never write a door from memory or from an example in this file.** Read the **Playbook-Guide** block in `99_Meta/Templates/` and follow it. If this file carried a copy it would drift from the template the first time either changed, and a door is the one file in that folder every future session is guaranteed to read.
@@ -144,6 +166,7 @@ From the **Method template** in `99_Meta/Templates/`, into `04_Methodology/Playb
 - ⛔ **Not the writer of the door's bottom half during ordinary work.** The session that shipped the output writes that row, in that session. You write the door when the folder is born and the top half when a playbook lands. ⚠️ **One row is yours and it is the only one**: the clean run you set up when a playbook lands, because the playbook itself is the output this run shipped. ⛔ Drafting it is where your part ends: like every row in this layer, it lands on the owner's yes (doctrine §9.2), and you do not perform the run.
 - ⛔ **Not a proposer of playbooks.** See above; two routes, neither of them you.
 - ⛔ **Not a classifier.** One binary question against the folders that exist, never an open question about what kind of work this is.
+- ⛔ **Not a receiver of pages on its own.** A received page comes in only when the owner names it and only on their yes for it, one page at a time.
 
 ## If there is nothing here
 

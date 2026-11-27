@@ -192,7 +192,8 @@ import doctrine_schema  # noqa: E402
 # they are written in block order and compared position by position.
 EXPECT_FAMILY_NAMES = [
     # 13 until 2026-08-22, when brand-research was added;
-    # 14 until 2026-08-24, when the lab family was removed
+    # 14 until 2026-08-24, when the lab family was removed;
+    # 13 until the policy family came with the Company-Policies room
     "brand-research",
     "brand-strategy",
     "brief",
@@ -201,6 +202,7 @@ EXPECT_FAMILY_NAMES = [
     "guide",
     "hypothesis",
     "menu",
+    "policy",
     "process",
     "record",
     "resources",
@@ -213,7 +215,8 @@ EXPECT_SPEC_NAMES = [
     # 25 until 2026-08-21, when entity's eleven types became eleven subtypes
     # 35 until 2026-08-22, when brand-research was added
     # 36 until 2026-08-24, when the three lab organs and
-    # control.lab-gate-config went with the lab
+    # control.lab-gate-config went with the lab;
+    # 32 until the policy family came with the Company-Policies room
     "brand-research",
     "brand-strategy",
     "brief",
@@ -234,6 +237,7 @@ EXPECT_SPEC_NAMES = [
     "guide",
     "hypothesis",
     "menu",
+    "policy",
     "process.lesson",
     "process.method",
     "process.playbook",

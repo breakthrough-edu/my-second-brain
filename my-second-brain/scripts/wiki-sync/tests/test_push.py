@@ -1,4 +1,7 @@
-"""End to end against the fake provider: init, plan, push, verify."""
+"""End to end against the fake provider: init, plan, push, verify, in the flat layout.
+
+The flat layout is what wiki-sync 0.1 wrote; a vault connected then keeps it.
+The company layout (subtree root, audience folders) is in test_company.py."""
 import io
 import os
 import shutil
@@ -31,7 +34,7 @@ class PushTest(unittest.TestCase):
             self.write(rel, text)
         self.run_cli(["init", self.vault, "--provider", "fake", "--space-id", "123",
                       "--base-url", "https://example.larksuite.com",
-                      "--roots", SOP + "," + METH, "--owner-name", "Jane Owner"])
+                      "--roots", SOP + "," + METH, "--owner-name", "Jane Owner", "--layout", "flat"])
         self.fake = FakeProvider(manifest_mod.load(self.vault), log=lambda m: None, dir=self.wiki)
         self.factory = lambda manifest, vault: self.fake
 
@@ -93,20 +96,21 @@ class PushTest(unittest.TestCase):
         # First push: folders with stripped titles, three pages, manifest updated.
         code, out, _ = self.push()
         self.assertEqual(code, 0, out)
-        self.assertIn("pushed 3 (new 3, changed 0), unchanged 0, removed 0 (deleted 0), failed 0", out)
+        self.assertIn("pushed 3 (new 3, changed 0), unchanged 0, removed 0 (archived 0), failed 0", out)
         titles = {n["title"]: n for n in self.fake.nodes.values()}
         self.assertEqual(set(titles), {"SOP", "Deliver", "Methodology", "Lessons",
-                                       "Onboarding SOP", "How SOPs are kept", "The pit we fell into"})
+                                       "Onboarding · Onboarding SOP", "How SOPs are kept", "The pit we fell into"})
         self.assertEqual(titles["SOP"]["parent"], "")
         self.assertEqual(titles["Methodology"]["parent"], "")
         sop_token = [t for t, n in self.fake.nodes.items() if n["title"] == "SOP"][0]
         self.assertEqual(titles["Deliver"]["parent"], sop_token)
         deliver_token = [t for t, n in self.fake.nodes.items() if n["title"] == "Deliver"][0]
-        self.assertEqual(titles["Onboarding SOP"]["parent"], deliver_token)
+        self.assertEqual(titles["Onboarding · Onboarding SOP"]["parent"], deliver_token)
         self.assertEqual(titles["How SOPs are kept"]["parent"], sop_token)
 
         m = manifest_mod.load(self.vault)
-        self.assertEqual(set(m.folders), {SOP, SOP + "/Deliver", METH, METH + "/Lessons"})
+        self.assertEqual(set(m.folders), {("", SOP), ("", SOP + "/Deliver"), ("", METH),
+                                          ("", METH + "/Lessons")})
         self.assertEqual(set(m.pages), {SOP + "/Deliver/Onboarding.md", SOP + "/_SOP-Guide.md",
                                         METH + "/Lessons/Pit.md"})
         self.assertNotEqual(m.last_push, "")
@@ -115,7 +119,7 @@ class PushTest(unittest.TestCase):
             self.assertTrue(page.url.startswith("https://example.larksuite.com/wiki/"))
             self.assertTrue(os.path.isfile(os.path.join(self.wiki, page.node_token + ".xml")))
         onboarding = self.fake.nodes[m.pages[SOP + "/Deliver/Onboarding.md"].node_token]["content"]
-        self.assertIn("Owner: Jane", onboarding)
+        self.assertIn("Page author: Jane", onboarding)
         self.assertIn("fingerprint " + m.pages[SOP + "/Deliver/Onboarding.md"].fingerprint, onboarding)
         # Pit is pushed after Onboarding in sorted order, but every new node is
         # reserved before any page is converted, so the link lands on the
@@ -130,7 +134,7 @@ class PushTest(unittest.TestCase):
         self.assertIn("plan: new 0, changed 0, unchanged 3, removed 0", out)
         code, out, _ = self.run_cli(["verify", self.vault])
         self.assertEqual(code, 0, out)
-        self.assertIn("verify: clean 3, drift 0, unreachable 0", out)
+        self.assertIn("verify: clean 3, drift 0, unreachable 0, link sharing open 0, held 0", out)
 
         # Second push after editing one note: exactly that page is overwritten,
         # its wikilink now resolves, and the title rename path stays quiet.
@@ -138,7 +142,7 @@ class PushTest(unittest.TestCase):
                    "---\ntype: sop\nowner: Jane\n---\n# Onboarding SOP\n\nStep one, revised. See [[Pit]].\n")
         code, out, _ = self.push()
         self.assertEqual(code, 0, out)
-        self.assertIn("pushed 1 (new 0, changed 1), unchanged 2, removed 0 (deleted 0), failed 0", out)
+        self.assertIn("pushed 1 (new 0, changed 1), unchanged 2, removed 0 (archived 0), failed 0", out)
         self.assertEqual(len(self.fake.calls_of("overwrite")), 1)
         self.assertEqual(self.fake.calls_of("create"), [])
         self.assertEqual(self.fake.calls_of("rename"), [])
@@ -161,20 +165,35 @@ class PushTest(unittest.TestCase):
         os.remove(os.path.join(self.vault, *(METH + "/Lessons/Pit.md").split("/")))
         code, out, err = self.push()
         self.assertEqual(code, 0, out)
-        self.assertIn("removed 1 (deleted 0)", out)
+        self.assertIn("removed 1 (archived 0)", out)
         self.assertIn("Pit.md", err)
         self.assertEqual(self.fake.calls_of("delete"), [])
         self.assertIn(METH + "/Lessons/Pit.md", manifest_mod.load(self.vault).pages)
         pit_token = manifest_mod.load(self.vault).pages[METH + "/Lessons/Pit.md"].node_token
 
-        # Only with --delete-removed is the node deleted and the row dropped.
-        code, out, _ = self.push("--delete-removed")
+        # --archive-removed archives the page: renamed, banner on top, still there,
+        # and the row moves to the archived table. Nothing is ever deleted.
+        code, out, _ = self.push("--archive-removed")
         self.assertEqual(code, 0, out)
-        self.assertIn("removed 1 (deleted 1)", out)
-        self.assertEqual(self.fake.calls_of("delete"), [("delete", pit_token)])
-        self.assertNotIn(pit_token, self.fake.nodes)
-        self.assertNotIn(METH + "/Lessons/Pit.md", manifest_mod.load(self.vault).pages)
-        self.assertFalse(os.path.isfile(os.path.join(self.wiki, pit_token + ".xml")))
+        self.assertIn("removed 1 (archived 1)", out)
+        self.assertEqual(self.fake.calls_of("delete"), [])
+        self.assertIn(pit_token, self.fake.nodes)
+        self.assertTrue(self.fake.nodes[pit_token]["title"].startswith("Archived · "))
+        self.assertIn("Archived ", self.fake.nodes[pit_token]["content"])
+        m = manifest_mod.load(self.vault)
+        self.assertNotIn(METH + "/Lessons/Pit.md", m.pages)
+        self.assertEqual(m.archived[METH + "/Lessons/Pit.md"].node_token, pit_token)
+
+        # The old flag still parses, and archives too.
+        os.remove(os.path.join(self.vault, *(SOP + "/_SOP-Guide.md").split("/")))
+        code, out, err = self.push("--delete-removed")
+        self.assertEqual(code, 0, out)
+        self.assertIn("removed 1 (archived 1)", out)
+        self.assertIn("archives now", err)
+        self.assertEqual(self.fake.calls_of("delete"), [])
+        self.write(SOP + "/_SOP-Guide.md", "---\ntype: guide\n---\n# How SOPs are kept now\n\nThe door.\n")
+        code, out, _ = self.push()
+        self.assertEqual(code, 0, out)
 
         # A failed read-back leaves the manifest untouched and exits 2.
         self.write(SOP + "/Deliver/Onboarding.md", "# Onboarding SOP\n\nThird revision.\n")
@@ -186,15 +205,25 @@ class PushTest(unittest.TestCase):
         self.assertEqual(self.manifest_text(), before)
         self.fake.fail_read_back = False
 
-        # A new page that fails read-back is rolled back, so no orphan node.
+        # A new page that fails read-back keeps its node (never deleted) with no
+        # fingerprint, so the next push fills the same node in.
         self.write(METH + "/Lessons/New.md", "# Brand new\n\ntext\n")
         self.fake.fail_read_back = True
         node_count = len(self.fake.nodes)
         code, out, _ = self.push("--only", METH + "/Lessons/New.md")
         self.assertEqual(code, 2, out)
-        self.assertEqual(len(self.fake.nodes), node_count)
-        self.assertNotIn(METH + "/Lessons/New.md", manifest_mod.load(self.vault).pages)
+        self.assertEqual(len(self.fake.nodes), node_count + 1)
+        self.assertEqual(self.fake.calls_of("delete"), [])
+        kept = manifest_mod.load(self.vault).pages[METH + "/Lessons/New.md"]
+        self.assertEqual(kept.fingerprint, "")
         self.fake.fail_read_back = False
+        code, out, _ = self.run_cli(["plan", self.vault])
+        self.assertIn("changed 1", out)
+        code, out, _ = self.push("--only", METH + "/Lessons/New.md")
+        self.assertEqual(code, 0, out)
+        self.assertEqual(len(self.fake.nodes), node_count + 1)
+        self.assertEqual(manifest_mod.load(self.vault).pages[METH + "/Lessons/New.md"].node_token,
+                         kept.node_token)
 
         # Verify reports drift when the wiki side changed under us.
         code, out, _ = self.push()
@@ -203,6 +232,26 @@ class PushTest(unittest.TestCase):
         code, out, _ = self.run_cli(["verify", self.vault])
         self.assertEqual(code, 2)
         self.assertIn("drift       " + SOP + "/Deliver/Onboarding.md", out)
+
+    def test_a_0_1_manifest_gets_every_node_secured_on_the_next_push(self):
+        # Pages and folders pushed by 0.1 never had link sharing closed: the
+        # first 0.2 push closes and reads back every one, changed or not.
+        code, out, _ = self.push()
+        self.assertEqual(code, 0, out)
+        m = manifest_mod.load(self.vault)
+        for page in m.pages.values():
+            page.sharing = page.lark_owner = ""
+            self.fake.nodes[page.node_token]["sharing"] = "tenant_readable"
+        for node in m.folders.values():
+            node.sharing = node.lark_owner = ""
+            self.fake.nodes[node.node_token]["sharing"] = "tenant_readable"
+        manifest_mod.save(m, self.vault)
+        code, out, _ = self.push()
+        self.assertEqual(code, 0, out)
+        self.assertIn("pushed 0 (new 0, changed 0), unchanged 3", out)
+        self.assertEqual({n["sharing"] for n in self.fake.nodes.values()}, {"closed"})
+        m = manifest_mod.load(self.vault)
+        self.assertEqual({(p.sharing, p.lark_owner) for p in m.pages.values()}, {("closed", "self")})
 
     def test_only_restricts_the_push(self):
         code, out, _ = self.push("--only", METH + "/Lessons/Pit.md")

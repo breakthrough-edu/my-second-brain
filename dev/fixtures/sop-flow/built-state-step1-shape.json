@@ -1,0 +1,34 @@
+{
+  "built_state_version": 1,
+  "read_at": "2026-11-13",
+  "registry_schema": 1,
+  "tables": [
+    {
+      "name": "Order",
+      "approvals": [
+        {"action": "creates", "approver": "Tan"},
+        {"action": "changes", "approver": "Tan"}
+      ],
+      "approval_errors": ["approve when over RM500: not 'creates', 'changes' or 'changes <field>'"]
+    },
+    {
+      "name": "Delivery",
+      "approvals": []
+    }
+  ],
+  "machines": [
+    {
+      "kind": "Pipe",
+      "name": "会计软件 pipe",
+      "source": "会计软件",
+      "installed": "2026-11-12",
+      "grants": [
+        {"table": "Invoice", "action": "creates"},
+        {"table": "Invoice", "action": "changes", "field": "status"},
+        {"table": "Payment", "action": "creates"}
+      ],
+      "route": "api",
+      "action_errors": ["delete Payment: verb 'delete' is not one of creates, changes"]
+    }
+  ]
+}

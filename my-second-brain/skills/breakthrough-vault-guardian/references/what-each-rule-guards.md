@@ -203,18 +203,18 @@ Every subtype declares `required: [type, status]` and carries `renew_by` and `st
 
 ## `process.method`
 
-`required: [type, lane, status, confirmed_by_owner]` · `optional: [distilled_into]` · `status: [active, superseded]`
+`required: [type, lane, status, confirmed_by_owner]` · `optional: [distilled_into, received_from]` · `status: [active, superseded]`
 
 | Key | What it stops | Who reads it | If the owner wants it gone |
 |---|---|---|---|
 | `lane` | As `process.sop.lane`. | A2 fires here · `modes/maintenance.md` → `in particular: required on SOPs`. | ⛔ |
 | `status` | A method already absorbed into a playbook still being read as live. The distillation flips each contributing method to `superseded` (`modes/distill.md` → `Compose a playbook, when several methods have earned one`); an invented third value makes that filter miss without a sound. | `modes/distill.md` → `Compose a playbook, when several methods have earned one` · `skills/breakthrough-method-builder/SKILL.md` → `Flip each contributing method`. | ⛔ |
-| `confirmed_by_owner` | ⭐⭐ The hardest rule in the block, and section 8 defines it in its own words: the owner who was in the room said yes, out loud, at the moment the note was written. It does **not** mean a process approved it, a queue cleared it, or a weekly pass proposed it and nobody objected. Silence is not a yes. What it stops is an assistant writing a method, approving its own work, and that method being read three months later as the owner's own. | `skills/breakthrough-method-builder/SKILL.md` → `only after they have seen the actual note and said yes` · `modes/distill.md` → `Compose a playbook, when several methods have earned one` · `skills/breakthrough-session-report/SKILL.md` → `A pit: something that actually hurt`. | ⛔⛔ Never downgrade. It is the one key in the block whose value is a human act rather than a fact about the note, and an optional record of a human act is no record. |
+| `confirmed_by_owner` | ⭐⭐ The hardest rule in the block, and section 8 defines it in its own words: the owner who was in the room said yes, out loud, at the moment the note was written. It does **not** mean a process approved it, a queue cleared it, or a weekly pass proposed it and nobody objected. Silence is not a yes. What it stops is an assistant writing a method, approving its own work, and that method being read three months later as the owner's own. ⭐ A received page arrives `false` whatever it said where it came from, and turns `true` only on this vault's owner's yes for it. | `skills/breakthrough-method-builder/SKILL.md` → `only after they have seen the actual note and said yes` · `modes/distill.md` → `Compose a playbook, when several methods have earned one` · `skills/breakthrough-session-report/SKILL.md` → `A pit: something that actually hurt`. | ⛔⛔ Never downgrade. It is the one key in the block whose value is a human act rather than a fact about the note, and an optional record of a human act is no record. |
 | `distilled_into` | Which playbook absorbed this method cannot be answered from the method. | `modes/distill.md` → `Compose a playbook, when several methods have earned one` · `skills/breakthrough-method-builder/SKILL.md` → `Flip each contributing method`. | Already optional. |
 
 ## `process.playbook`
 
-`required: [type, lane, status, confirmed_by_owner]` · `optional: [references]` · `multi: [references]` · `status: [forming]`
+`required: [type, lane, status, confirmed_by_owner]` · `optional: [references, received_from]` · `multi: [references]` · `status: [forming]`
 
 | Key | What it stops | Who reads it | If the owner wants it gone |
 |---|---|---|---|
@@ -224,13 +224,14 @@ Every subtype declares `required: [type, status]` and carries `renew_by` and `st
 
 ## `process.lesson`
 
-`required: [type, date, source, lane, confirmed_by_owner]`
+`required: [type, date, source, lane, confirmed_by_owner]` · `optional: [received_from]`
 
 | Key | What it stops | Who reads it | If the owner wants it gone |
 |---|---|---|---|
 | `date` | When the lesson happened is lost. ⚠️ Unlike a decision's `date`, nothing sorts on this one. | ⚠️ None. | A7. |
 | `source` | ⭐ Which piece of work taught it. The whole distillation chain runs on traceability: evidence is quoted verbatim **with its session pointer** (`modes/distill.md` → `quoted verbatim with its session pointer in the body`), and a lesson that cannot name where it came from is an opinion. | ⚠️ No machine reader; that line and → `Graduation needs all four` are the rules that depend on the concept. | ⛔ Do not downgrade. This is the key that makes a lesson a lesson. |
 | `lane` `confirmed_by_owner` | As `process.method`. | A2 fires on `lane` · `skills/breakthrough-session-report/SKILL.md` → `A pit: something that actually hurt`. | ⛔ |
+| `received_from` (also on `process.method` and `process.playbook`) | A page that came from someone else being read as earned here. Section 8: who the page was received from (a predecessor's name, a book, a teacher), free text, written once at receipt, never edited; absent means earned here, ⛔ never the owner's own name. ⚠️ On a lesson it is not `source`: `source` stays the piece of work the pit happened in, and a lesson's only legal origin from outside is a predecessor at handover (§7). | `skills/breakthrough-method-builder/SKILL.md` → `## Writing a received page in, when the owner asks`. | Optional already. ⛔ Do not make it required: every page earned here would then have to carry a name it does not have. |
 
 ## `hypothesis`
 
@@ -301,6 +302,18 @@ Every subtype declares `required: [type, status]` and carries `renew_by` and `st
 | `brand` | A5, and only that: in a multi-brand vault a session writes the brand out of habit, and undeclared it comes back as a judgment call on a note the product's own template shaped. The folder path already carries the answer. | ⚠️ None. `brief.brand` is the key it copies. | Already optional. |
 
 ⛔ **The request to expect, and the answer.** An owner running a named research method will ask for the topics as a closed list (`type: [consumer-research, competitor-research, ...]` or a `research_kind` key). Section 8 refuses it in its own words, and the reason is worth stating plainly: the topic set belongs to a school of practice, not to this vault, so putting it in the law means every change to somebody else's vocabulary arrives as an amendment to their constitution. The subject already has a home the law does not have to police, which is the filename and the title. ⭐ If they want the set visible rather than enforced, that is a line in their own `Brand-Research/` door, and the door needs no amendment.
+
+## `policy`
+
+`required: [type, updated]` · `optional: [audience]`
+
+One rule everyone in the company follows (leave, claims, attendance, conduct, onboarding), in `01_Assets/Company-Policies/`. The room is not scaffolded: it is made the day the first rule is written, so the wiring checks never see it.
+
+| Key | What it stops | Who reads it | If the owner wants it gone |
+|---|---|---|---|
+| `type` | A3. | A3. | ⛔ |
+| `updated` | A staff rule nobody has checked in two years reading exactly as current as one checked last week. It is the page's review date under §4 law 7, which a mirrored page prints. | `templates/structure-doctrine.template.md` → law 7's review clause · `templates/note-templates.md` → `Policy.md`. | A7 works mechanically; dropped, the mirror prints "not yet reviewed" on every policy page. |
+| `audience` | A pay structure or a disciplinary rule reaching the whole company because nothing said who may read it. | the wiki tool files the page into that audience's folder; absent means management only. | Already optional. |
 
 ## `control.doctrine` · `control.vocabulary` · `control.profile`
 

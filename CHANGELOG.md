@@ -1,0 +1,38 @@
+# Changelog
+
+Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
+
+## v5.0.0 · 2026-11-27
+
+### What changes for you
+
+- **Setup now has a second half.** After the first three stations (your vault, your dashboard, the rest) you can stop and use your second brain for as long as you like, exactly as before. When you are ready, three more stations take you from one brain to a company system:
+  - **Station 4, your first SOP.** One process your company repeats, written as an SOP with a swimlane map, a Before (how it runs today) and an After (the way you decide it should run), and two counts you can see: how many knowledge pages it reads and how many are still missing.
+  - **Station 5, your company's Lark.** Claude logs you in to your company's Lark with `lark-cli`, then builds two Bases there, the registry (what tables exist and who approves what) and the Data Hub (your company's records), with link sharing closed on both and read back.
+  - **Station 6, your Data Hub tables.** A guided interview designs the tables your SOP needs, and a fresh session builds them from the plan it leaves.
+- **Station 3 closes differently.** It asks four short questions for your Business Profile, offers once to give your AI a persona (Create-My-Jarvis), says what is left and about how many sessions it takes, and opens the next session in your vault for you (or gives you the one command, in a terminal).
+- **Two paths: the Chief and the Lead.** Setup asks whether you are the Chief, building your company's system, or a Lead joining one, and speaks to you as "you" in every language. In the company layer each person is the Chief, a Lead, a Manager or Staff. A table's Data Owner and approver Duties go to the Chief, a Lead or a Manager, never to Staff, because those Duties see and change every record.
+- **Three skills now come with this one.** `breakthrough-sop-builder` (Station 4), `breakthrough-base-schema-design` (Station 6) and `breakthrough-knowledge-map` ship inside `my-second-brain` and install with it. The knowledge map is a sitting with the Chief, once a second person works in the system: who keeps which part of the company's shared knowledge, one row per topic in the registry, and each Lead's second brain told what is theirs. The SOP Builder and Base Schema Design are still published on their own for people without a vault.
+- **One Lark login.** Station 5 logs you in once, with every permission the system needs, your Remote Port's included. When npm's global folder belongs to the system, setup gives npm a folder of your own instead of asking for an administrator password. The Lark calendar path at Station 3 now makes the same Lark profile Station 5 uses, and the morning read names that profile.
+- **A laptop beside the desktop.** Every machine needs a desktop Mac that stays on. On a laptop, setup asks where your vault lives: on the desktop, reached from the laptop, or one copy on each through Obsidian Sync with the desktop as home (`references/second-computer.md`). With a synced vault, Stations 5 and 6 and adding a machine are done on the desktop, and only one computer pushes the wiki.
+- **Nothing extra to install for your vault's law.** PyYAML now ships inside the skill, so the frontmatter guard reads the law on a Python with nothing added. The guard also lets a machine's notepad and the SOP Builder's working drafts land.
+- **A nightly backup of your company's records.** `scripts/backup/` copies every Data Hub table you mark as the place a record is born, with its attachment files, to a folder you choose, and checks that each copy reads back. In a company it also keeps the Requests and the sharing sweeps.
+- **Diagnose and restore.** Say "diagnose" to check, read only, that the safety rules still hold after you changed things. Say "restore" to get lost Lark data back: Lark's own history first, the backup only when Lark cannot help, and only on your yes.
+- **Going organization.** When the company grows past you, a new guide (`references/go-organization.md`) adds the company layer: an Operations Base for requests and machine health, a Staff Roster, staff roles on the Data Hub (Lark Pro), external sharing turned off and proved, a weekly sharing sweep you run yourself, the knowledge map, and a join path for each Lead (`references/join-a-company.md`). When someone leaves, `references/re-home.md` hands their pages to a successor.
+- **Company policies get their own room.** `01_Assets/Company-Policies/` is a fifth layer the wiki publishes, beside SOPs, methodology, IT systems and your own brands' assets.
+- **Machines you can add.** Guides to register a Pipe, a Watcher, a Remote Port and a Gate bot, each with its own Lark app and only the access it needs. They pair with `breakthrough-company-os`, the company computer, which runs them.
+- **The wiki sync, for a company.** `breakthrough-wiki-sync` publishes your knowledge pages to your company's Lark wiki by audience, closes link sharing on every page it makes and reads it back, and can hand page ownership to the Chief. Besides every closeout, it now pushes when a Session opens and the last good push is more than 20 hours old. An SOP page is now titled with its file name and its goal line, for example `Order-to-Payment · Order to payment`.
+- **Tables read the same in every Lark language.** Every table the product makes gets its view named Grid, read back.
+- **The Machinery Roster** now covers the whole company, names the Chief in its headings, and is reprinted whole each time.
+- **Install more skills.** Say "install more skills" to see the workshop's other tools: a usual pick you can take as one yes, and a few more offered only when they fit your business.
+
+### What you must do after updating
+
+1. Run `npx skills update -g my-second-brain`.
+2. Ask Claude to **"install the missing skills"**. The update brings `breakthrough-sop-builder`, `breakthrough-base-schema-design` and `breakthrough-knowledge-map` into the skill's folder, but only this step makes Claude Code see them. If you installed the SOP Builder or Base Schema Design on their own before, Claude says so and, on your yes, puts this version in place of the old one, which Stations 4 and 6 would otherwise run.
+3. Nothing else is needed until you want the second half. When you say "continue setup" or "Station 4" on a vault built before this release, Claude first offers to add three small blocks your vault does not have yet (a rule in `CLAUDE.md` that money, outward actions and writes into another system wait for your yes, and two lines in your command base: reading the registry each morning, and the backup at the end of the day). Say yes once and setup goes on.
+4. Machines run on the company side, `breakthrough-company-os`, installed when a machine guide first asks for it. From then on, update both together: `my-second-brain` first, then `breakthrough-company-os`.
+
+### Registry schema: 1 (unchanged)
+
+This is the first release with a registry, and it is built at schema 1. Every machine reads the number from the registry's Schema version cell and refuses to start when it differs from its own copy, so `my-second-brain` and `breakthrough-company-os` must agree. From here on, any change to a column bumps the number, and this section says so.

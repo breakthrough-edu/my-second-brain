@@ -2,8 +2,22 @@
 
 The manifest is machine state, not a document: it carries no ``type:`` key.
 Shape: a frontmatter block of simple ``key: value`` lines (``roots`` is one
-inline list), then two markdown tables, ``## Folders`` and ``## Pages``.
-The file is rewritten whole on every change, rows sorted by path.
+inline list), then markdown tables: ``## Folders``, ``## Pages``, and, when
+they hold anything, ``## Adopting``, ``## Archived`` and ``## App shares``.
+The file is rewritten whole on every change, rows sorted.
+
+Two layouts. ``flat`` is the layout wiki-sync 0.1 wrote: one folder node per
+root directly under the space root. A manifest without a ``layout`` key is
+read as ``flat``, so a vault connected before 0.2 keeps every address.
+``audience`` is the company layout: one subtree root per brain, audience folders directly under it
+(whole company, a department, management only), and the mirrored vault
+folders under each audience folder.
+
+Every node row carries two read-backs: ``link sharing`` (``closed`` when the
+last read-back said so, ``held`` when the pusher may no longer read it
+because the Chief's account owns the node) and ``lark owner`` (``self``
+or ``founder``). Columns were only ever appended, so an older manifest
+parses with those cells empty.
 """
 import os
 import re
@@ -15,14 +29,42 @@ FRONT_KEYS = [
     "space_id",
     "base_url",
     "lark_bin",
+    "lark_profile",
     "owner_name",
     "roots",
+    "layout",
+    "subtree_root",
+    "subtree_title",
+    "founder_open_id",
+    "registry_base",
     "connected_on",
     "last_push",
+    "last_good_push",
+    "push_machine",
 ]
 
-FOLDER_HEADER = ["vault folder", "node token"]
-PAGE_HEADER = ["vault path", "node token", "url", "fingerprint", "pushed"]
+LAYOUT_FLAT = "flat"
+LAYOUT_AUDIENCE = "audience"
+LAYOUTS = (LAYOUT_FLAT, LAYOUT_AUDIENCE)
+
+# Sentinels in the "vault folder" column. Angle brackets cannot appear in a
+# vault path that syncs to Windows, and a wiki-sync vault path never starts
+# with one.
+ROOT_ROW = "<subtree root>"
+AUDIENCE_ROW = "<audience folder>"
+
+FOLDER_HEADER = ["vault folder", "node token", "audience", "link sharing", "lark owner"]
+PAGE_HEADER = ["vault path", "node token", "url", "fingerprint", "pushed",
+               "audience", "link sharing", "lark owner"]
+ADOPT_HEADER = ["vault path", "node token", "url", "from", "was audience",
+                "widening approved", "queued"]
+ARCHIVE_HEADER = ["vault path", "node token", "url", "archived"]
+SHARE_HEADER = ["on", "app id", "perm"]
+
+SHARING_CLOSED = "closed"
+SHARING_HELD = "held"
+OWNER_SELF = "self"
+OWNER_FOUNDER = "founder"
 
 _SEP_CELL = re.compile(r"^:?-+:?$")
 
@@ -31,25 +73,92 @@ class ManifestError(Exception):
     """Raised when the manifest file cannot be parsed."""
 
 
+class Node(object):
+    """A folder-like node: the subtree root, an audience folder, or a vault folder."""
+
+    __slots__ = ("node_token", "sharing", "lark_owner")
+
+    def __init__(self, node_token="", sharing="", lark_owner=""):
+        self.node_token = node_token
+        self.sharing = sharing
+        self.lark_owner = lark_owner
+
+    def __eq__(self, other):
+        return isinstance(other, Node) and (
+            (self.node_token, self.sharing, self.lark_owner)
+            == (other.node_token, other.sharing, other.lark_owner))
+
+    def __repr__(self):
+        return "Node(%r, %r, %r)" % (self.node_token, self.sharing, self.lark_owner)
+
+
 class Page(object):
     """One mirrored page: where it lives in the wiki and what was pushed."""
 
-    __slots__ = ("node_token", "url", "fingerprint", "pushed")
+    __slots__ = ("node_token", "url", "fingerprint", "pushed", "audience", "sharing", "lark_owner")
 
-    def __init__(self, node_token="", url="", fingerprint="", pushed=""):
+    def __init__(self, node_token="", url="", fingerprint="", pushed="",
+                 audience="", sharing="", lark_owner=""):
         self.node_token = node_token
         self.url = url
         self.fingerprint = fingerprint
         self.pushed = pushed
+        self.audience = audience
+        self.sharing = sharing
+        self.lark_owner = lark_owner
 
     def as_row(self):
-        return [self.node_token, self.url, self.fingerprint, self.pushed]
+        return [self.node_token, self.url, self.fingerprint, self.pushed,
+                self.audience, self.sharing, self.lark_owner]
 
     def __eq__(self, other):
         return isinstance(other, Page) and self.as_row() == other.as_row()
 
     def __repr__(self):
-        return "Page(%r, %r, %r, %r)" % tuple(self.as_row())
+        return "Page(%s)" % ", ".join(repr(c) for c in self.as_row())
+
+
+class Claim(object):
+    """A page queued by ``adopt``: moved into this brain at the next push.
+
+    ``was_audience`` is the audience folder the page sat in on the leaver's
+    side; ``widening`` is "yes" only when the Chief approved a wider
+    audience."""
+
+    __slots__ = ("node_token", "url", "came_from", "was_audience", "widening", "queued")
+
+    def __init__(self, node_token="", url="", came_from="", was_audience="", widening="",
+                 queued=""):
+        self.node_token = node_token
+        self.url = url
+        self.came_from = came_from
+        self.was_audience = was_audience
+        self.widening = widening
+        self.queued = queued
+
+    def as_row(self):
+        return [self.node_token, self.url, self.came_from, self.was_audience, self.widening,
+                self.queued]
+
+    def __eq__(self, other):
+        return isinstance(other, Claim) and self.as_row() == other.as_row()
+
+
+class Archived(object):
+    """A page whose note left the publishable layers: archived in place, never deleted."""
+
+    __slots__ = ("node_token", "url", "archived")
+
+    def __init__(self, node_token="", url="", archived=""):
+        self.node_token = node_token
+        self.url = url
+        self.archived = archived
+
+    def as_row(self):
+        return [self.node_token, self.url, self.archived]
+
+    def __eq__(self, other):
+        return isinstance(other, Archived) and self.as_row() == other.as_row()
 
 
 class Manifest(object):
@@ -60,12 +169,33 @@ class Manifest(object):
         self.space_id = ""
         self.base_url = ""
         self.lark_bin = "lark-cli"
+        # The lark-cli profile every call carries: without one a call
+        # would act as whichever login is active on this computer.
+        self.lark_profile = ""
         self.owner_name = ""
         self.roots = []
+        self.layout = LAYOUT_FLAT
+        self.subtree_root = ""
+        self.subtree_title = ""
+        self.founder_open_id = ""
+        self.registry_base = ""
         self.connected_on = ""
         self.last_push = ""
-        self.folders = {}  # vault folder (relative, forward slashes) -> node token
-        self.pages = {}  # vault path (relative, forward slashes) -> Page
+        # When the last push with nothing failed ended ("YYYY-MM-DD HH:MM"): push --if-due reads it.
+        self.last_good_push = ""
+        # The one computer that pushes (a vault kept on two computers must not push twice); set by the first good push.
+        self.push_machine = ""
+        self.root = Node()  # the subtree root's read-backs (token is subtree_root)
+        self.audiences = {}  # audience folder title -> Node
+        self.folders = {}  # (audience title or "", vault folder) -> Node
+        self.pages = {}  # vault path -> Page
+        self.adopting = {}  # vault path -> Claim
+        self.archived = {}  # vault path -> Archived
+        self.app_shares = {}  # (ROOT_ROW or audience title, app id) -> perm
+
+    @property
+    def audience_layout(self):
+        return self.layout == LAYOUT_AUDIENCE
 
     # [parsing]
 
@@ -95,6 +225,8 @@ class Manifest(object):
             elif key in FRONT_KEYS:
                 setattr(m, key, _unquote(value))
             # unknown keys are ignored so a future field does not break an old reader
+        if m.layout not in LAYOUTS:
+            raise ManifestError("unknown layout %r (expected flat or audience)" % m.layout)
         section = None
         for raw in lines[end + 1:]:
             line = raw.strip()
@@ -107,18 +239,50 @@ class Manifest(object):
             if all(_SEP_CELL.match(c) for c in cells if c) and any(cells):
                 continue
             if section == "folders":
-                if cells[:2] == FOLDER_HEADER:
-                    continue
-                cells = _pad(cells, 2)
-                if cells[0]:
-                    m.folders[cells[0]] = cells[1]
+                m._parse_folder_row(cells)
             elif section == "pages":
-                if cells[:5] == PAGE_HEADER:
+                if cells[:2] == PAGE_HEADER[:2]:
                     continue
-                cells = _pad(cells, 5)
+                cells = _pad(cells, len(PAGE_HEADER))
                 if cells[0]:
-                    m.pages[cells[0]] = Page(cells[1], cells[2], cells[3], cells[4])
+                    m.pages[cells[0]] = Page(*cells[1:])
+            elif section == "adopting":
+                if cells[:2] == ADOPT_HEADER[:2]:
+                    continue
+                cells = _pad(cells, len(ADOPT_HEADER))
+                if cells[0]:
+                    m.adopting[cells[0]] = Claim(*cells[1:])
+            elif section == "archived":
+                if cells[:2] == ARCHIVE_HEADER[:2]:
+                    continue
+                cells = _pad(cells, len(ARCHIVE_HEADER))
+                if cells[0]:
+                    m.archived[cells[0]] = Archived(*cells[1:])
+            elif section == "app shares":
+                if cells[:2] == SHARE_HEADER[:2]:
+                    continue
+                cells = _pad(cells, len(SHARE_HEADER))
+                if cells[0] and cells[1]:
+                    m.app_shares[(cells[0], cells[1])] = cells[2] or "view"
         return m
+
+    def _parse_folder_row(self, cells):
+        if cells[:2] == FOLDER_HEADER[:2]:
+            return
+        cells = _pad(cells, len(FOLDER_HEADER))
+        folder, token, audience, sharing, owner = cells
+        if not folder:
+            return
+        node = Node(token, sharing, owner)
+        if folder == ROOT_ROW:
+            self.root = Node(self.subtree_root or token, sharing, owner)
+            if not self.subtree_root:
+                self.subtree_root = token
+        elif folder == AUDIENCE_ROW:
+            if audience:
+                self.audiences[audience] = node
+        else:
+            self.folders[(audience, folder)] = node
 
     # [rendering]
 
@@ -137,20 +301,70 @@ class Manifest(object):
         out.append("## Folders")
         out.append("")
         out.append(_row(FOLDER_HEADER))
-        out.append(_row(["---"] * 2))
-        for folder in sorted(self.folders):
-            out.append(_row([folder, self.folders[folder]]))
+        out.append(_row(["---"] * len(FOLDER_HEADER)))
+        if self.subtree_root:
+            out.append(_row([ROOT_ROW, self.subtree_root, "", self.root.sharing, self.root.lark_owner]))
+        for title in sorted(self.audiences):
+            n = self.audiences[title]
+            out.append(_row([AUDIENCE_ROW, n.node_token, title, n.sharing, n.lark_owner]))
+        for audience, folder in sorted(self.folders, key=lambda k: (k[1], k[0])):
+            n = self.folders[(audience, folder)]
+            out.append(_row([folder, n.node_token, audience, n.sharing, n.lark_owner]))
         out.append("")
         out.append("## Pages")
         out.append("")
         out.append(_row(PAGE_HEADER))
-        out.append(_row(["---"] * 5))
+        out.append(_row(["---"] * len(PAGE_HEADER)))
         for path in sorted(self.pages):
             out.append(_row([path] + self.pages[path].as_row()))
         out.append("")
+        for title, header, table in (("Adopting", ADOPT_HEADER, self.adopting),
+                                     ("Archived", ARCHIVE_HEADER, self.archived)):
+            if not table:
+                continue
+            out.append("## %s" % title)
+            out.append("")
+            out.append(_row(header))
+            out.append(_row(["---"] * len(header)))
+            for path in sorted(table):
+                out.append(_row([path] + table[path].as_row()))
+            out.append("")
+        if self.app_shares:
+            out.append("## App shares")
+            out.append("")
+            out.append(_row(SHARE_HEADER))
+            out.append(_row(["---"] * len(SHARE_HEADER)))
+            for on, app in sorted(self.app_shares):
+                out.append(_row([on, app, self.app_shares[(on, app)]]))
+            out.append("")
         return "\n".join(out)
 
     # [helpers]
+
+    def all_nodes(self):
+        """Every folder-like node as (label, Node), the root first."""
+        out = []
+        if self.subtree_root:
+            out.append((ROOT_ROW, self.root))
+        for title in sorted(self.audiences):
+            out.append(("%s %s" % (AUDIENCE_ROW, title), self.audiences[title]))
+        for audience, folder in sorted(self.folders, key=lambda k: (k[1], k[0])):
+            label = "%s (%s)" % (folder, audience) if audience else folder
+            out.append((label, self.folders[(audience, folder)]))
+        return out
+
+    def known_tokens(self):
+        """Every node token this brain holds: root, folders, pages, claims, archived pages."""
+        tokens = set()
+        if self.subtree_root:
+            tokens.add(self.subtree_root)
+        tokens.update(n.node_token for n in self.audiences.values())
+        tokens.update(n.node_token for n in self.folders.values())
+        tokens.update(p.node_token for p in self.pages.values())
+        tokens.update(c.node_token for c in self.adopting.values())
+        tokens.update(a.node_token for a in self.archived.values())
+        tokens.discard("")
+        return tokens
 
     def page_url_index(self):
         """Lowercase basename (no extension) and lowercase full path -> url.

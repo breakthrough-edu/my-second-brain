@@ -13,8 +13,23 @@ This vault is {{YOUR_NAME}}'s second brain: one home, two wings. Personal life l
 - **When a Lesson, Method or Playbook is confirmed, drop a one-line pointer to it in Claude's own memory** (the auto-memory that persists across sessions), so the next session knows it exists without being told. A Lesson's pointer is its trigger line, in the words {{YOUR_NAME}} would ask with, not its title. ⭐ Methods are the ones this matters most for: they are written at closeout, one at a time, and a method nobody knows about gets rewritten from scratch the next time the same job comes round. ⛔ **For anything in `04_Methodology/Playbooks/`, the pointer names the FOLDER, never the file inside it**: the folder's door is what has to be read first, and a pointer aimed at the playbook text walks straight past the record of what using it actually produced.
 - High-frequency transaction rows (invoices, POs, attendance) never enter this vault; pointers, exceptions, and monthly snapshots only, on the `IT-Systems/` note of the system that produces them. Passwords never, anywhere.
 - **Brand foundation is the positioning source of truth**: `04_{{BUSINESS}}-Business-Wing/01_Assets/{{BUSINESS}}-Brand-Assets/`, eight pillars across `Brand-Strategy/` and `Target-Audience/`. Any outward-facing work reads it first. Stubs marked `status: empty` are not yet defined; treat them as gaps to fill, not answers.
-- **`04_Methodology` is earned, never captured.** Nothing lands there without the owner's yes.
+- **`04_Methodology` holds only what the owner approved, page by page.** It can be earned (worked out here) or received (from a predecessor at handover, a book, a teacher); nothing lands without the owner's yes for that page, AI never writes there on its own, and daily captures never land there.
 - No em dashes, no double dashes (--), no spaced hyphens as separators; use standard punctuation only (comma, colon, period, parentheses); restructure the sentence if needed. Applies to anything written for the owner to read, including vault note bodies.
+
+## Three kinds of action wait for a yes
+
+<!-- three-kinds-rev: 1 -->
+⚠️ Leave that marker and its number alone. It is how the `my-second-brain` skill, and any remote entry {{YOUR_NAME}} later adds to this session, find this section and tell which version of it is here. Editing the number by hand makes it lie.
+
+Three kinds of action happen only after they have been said back to {{YOUR_NAME}} in plain words and {{YOUR_NAME}} has answered yes, in this session, for that action:
+
+1. **Money**: anything that pays, charges, refunds, discounts or moves money, or records that it did.
+2. **Outward**: anything someone outside the company will see: a message or email sent, a post, a page published, a file shared outside.
+3. **Written into an outside system**: anything written into software that is neither this vault nor the company's own Data Hub (accounting software, a CRM, an online shop), because a write there usually cannot be taken back.
+
+Saying it back means: what will happen, where or to whom, and the amount when there is one, and then waiting. ⛔ A yes covers that one action, not the next one like it. ⛔ The rule holds however this session was started, including a session that skips permission prompts, and wherever {{YOUR_NAME}} is talking from. Everything else (a capture, a note, a task, a record written into the Data Hub) is done straight away, as always.
+
+⚠️ This is a rule the AI keeps, not a lock: nothing mechanical stops a session that ignores it, and judging whether something is money or outward is a judgment that can be wrong. When in doubt, say it back.
 
 ## Shared language
 

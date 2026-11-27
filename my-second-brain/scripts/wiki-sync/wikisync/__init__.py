@@ -5,4 +5,4 @@ writer, the provider abstraction with its adapters, and the CLI. The script
 ``wikisync.py`` next to this package is a thin entry point over ``wikisync.cli``.
 """
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"

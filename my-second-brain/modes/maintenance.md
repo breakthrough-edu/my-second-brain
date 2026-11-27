@@ -20,6 +20,19 @@ It covers the mechanical share of the checks below in seconds, so the human pass
 
 ⛔ **The dashboard rebuild is NOT this pass's job.** It belongs to the command-base skill's session start, where it already happens. ⛔ Do not add a backstop for it here either: this pass is reached through a doorbell that lives in that very session start, so a backstop here shares a single point of failure with the thing it backs up.
 
+## Then the link sharing sweep (a company that went organization)
+
+Right after the machine pass, when `99_Meta/bootstrap-progress.md` reads `company_mode: organization` and names a `registry_state:`, run the company's link sharing sweep:
+
+`python3 <skill>/scripts/registry/registry.py --profile <lark_profile> --lark-bin <lark_bin> sharing-sweep --state "<registry_state>"`
+
+It reads, with the owner's own login on this machine, the link sharing of every Base the state names and of every node of every brain's wiki subtree, found by walking the subtree (a page someone makes in Lark under a closed parent is born open to the whole company). It prints only what is open, by name and link, and what it could not read, with Lark's code; then it writes the sweep's date and counts into the Operations Base, which is where the Auditor reads when the owner last swept.
+
+- **Fold its output into the ONE report**, under its own heading: the OPEN list as it printed it, the COULD NOT READ list with each line's Next, and the date it recorded. ⛔ Read the output, not the exit code: exit 1 means something is open or unread, and the lines say which.
+- **Closing is the owner's call, asked once for the whole list.** Read him the OPEN list and ask whether to close them. On his yes, run the same line with `--close` added: it closes each one and reads it back, and says NOT closed with the reason for any that would not. For a page whose close did not hold, it raises one Request to the page's Lark owner, kind `System problem`, carrying the page's name and link only (the Support bot tells them at once, link only), and never a second while that one is open. ⛔ Never `--close` without that yes in this session.
+- **A one-line skip is the whole entry** when the vault has no organization (`company_mode: solo`, no `registry_state:`, or the script prints `SHARING SWEEP SKIPPED`): say that line in the report and move on. A vault that joined a company by ticket skips too: the Chief's own Session sweeps.
+- ⛔ **No schedule, no launchd, nothing on the bot machine.** The sweep needs a person's Lark login, and the computer the bots run on never holds one. It runs here, in this pass, or not at all; the Auditor raises a Request to the owner when two weeks pass without one.
+
 ## The checks
 
 Scan, build ONE report, fix nothing yet.
@@ -64,6 +77,8 @@ Scan, build ONE report, fix nothing yet.
 10. **Orphans.** Notes with no inbound links, reachable from no door (skip `99_Meta`, `98_Archive`, daily notes). Remember what reachable means: entity notes are found by type plus address, not by links (§3), so a client note with no backlinks is normal. The real orphan is a note whose type family has no home rule, or a file in a folder nothing explains.
 11. **Misfiled.** Notes whose content contradicts their location (a procedure in an entity room; a client note in Inbox; a filled record where a template should be; a project in the wrong lane by the §1 ladder). Judge by the doctrine's filing tests and precedent table; cite the rule per item.
 12. **Inbox drain.** Everything sitting in `00_Inbox/` gets named, each with a proposed destination and the rule behind it. ⛔ **There is no age threshold**: whoever runs the pass names what is there.
+
+    ⛔ **A move INTO `04_Methodology/` is never part of a batch ruling**, from this check or from check 11. A Lesson, Method or Playbook draft waiting in `00_Inbox/` (a page received from a predecessor, a book or a teacher carries `received_from:`; any of them carries `confirmed_by_owner: false`) is named with its destination like everything else, and then left out of "fix all" and "fix by group" by name. It lands only one page at a time: offer to walk those pages separately, and for each one the owner wants, show that page as it will land and ask for the yes for that page. A received page goes through `breakthrough-method-builder`'s "Writing a received page in" section, which does exactly that. Doctrine §4 law 4 names "accept all" as the thing that does not count. Left alone, it stays in `00_Inbox/` and is named again next week.
 13. **Memory weight, the mechanical half only.** Session-log entries older than 30 days rotate to `99_Meta/memory-archive/YYYY-MM.md` (create the folder on first rotation; append under a dated heading, ⛔ never delete). Recent decisions trimmed to the newest 10 (the full notes live in `02_Command-Base/Decisions/`). Active-initiatives rows matching no live work get flagged.
 
     ⛔ **The `## This week's compass` slot is exempt from all of it.** It is replaced whole every week by check 14 and it has exactly one week in it at a time, so there is nothing in it old enough to rotate; archiving it would file a copy of something that already has its own note in `02_Command-Base/Reviews/`. The other half does not touch it either.
@@ -102,7 +117,7 @@ Scan, build ONE report, fix nothing yet.
 
 ## How to present it
 
-Grouped by check, each item one line: what, where, proposed action, rule cited. Then ask for ONE ruling: fix all, fix by group, or walk through item by item. Purely mechanical items (a stale `updated:`, a dead link, a Home entry that lost its folder) can be pre-marked "will do unless you object". Moving or renaming anything the owner wrote needs explicit approval, always, and a move rewrites its inbound links in the same breath (§3).
+Grouped by check, each item one line: what, where, proposed action, rule cited. Then ask for ONE ruling: fix all, fix by group, or walk through item by item. ⛔ The one exception is a move into `04_Methodology/` (check 12): it is never inside "fix all" or "fix by group", only its own yes for that page. Purely mechanical items (a stale `updated:`, a dead link, a Home entry that lost its folder) can be pre-marked "will do unless you object". Moving or renaming anything the owner wrote needs explicit approval, always, and a move rewrites its inbound links in the same breath (§3).
 
 Execute what was approved. Append every move to `filing-log.md`.
 

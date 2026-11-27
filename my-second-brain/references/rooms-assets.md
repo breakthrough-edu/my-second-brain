@@ -12,7 +12,9 @@ For each room: the door sign (also used on its `_<Name>-Guide.md`), the filing t
 
 One folder per brand. Scaffold builds three rooms in it: `Brand-Strategy/`, `Target-Audience/`, `Products-Services/`. A fourth is legal and scaffold does not build it: `Brand-Research/` holds the evidence the brand answers rest on (doctrine §1, §8 family `brand-research`), and it is made the first time evidence is written, with its own door, the way a playbook folder's is. A single-brand business has exactly one brand folder, named after the business; ask which brand something belongs to only when a second one exists.
 
-**Door sign** (for `_<Brand>-Brand-Assets-Guide.md`, the folder's own door): everything that makes this brand this brand: what it stands for (`Brand-Strategy/`), who it is for (`Target-Audience/`), what it sells (`Products-Services/`), and the evidence those answers rest on, where that research has been written down (`Brand-Research/`).
+The folder's own door is `_<Brand>-Brand-Assets-Guide.md`, and it carries this sign.
+
+**Door sign:** everything that makes this brand this brand: what it stands for (`Brand-Strategy/`), who it is for (`Target-Audience/`), what it sells (`Products-Services/`), and the evidence those answers rest on, where that research has been written down (`Brand-Research/`).
 **Filing test:** an answer ABOUT the brand files in one of the rooms below; the evidence behind that answer files in `Brand-Research/`; the reusable output that expresses the brand (the post, the photo set, the deck) lives in `Marketing-Assets/`; the METHOD for doing brand work lives in `04_Methodology/`.
 
 ⚠️ **`guide_family` on these doors, because the two sources read differently and the doctrine wins.** §8's own comment defines `brand` as "a subfolder of `<Brand>-Brand-Assets/`", so every subfolder door carries `guide_family: brand`: `Brand-Strategy/`, `Target-Audience/`, `Products-Services/`, **and** `Brand-Research/` in a brand that has one. The `<Brand>-Brand-Assets/` folder itself is not a subfolder of one, it IS one, and doctrine §1 lists it among the entity rooms of `01_Assets/`, so its own door carries `guide_family: room`.
@@ -91,8 +93,8 @@ These two rooms are unlike the rest. They scaffold pre-populated with empty stub
 
 ## Employees
 
-**Door sign:** your people, one per note: role, scope, documents, history. The room also absorbs people-rules: policies, JDs, handbook material.
-**Filing test:** facts about a specific person live on their note; rules that apply to everyone live in this room as their own note; how you onboard anyone lives in `03_SOP/`.
+**Door sign:** your people, one per note: role, scope, documents, history, and their own contract, pay and reviews. Private: this room is never mirrored.
+**Filing test:** facts about a specific person live on their note; a rule that applies to everyone (leave, claims, attendance, conduct, onboarding) lives in `Company-Policies/` as its own note; how you onboard anyone lives in `03_SOP/`.
 
 **Questions:**
 1. How many people, and who has been here longest?
@@ -100,7 +102,7 @@ These two rooms are unlike the rest. They scaffold pre-populated with empty stub
 3. What can they do that nobody else in the company can?
 4. Any documents that matter? (contract, certs, work permit; pointers are enough)
 5. Anyone you worry about losing, and why?
-6. Do written rules exist anywhere? (leave, lateness, claims; "in my head" and "we follow feel" are honest captures)
+6. Do written rules exist anywhere? (leave, lateness, claims; "in my head" and "we follow feel" are honest captures; a rule written down here becomes its own note in `Company-Policies/`)
 7. When someone new joins, what exists to hand them? (anything written, or person-shadowing only)
 
 **Insight angles:**
@@ -108,6 +110,13 @@ These two rooms are unlike the rest. They scaffold pre-populated with empty stub
 - Title vs reality gaps: the "admin" who actually runs operations.
 - Succession blanks: longest-serving person's knowledge, where is it written? (usually nowhere, which is exactly what `03_SOP/` is for)
 - Rules by folklore: policy exists only as precedent memory, so every dispute is relitigated from scratch.
+
+## Company-Policies (born with the first rule)
+
+**Door sign:** the rules everyone in the company follows, one rule one note: leave, claims, attendance, conduct, onboarding. A publishable layer: once the company's wiki is connected, each page goes to the people its `audience:` names.
+**Filing test:** a rule that applies to everyone lives here (`type: policy`); a person's own contract, pay and reviews stay on their note in `Employees/`; how a piece of work is done lives in `03_SOP/`.
+
+⭐ **Not scaffolded.** The room is made the day the first rule is written, like `Equipment/` and `Outlets/` (capture's missing-room ladder, level ②: propose, owner approves, create). Its questions are Employees question 6.
 
 ## IT-Systems
 
