@@ -2,7 +2,7 @@
 # rm-guard-hook.sh  (My Second Brain safety lock)
 # Claude Code PreToolUse hook (matcher: Bash). A READ-ONLY accident net.
 #
-# MSB-GUARD: key=rm_guard_installed installs-as=my-second-brain-rm-guard.sh matchers=Bash name=delete-guard does=stops a recursive delete aimed at your vault or at a skill symlink into it
+# MSB-GUARD: key=rm_guard_installed installs-as=my-second-brain-rm-guard.sh matchers=Bash name=delete-guard rev=1 does=stops a recursive delete aimed at your vault or at a skill symlink into it
 # MSB-PROBE: expect=block stdin={"tool_name":"Bash","tool_input":{"command":"rm -rf {{VAULT}}/probe-target-that-does-not-exist"}}
 #
 # ⭐ THAT FIRST LINE IS THE REGISTRY ENTRY FOR THIS GUARD, AND THE ONLY ONE.
@@ -14,6 +14,8 @@
 #   which guard is missing in words the owner understands).
 #   Format: `# MSB-GUARD:` then space-separated key=value fields in any order,
 #   except `does=`, which is last and runs to the end of the line.
+#   `rev=` is this guard's version: bump it whenever the script changes, and
+#   never without changing it.
 #   ⛔ A new guard joins the product by shipping a script with one of these
 #   lines. It does not join by anyone editing a list, because there is no list.
 #

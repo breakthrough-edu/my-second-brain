@@ -2,6 +2,18 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.2.1 · 2026-12-02
+
+### What changes for you
+
+- **An old safety lock is now noticed and replaced.** The delete guard and the frontmatter guard run from copies in `~/.claude/hooks/`, which an update never touches, so a 2nd Brain set up on v4 kept running the v4 guards. Each guard now carries a version number (`rev=` on its `# MSB-GUARD:` line). Saying "add the safety lock" compares the copy on your machine with the one in the skill and, when yours is older or has no number, puts in a fresh copy and tests it again, without registering it a second time. The old frontmatter guard refuses SOP drafts and a machine's notepad, so on an older setup this is what lets Station 4 through.
+- **The README tells the truth about older vaults.** It used to say the skill tells you which parts of an older vault differ and that capture stops; neither has been true since August. It now says the skill works on your vault as it is and asks before creating anything your vault does not have yet. Its table of things to say gains "install more skills", "install markitdown", "upgrade my lessons" and "upgrade my dispatch".
+
+### What you must do after updating
+
+1. Run `npx skills update -g my-second-brain`.
+2. If you installed the safety lock before this release, say "add the safety lock": Claude compares the version on your machine and, on your yes, replaces the old copies.
+
 ## v5.2.0 · 2026-12-02
 
 ### What changes for you

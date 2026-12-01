@@ -180,7 +180,7 @@ npx skills update -g my-second-brain
 
 An update changes the skill files only, never your vault. What each release changed, and what to do after updating, is in [CHANGELOG.md](CHANGELOG.md).
 
-**If your vault was built before August 2026**, its shape differs from what the skill now builds. The skill tells you which parts differ. Reading, answering, searching and the morning brief keep working. Capture and the tidy scan stop until you say what you want. Nothing is changed or deleted, and this product does not convert an older vault to the new shape (`breakthrough-vault-migrator` brings material from somewhere else into a vault, which is a different job). Staying on your current version is a legitimate choice.
+**If your vault was built before August 2026**, its shape differs from what the skill now builds. The skill does not check which version built your vault, and an update does not convert it: it works on the vault as it is, and asks you before creating any folder or kind of note your vault does not have yet. Nothing is changed or deleted, and this product does not convert an older vault to the new shape (`breakthrough-vault-migrator` brings material from somewhere else into a vault, which is a different job). Staying on your current version is a legitimate choice.
 
 An update cannot switch on what Setup offered after your vault was built. Ask for the piece you want:
 
@@ -191,6 +191,10 @@ An update cannot switch on what Setup offered after your vault was built. Ask fo
 | "upgrade my end of day" | The end-of-day reconcile in your command-base skill |
 | "update my maintenance doorbell" | The current weekly doorbell |
 | "connect my company wiki" | The wiki sync |
+| "install more skills" | The workshop's other skills that Setup's Station 3 now installs, such as Ask, for the ones you do not have yet |
+| "install markitdown" | The document converter, so a PDF, Word, PowerPoint or Excel file you bring in becomes notes |
+| "upgrade my lessons" | Lessons that open with the moment they apply and say where each rule lives |
+| "upgrade my dispatch" | The row in your command base that gives a session you start from it its project first |
 
 If you run machines, update both repos together: `my-second-brain` first, then `breakthrough-company-os`.
 

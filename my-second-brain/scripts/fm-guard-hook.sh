@@ -2,7 +2,7 @@
 # fm-guard-hook.sh  (My Second Brain frontmatter guard)
 # Claude Code and Codex PreToolUse hook (matchers: Write, apply_patch, Bash). READ-ONLY.
 #
-# MSB-GUARD: key=fm_guard_installed installs-as=my-second-brain-fm-guard.sh matchers=Write,Bash name=frontmatter-guard does=checks a new note's filename and frontmatter against the doctrine before it lands
+# MSB-GUARD: key=fm_guard_installed installs-as=my-second-brain-fm-guard.sh matchers=Write,Bash name=frontmatter-guard rev=1 does=checks a new note's filename and frontmatter against the doctrine before it lands
 # MSB-PROBE: expect=block stdin={"tool_name":"Write","tool_input":{"file_path":"{{VAULT}}/00_Inbox/Guard-Probe.md","content":"---\ntype: msb-install-probe-not-a-real-family\nstatus: active\n---\n"}}
 # MSB-PROBE: expect=block stdin={"tool_name":"Bash","tool_input":{"command":"cat > {{VAULT}}/00_Inbox/Guard-Probe-Bash.md <<'EOF'\n---\ntype: x\n---\nEOF"},"cwd":"{{VAULT}}"}
 # MSB-PROBE: expect=allow stdin={"tool_name":"Bash","tool_input":{"command":"cat {{VAULT}}/99_Meta/filing-log.md 2>/dev/null | head"},"cwd":"{{VAULT}}"}
