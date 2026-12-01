@@ -272,11 +272,11 @@ Every subtype declares `required: [type, status]` and carries `renew_by` and `st
 
 ## `resources`
 
-`required: [type]` · `type: [clipping, course, book, prompt, tool-note]` · `optional: [source]`
+`required: [type]` · `type: [clipping, course, book, prompt, tool-note, research]` · `optional: [source]`
 
 | Key | What it stops | Who reads it | If the owner wants it gone |
 |---|---|---|---|
-| `type` | ⭐ This is the one family whose own closed list **is** its mounting value (`scripts/doctrine_schema.py` → `schema.by_type[v] = spec` takes the family-list branch rather than the spec-name branch). Each value is a folder that exists under the resources room, so a sixth value is a note with nowhere to land. | `references/scaffold-spec.md` → `Clippings/  Courses/  Books/  Prompts/  Tools/` · `scripts/doctrine_schema.py` → `schema.by_type[v] = spec`. | A new kind of resource is a value **plus** a folder, added in one breath. ⛔ Neither half alone. |
+| `type` | ⭐ This is the one family whose own closed list **is** its mounting value (`scripts/doctrine_schema.py` → `schema.by_type[v] = spec` takes the family-list branch rather than the spec-name branch). Each value is a folder that exists under the resources room, so a value without its folder is a note with nowhere to land. | `references/scaffold-spec.md` → `Clippings/  Courses/  Books/  Prompts/  Tools/  Research/` · `scripts/doctrine_schema.py` → `schema.by_type[v] = spec`. | A new kind of resource is a value **plus** a folder, added in one breath. ⛔ Neither half alone. |
 | `source` | Where the clipping came from is lost. | ⚠️ No machine reader; the Resource template in `templates/note-templates.md` teaches it. | Already optional. |
 
 ## `brand-strategy`

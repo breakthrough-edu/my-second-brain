@@ -2,6 +2,20 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.2.0 · 2026-12-02
+
+### What changes for you
+
+- **Station 3 installs one more skill on its own: Ask** (`breakthrough-ask`). Give it a rough question, a whole topic with no purpose stated yet, and it asks one short round of follow-ups, researches the web and hands back a complete, sourced answer saved as a note. It keeps its own repo, so someone without a 2nd Brain can install it too.
+- **A sourced research answer has a home in new vaults**: `02_Command-Base/Resources/Research/`, with `type: research` in the vault's law. Before this, a vault had no kind of resource that fit, so the first answer Ask saved stopped the session at the filing step.
+- **"install more skills" can now be checked from the outside.** The step itself says how to tell whether each workshop skill is installed, so the update prompt lists a missing one (Ask, on most machines) as one you can add.
+
+### What you must do after updating
+
+1. Run `npx skills update -g my-second-brain`.
+2. Optional: say "install more skills" to add Ask (and any other workshop skill you do not have yet).
+3. Your vault's own law does not change on update. The first time you save an Ask answer in it, Claude stops at the filing step because no kind of resource fits; say "change the doctrine" and it adds `research` and the `Research/` shelf through `breakthrough-vault-guardian`.
+
 ## v5.1.0 · 2026-12-01
 
 ### What changes for you

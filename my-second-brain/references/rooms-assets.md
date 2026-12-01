@@ -284,7 +284,7 @@ Seven doors plus the wing's own, all created at setup, no question asked (doctri
 
 ## Resources
 
-**Door sign:** what you saved to read, study or reuse, on five shelves: `Clippings/` `Courses/` `Books/` `Prompts/` `Tools/`.
+**Door sign:** what you saved to read, study or reuse, on six shelves: `Clippings/` `Courses/` `Books/` `Prompts/` `Tools/` `Research/` (sourced answers to questions you had researched).
 **Filing test:** the artifact you kept files here (the article, the course notes, the prompt); what you now DO differently because of it is a lesson or a playbook in `04_Methodology/`, and it only gets there when you say so. ⚠️ ATTENDING a course, as an undertaking with a start and an end, is a `02_Work/Build/` project while the notes stay here: two homes, on purpose (doctrine §2).
 
-⛔ The five shelves ship as folders and get **no doors of their own**: the shelf name is the whole explanation, and one door per room already covers them.
+⛔ The shelves ship as folders and get **no doors of their own**: the shelf name is the whole explanation, and one door per room already covers them.

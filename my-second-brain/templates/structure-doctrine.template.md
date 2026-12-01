@@ -43,7 +43,7 @@ Top level (numbers are anchors, gaps in the middle are allowed):
 ```
 
 - **Archive and Meta are the fixed tail (98/99).** Business wings grow downward from 04. Never renumber Archive to make room.
-- **02_Command-Base** holds: `Home.md` (the vault's full directory, see §3), `Decisions/`, `Reviews/`, `Resources/` (the owner's library: Clippings, Courses, Books, Prompts, Tools), `Command-Deck.html` (generated dashboard).
+- **02_Command-Base** holds: `Home.md` (the vault's full directory, see §3), `Decisions/`, `Reviews/`, `Resources/` (the owner's library: Clippings, Courses, Books, Prompts, Tools, Research), `Command-Deck.html` (generated dashboard).
 - **03_Personal-Wing** holds: `Personal-Projects/` plus six life rooms (`Family/ Health/ Finance-Personal/ Property/ Vehicles/ People/`). Nothing else.
 - **Business wing, four layers** (numbers tell the story: what it's made of, what's moving, how things get done, why decisions go the way they go):
   - `01_Assets/`: what the business is made of. Entity rooms: `Clients/ Vendors/ Employees/ Company-Docs/ Marketing-Assets/ IT-Systems/` (plus `Equipment/ Outlets/` when relevant, and `Company-Policies/`, born with the first rule everyone in the company follows: leave, claims, attendance, conduct, onboarding; who may read each page is its `audience:`) and one `<Brand>-Brand-Assets/` folder per brand (holding `Brand-Strategy/`, `Target-Audience/`, `Products-Services/`; a fourth room, `Brand-Research/`, is legal beside them and holds the evidence those brand answers rest on, and it is made the first time evidence is written rather than at setup).
@@ -81,6 +81,7 @@ Precedent table (settled, do not re-argue):
 | Positioning, brand identity answers | `<Brand>-Brand-Assets/Brand-Strategy/` |
 | The method for doing brand strategy | `04_Methodology/` (methods live here, a brand's answers live with the brand) |
 | Saved articles, courses, book notes | `02_Command-Base/Resources/` (the artifact; ATTENDING a course, as an undertaking, is a `Build/` project, two homes on purpose) |
+| A sourced research answer (a question researched on the web and answered with its sources, such as one `breakthrough-ask` delivers) | `02_Command-Base/Resources/Research/`, `type: research` (the answer is library material; what the owner decides because of it is a decision, and what they now do differently is methodology, each on its own yes; research gathered as evidence for one brand's pillars is `brand-research` in that brand's `Brand-Research/` instead) |
 | Owner's car / house / policy papers | the matching room in `03_Personal-Wing/` (a paper with a deadline gets `renew_by` on that room's entity note) |
 | Non-markdown files (PDFs, photos, video, decks) | **Words move in, weight stays out.** Text an AI can read (a PDF, a Word file, a deck's words, a spreadsheet's notes) becomes notes: its words are converted in, filed like anything else, and the original stays where it was. A file whose value is the file itself (a photo, a video, a design source file, a deck as designed, a recording) **stays in the storage that already holds it** (a cloud drive, a shared disk, the software that made it), and the vault keeps one pointer line to its **folder, never to a single file** (folders survive reorganising): what is there, where it is, who can open it. That line lives on the `IT-Systems/` note of the storage that holds it, as row systems' pointers do above, and the room or note whose subject it is links that note. Copying the file itself into the vault is the exception, done only when the owner asks: then it goes in a subfolder next to the note that owns it (the note is the address, the folder is its closet) |
 
@@ -355,7 +356,7 @@ families:
                                         # only because `supersedes:` has readers), so "expired"
                                         # versus "replaced" would change no action and would be
                                         # a wish, not a rule.
-  resources:  {type: [clipping, course, book, prompt, tool-note], required: [type],
+  resources:  {type: [clipping, course, book, prompt, tool-note, research], required: [type],
                optional: [source]}
   brand-strategy:   {required: [type, pillar, status], optional: [audience],
                      pillar: [DNA, Personality, Proposition, Relationship, Sensory-Cues,
