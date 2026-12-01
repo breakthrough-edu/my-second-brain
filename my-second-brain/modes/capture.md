@@ -15,6 +15,7 @@ Everything files by `99_Meta/structure-doctrine.md`. Every filing appends to `99
    - Profile done → show the **four-layer menu** (Stage 2) with a suggestion.
    - Mid-room progress recorded → offer to resume that room.
    - Owner signals existing material (a folder, an export, "it's all in files already") → offer the fork: guided room-by-room, or bulk move-in (Stage 3B). Guided stays the default when they shrug.
+   - Owner points at a whole storage ("move my Google Drive in", a shared disk, years of photos) → say first, in one line, that the vault takes the words and points at the rest: documents worth reading become notes, while photos, videos, design files, decks and recordings stay where they are with a pointer to their folder. Then offer the short sitting (Stage 3C) to map where things live, and for the words a bulk move-in (Stage 3B) or, for a structure worth keeping, `breakthrough-vault-migrator`. ⛔ Never offer to copy a whole drive into the vault or into staging.
 
 ## Stage 1: Business Profile (everyone starts here, ~5 minutes)
 
@@ -63,7 +64,7 @@ Show the map compactly, with move-in state from `capture-progress.md`:
 > **③ 03_SOP** (how things get done): empty tonight. A process gets written properly, in its own sitting, not in the middle of a move-in.
 > **④ 04_Methodology** (why decisions go the way they go): stays empty. It fills from judgment, not from capture.
 >
-> Which one? If unsure, I suggest starting with <suggestion>."
+> Which one? If unsure, I suggest starting with <suggestion>. Or, a short one: where your real files live, room by room, about ten minutes."
 
 **Why ② matters most on a first night:** the live work (the job in flight, the deal being chased) is what the owner is carrying in their head right now. In this structure that work is a project in a lane, not a note in a room, so a menu without ② leaves the most valuable material with nowhere to land.
 
@@ -110,7 +111,12 @@ For the owner who already has a folder, an export, or a pile of files and would 
 3. **The owner rules** with the same grammar as the tidy report: file all, file by group, or walk item by item. Nothing moves before the ruling.
 4. **Execute what was approved:** one entity one note from the matching templates where they fit, one filing-log line per filing, `capture-progress.md` rows updated at the end.
 5. **Rows iron law still applies.** Transactional exports (invoice lists, POS dumps, attendance sheets) do not get imported; capture the pointer plus any exception stories, and say why in one line.
+5b. **Words move in, weight stays out** (the rule [../references/rooms-assets.md](../references/rooms-assets.md) opens with, including what to do when the vault's own §2 row is the older one). A PDF, Word, PowerPoint or Excel file whose words are what matters is converted into notes: read `markitdown_installed:` in `99_Meta/bootstrap-progress.md`, and on `installed` run `"<markitdown_python>" -m markitdown <file>` with the path from `markitdown_python:` (⛔ never a bare `markitdown` and never whichever `python3` is first on PATH). The key absent means a vault set up before the converter came with setup: run the check and the one offer `modes/setup.md` Step 7.2 describes for such a vault, once. No converter: read the file directly where this session can, otherwise say which files waited and why. A photo, video, design file, deck or recording stays where it is and gets the folder pointer that [../references/rooms-assets.md](../references/rooms-assets.md) opens with. ⛔ Copying weight into the vault happens only when the owner asks for exactly that.
 6. **The ritual payoff survives the shortcut:** still end with Stage 4 (one observation + two questions; bulk material usually gives the observation MORE to work with) and Stage 5 (the closing screen).
+
+## Stage 3C: Where the real files live (the short sitting, when chosen from the menu)
+
+One question per room and nothing else: the last question of each room's set in [../references/rooms-assets.md](../references/rooms-assets.md), the one about where the real files live, asked room by room in the order of the menu's ① line, skipping a room the owner says has no files. Each answer lands exactly as that file's opening rule says: one line on the `IT-Systems/` note of the storage, one dated line in the room guide's `## Observations`, a pointer to a **folder** and never to a single file. ⛔ Nothing is copied into the vault and no file is opened: this sitting maps where things are, it does not move them. A document whose words the owner does want in becomes its own capture later (Stage 3B, or `breakthrough-vault-migrator` for a whole drive). Close with Stage 5's screen; Stage 4's observation, when there is one, is usually where the files are scattered (an ex-staffer's drive, one person's phone).
 
 ## Stage 4: Insight (~2 to 3 minutes, observation level)
 

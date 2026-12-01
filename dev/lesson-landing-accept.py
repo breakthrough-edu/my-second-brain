@@ -52,9 +52,8 @@ NOTES = "my-second-brain/templates/note-templates.md"
 DOCTRINE = "my-second-brain/templates/structure-doctrine.template.md"
 CLAUDE = "my-second-brain/templates/CLAUDE.template.md"
 ROUTER = "my-second-brain/SKILL.md"
-GUIDE = "my-second-brain/references/operating-the-second-brain-student-guide.md"
 
-TARGETS = [REPORT, NOTES, DOCTRINE, CLAUDE, ROUTER, GUIDE]
+TARGETS = [REPORT, NOTES, DOCTRINE, CLAUDE, ROUTER]
 
 # Maintainer files allowed to change beside the targets.
 ALLOWED_EXTRA = [
@@ -161,9 +160,6 @@ def standing():
     check("**Trigger:**" in r12, "router: retrofit keyed on the trigger line")
     check(re.search(r"⛔ touching no other template", r12) is not None,
           "router: only the Lesson template is replaced")
-
-    guide = read(GUIDE)
-    check("改旧的那份, 不开新的" in guide, "student guide: second fall rewrites the old Lesson")
 
 
 def branch(base):

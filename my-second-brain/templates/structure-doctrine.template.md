@@ -82,7 +82,7 @@ Precedent table (settled, do not re-argue):
 | The method for doing brand strategy | `04_Methodology/` (methods live here, a brand's answers live with the brand) |
 | Saved articles, courses, book notes | `02_Command-Base/Resources/` (the artifact; ATTENDING a course, as an undertaking, is a `Build/` project, two homes on purpose) |
 | Owner's car / house / policy papers | the matching room in `03_Personal-Wing/` (a paper with a deadline gets `renew_by` on that room's entity note) |
-| Non-markdown files (PDFs, photos) | a subfolder next to the note that owns them; the note is the address, the folder is its closet |
+| Non-markdown files (PDFs, photos, video, decks) | **Words move in, weight stays out.** Text an AI can read (a PDF, a Word file, a deck's words, a spreadsheet's notes) becomes notes: its words are converted in, filed like anything else, and the original stays where it was. A file whose value is the file itself (a photo, a video, a design source file, a deck as designed, a recording) **stays in the storage that already holds it** (a cloud drive, a shared disk, the software that made it), and the vault keeps one pointer line to its **folder, never to a single file** (folders survive reorganising): what is there, where it is, who can open it. That line lives on the `IT-Systems/` note of the storage that holds it, as row systems' pointers do above, and the room or note whose subject it is links that note. Copying the file itself into the vault is the exception, done only when the owner asks: then it goes in a subfolder next to the note that owns it (the note is the address, the folder is its closet) |
 
 ## 3 · Anchoring and finding
 

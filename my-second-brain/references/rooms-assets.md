@@ -4,6 +4,8 @@ For each room: the door sign (also used on its `_<Name>-Guide.md`), the filing t
 
 `01_Assets` is what the business is **made of**. Work that is moving lives in `02_Work/` and has its own reference ([work-lanes.md](work-lanes.md)). There are no function rooms in this vault: this house has no departments, so nothing files by which department would own it.
 
+⭐ **Every business room's question set ends with one question about where the real files live**, worded for that room. The rule behind it is **words move in, weight stays out**, the §2 row for non-markdown files in a vault built from this release. ⚠️ A vault built earlier may still have a §2 row that sends such files into a folder beside their note: the pointer below is legal under that older row too (it is a line on an `IT-Systems/` note, as row systems' pointers are), so capture still offers the pointer first, copies a file in only when the owner asks, and then puts it where their own row says. Say once that their law can take the new row on "change the doctrine". Text worth reading becomes notes; a photo, a video, a design file, a deck or a recording stays in the storage that already holds it, and the vault keeps one pointer to its **folder** (never to a single file: folders survive the owner reorganising inside them). The answer lands in two places: one line on the `IT-Systems/` note of that storage (the cloud drive, the shared disk, the software that made the files), saying what the folder holds, where it is, and who can open it, and one dated line in this room's guide, under `## Observations`, linking that note. A storage with no `IT-Systems/` note yet gets one, from its template, in the same move. ⛔ Never copy the files in unless the owner asks for exactly that. "I don't know" or "on my phone" is an honest answer: say it back and write nothing.
+
 ⭐ **Every room scaffold builds has its door sign and filing test in this file or in [work-lanes.md](work-lanes.md), and setup copies them rather than writing its own.** The business rooms are below; the personal wing's seven doors and the `Resources/` door are in the last two sections, and those carry no question set on purpose (capture never interviews them: personal rooms fill as life happens, and the library fills as things are saved). ⛔ Never improvise a door sign at install time. A door file is read every time anyone works in that folder, so two installs that invent two sets of door signs have built two different products.
 
 ---
@@ -46,6 +48,7 @@ These two rooms are unlike the rest. They scaffold pre-populated with empty stub
 3. For your main offer: price, and roughly what it costs you? (skip cost if not known offhand; note "cost unknown" as a fact)
 4. What is the cheapest thing someone can buy from you? The most expensive?
 5. Anything you sell that you privately wish you could stop selling?
+6. Where do the real files for these offers live (product photos, spec sheets, design files)? The folder is enough, and who can open it.
 
 **Insight angles:**
 - The price ladder: cheapest vs dearest gap, missing middle rungs, no entry offer, no premium tier.
@@ -67,6 +70,7 @@ These two rooms are unlike the rest. They scaffold pre-populated with empty stub
 4. Anything about them a new staff member should know before talking to them? (temperament, payment habits, history)
 5. Same for the second client... (repeat 2 to 4 per client, lighter each round)
 6. Of everyone who pays you, roughly what share came through someone recommending you?
+7. Where do the real files for your clients live (contracts, proposals, the work you delivered)? The folder is enough, and who can open it.
 
 **Insight angles:**
 - Source concentration: how many of the named clients arrived by referral, and does any mechanism exist for that? (the classic: referrals happen TO the business, nobody runs them)
@@ -85,6 +89,7 @@ These two rooms are unlike the rest. They scaffold pre-populated with empty stub
 3. If they disappeared tomorrow, what happens? Is there a backup?
 4. Who is the actual human you contact there?
 5. Any history worth recording? (a price hike, a quality incident, a favor owed)
+6. Where do your supplier files live (contracts, quotes, catalogues)? The folder is enough, and who can open it.
 
 **Insight angles:**
 - Single point of failure: which vendor has no backup, and how core is what they supply?
@@ -104,6 +109,7 @@ These two rooms are unlike the rest. They scaffold pre-populated with empty stub
 5. Anyone you worry about losing, and why?
 6. Do written rules exist anywhere? (leave, lateness, claims; "in my head" and "we follow feel" are honest captures; a rule written down here becomes its own note in `Company-Policies/`)
 7. When someone new joins, what exists to hand them? (anything written, or person-shadowing only)
+8. Where do your people's files actually sit (contracts, certificates, the HR folder)? The folder is enough, and who can open it.
 
 **Insight angles:**
 - Hidden single points of failure: which capability lives in exactly one head (often the owner's own)?
@@ -128,6 +134,7 @@ These two rooms are unlike the rest. They scaffold pre-populated with empty stub
 2. Where do the passwords live? (if the answer is "my head" or "a notebook", capture the fact and recommend a password manager; ⛔ do NOT capture the passwords)
 3. Any account states worth recording? (who is admin of the FB page, a penalized platform account, a dormant account with followers)
 4. Which of these systems produces numbers you actually look at, and how often?
+5. Where does the company keep its files (a cloud drive, a shared disk, someone's laptop), and who can open which top folder? (each one becomes the note the other rooms' file pointers hang on)
 
 **Insight angles:**
 - Account custody: the domain name, POS admin or ad account registered under someone's personal email, sometimes an ex-staffer's or an old agency's. This is the cheapest catastrophic risk in the whole vault to find and the cheapest to fix.
@@ -150,6 +157,7 @@ These two rooms are unlike the rest. They scaffold pre-populated with empty stub
 4. Where do customers actually hear about you today? (name the real channels, not the aspirational ones)
 5. Which channel do you spend money on, and roughly how much a month? Which channel do you spend TIME on, and whose time?
 6. If a new designer joined tomorrow, what would you hand them so output looks like your brand? (logo files, colors, past examples; pointers are fine)
+7. Where do the real files of all this live (photo shoots, video, design files), folder by folder, and who can open each? The files stay there.
 
 **Insight angles:**
 - The one-hit wonder: the best-performing piece was never repeated or systematized. Why it worked was never written down.
@@ -168,6 +176,7 @@ These two rooms are unlike the rest. They scaffold pre-populated with empty stub
 3. Any insurance on the business? (fire, liability, vehicles) Who is the agent?
 4. Trademark or brand registration: exists, in progress, or never done?
 5. Who gets the renewal reminder today, and what happens if they miss it?
+6. Where do the scans of these papers live, if anywhere? The folder is enough, and who can open it.
 
 **Insight angles:**
 - The renewal single-thread: every expiry date lives in one person's memory (or one agent's goodwill). The `renew_by` fields just captured are the first backup that ever existed.
@@ -185,6 +194,7 @@ These two rooms are unlike the rest. They scaffold pre-populated with empty stub
 3. When was it last serviced, and by whom? Is there a schedule, or "when it makes noise"?
 4. Where is the manual? Any certs or inspections it needs, with dates? (those dates are `renew_by`)
 5. Any machine already half-dead that everyone works around?
+6. Where do the machine files live (manuals, service records, photos)? The folder is enough, and who can open it.
 
 **Insight angles:**
 - Reactive maintenance: no schedule exists; service happens at breakdown. The service log started tonight is the schedule's seed.
@@ -202,6 +212,7 @@ These two rooms are unlike the rest. They scaffold pre-populated with empty stub
 3. Utilities and accounts tied to the location: whose name are they under?
 4. Anything about this location a new manager must know? (parking chaos, the landlord's temper, the aircon trick)
 5. Same pass, lighter, for the next outlet.
+6. Where do each outlet's files live (lease, floor plan, photos)? The folder is enough, and who can open it.
 
 **Insight angles:**
 - Lease cliff: lease end vs licenses vs renovation investment, seen on one timeline for the first time.

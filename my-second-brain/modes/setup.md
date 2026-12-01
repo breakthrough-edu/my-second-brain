@@ -8,6 +8,8 @@ Setup runs as **six stations in two halves**. **The first half is three stations
 
 **Entering the second half on an older vault.** Before Station 4, 5 or 6 does anything, run `SKILL.md` rule 13: a vault built before the second half existed lacks three marked blocks (the three-kinds rule in `CLAUDE.md`, the morning Table Registry read and the end-of-day backup in the command base). Rule 13 says them back together and adds them on one yes. A no does not stop the station.
 
+**Resuming after an update.** An update can add a step to a station that has not closed yet, and a vault scaffolded before it has no `- [ ]` line for that step, so a plain resume would walk past it. So on every resume, before anything else, compare the body with the `### Step` headings of every station whose close has not run (read `setup_station:`), and add a `- [ ]` line for each heading that has none, in heading order: directly above the line of the next heading that already has one, so a step added inside Station 3 runs before Station 3's close (at the end of the step lines only when no later heading has a line). ⛔ Never tick, reword or reorder a line that is already there.
+
 **Resuming inside the second half.** Its steps are `### Step` headings like the first half's, so a vault built from this version already has one `- [ ]` line for each of them. ⚠️ **A vault built before Station 4 existed has none**, and its first unticked line would then be nothing at all. So on entering Station 4, Station 5 or Station 6, first compare the body with the `### Step` headings under `## Station 4` and `## Station 5` here (and under Station 6's own file once it exists, see `## Station 6`), and append a `- [ ]` line for each heading that has no line yet, in heading order, below the existing step lines. Then resume from the first unticked line as always. ⛔ Never tick, reword or reorder a line that is already there.
 
 **Opening a new session, everywhere this product sends the owner to one** (the end of Station 3, the build sitting at Station 6's Step 11.5, and any other place that says "a new session" or "a fresh session"). Its working folder is the vault, and the owner is told the words to say in it. Then one of two ways, by where this session runs:
@@ -328,13 +330,9 @@ On yes, per guard in the set, then once for the settings file:
 
 ⭐ **This is where that line lives, and Step 6.6 installs those skills without saying anything about them.** This step is its natural home: 6.7 names tools, and this names the ones already on the machine.
 
-Some pieces of work have their own tool, published separately and installed by the owner when they want it. Say each one once, in one line, and only so nothing later reads as if it were already on the machine:
+Some pieces of work have their own tool, published separately. A tool earns a line here only when something this setup wrote into the vault sends the owner to it and nothing in setup installs it, so nothing later reads as if it were already on the machine. ⭐ **Today that set is empty, and this step says nothing more.** Filling the brand pillars runs on `breakthrough-brand-strategy` (the pillar stubs the scaffold just wrote each close with "run the brand intake"), and Step 7.1 installs it with the workshop's other skills a few minutes from now, so it is not named here as missing.
 
-- **Filling the brand pillars** runs on the `breakthrough-brand-strategy` skill. The pillar stubs the scaffold just wrote each close with "run the brand intake", and this is what answers to that line, so an owner who is not told the name reads an instruction with nothing behind it. Hand-writing a pillar is legal too, and the skill reads this vault's own law live rather than carrying a copy of it.
-
-⛔ Do not install them here, and do not present them as missing pieces. Nothing in this vault breaks while they are absent. **The test for whether a skill belongs in this step rather than the one that installs them is written at the end of 6.6; apply it before moving anything here.**
-
-⚠️ **What this step is scoped to, because widening it will be tempting and nobody would notice it had happened.** A tool earns a line here only when something this setup wrote into the vault sends the owner to it: `03_SOP/` shipping empty under a doctrine clause that names the skill, and the stubs' own closing line for the other. ⛔ **The authors publish other skills, and none of them belong in this step**: they do work this vault does not do, no file setup wrote points at them, and appending them would quietly turn "the door signs you are obliged to answer" into a catalogue of everything for sale. They are on the repo front page, where anyone looking for them is already standing.
+⛔ Do not install anything here. **The test for whether a skill belongs in this step rather than the one that installs it is written at the end of 6.6; apply it before moving anything here.** ⛔ And do not turn this step into a catalogue: the workshop's skills setup installs are Step 7.1's, and the authors' other public skills are on the repo front page, where anyone looking for them is already standing.
 
 ### Step 6.9: Session memory (optional, recommended, validated on macOS)
 
@@ -364,7 +362,46 @@ Record `session_memory_installed:` in `bootstrap-progress.md` (`installed` / `de
 
 ### Step 7: Official Obsidian skills (optional, recommended)
 
-Offer once: the Obsidian team publishes official skills (Bases syntax, Obsidian-flavored markdown, web clipping) that make the AI sharper inside Obsidian. Install with `npx skills add -g kepano/obsidian-skills`. Recommended yes; a no costs nothing tonight. Record the answer in `bootstrap-progress.md` (`obsidian_skills_offered:`).
+Offer once: the Obsidian team publishes official skills (Bases syntax, Obsidian-flavored markdown, web clipping) that make the AI sharper inside Obsidian. Install with `npx skills add -g kepano/obsidian-skills -a claude-code codex -y` (the agents flag comes after the source, see Step 7.1). Recommended yes; a no costs nothing tonight. Record the answer in `bootstrap-progress.md` (`obsidian_skills_offered:`).
+
+### Step 7.1: The workshop's skills (installed without asking)
+
+Eight skills from the same workshop are installed here, one command each, ⛔ without a question first: they are the tools people who run this system reach for next, and an owner who has to ask for each one by name never learns they exist. Say one line as it starts ("Installing eight more skills from the same workshop; this takes a minute or two."), then run, as the owner, one at a time:
+
+| Skill | What it does | Install |
+|---|---|---|
+| Brand Strategy | Fills the eight brand pillars the scaffold left empty, one pillar at a time, from evidence in the vault, the owner ruling on each ("run the brand intake") | `npx skills add -g breakthrough-edu/breakthrough-brand-strategy -a claude-code codex -y` |
+| LLM Council | Puts a hard decision to five advisers with different lenses and a chairman's verdict; runs only when called ("council this") | `npx skills add -g breakthrough-edu/breakthrough-llm-council -a claude-code codex -y` |
+| Meeting Scribe | Turns a meeting recording into a corrected transcript, a visual canvas and a summary; transcribes on this computer | `npx skills add -g breakthrough-edu/breakthrough-meeting-scribe -a claude-code codex -y` |
+| Evaluator Agent | Sets up an independent checker that reviews finished work before it is trusted | `npx skills add -g breakthrough-edu/breakthrough-evaluator-agent -a claude-code codex -y` |
+| Grill Me | Questions a plan hard, one question at a time, until its gaps show ("grill me") | `npx skills add -g breakthrough-edu/breakthrough-grill-me -a claude-code codex -y` |
+| Database to Dashboard | Builds reports and dashboards from the data in a Lark Base | `npx skills add -g breakthrough-edu/breakthrough-database-skills --skill breakthrough-database-to-dashboard -a claude-code codex -y` |
+| Meta performance | Reads and judges Meta (Facebook, Instagram) ad results | `npx skills add -g breakthrough-edu/breakthrough-meta-performance-skills -a claude-code codex -y` |
+| Content Engine | Plans and drafts content in Chinese (it works in Chinese only) | `npx skills add -g breakthrough-edu/breakthrough-content-engine -a claude-code codex -y` |
+
+⭐ **`-a claude-code codex` installs for Claude Code and Codex and no other agent**, and it goes **after the source**: `-a` reads every word after it as an agent name, so `-a claude-code codex <source>` fails. Without it the tool installs for every agent it knows and prints a red failure line for one that cannot take a global install, which reads as a failed install when nothing failed. `-y` answers the tool's own questions. ⛔ Never another public repo from here: these eight and no more. ⛔ Never a repo the payload already carries: `breakthrough-sop-builder` and `breakthrough-base-schema-design` ride inside this skill (Step 6.6), so `breakthrough-database-skills` is installed with `--skill` for its one other skill only.
+
+Read each install's own output: a line that did not install is said plainly, with the line it printed, and setup goes on. Then verify through the installed path, as Step 6.6 does: `~/.claude/skills/<name>/SKILL.md` readable and its first line the frontmatter fence, for each skill the command installed (the tool names each one in its output; the folder name can differ from the repo's, as `llm-council` does). The tool keeps the copy in `~/.agents/skills/`, which Codex reads, and links it into `~/.claude/skills/` for Claude Code. Record `workshop_skills_installed:` in `bootstrap-progress.md`: `installed`, `partial` naming the ones that did not land, or `failed`. ⭐ Nothing else in setup depends on them, so a failure here never stops a station. Say nothing more about them now: the close (Step 8 C) names them once.
+
+### Step 7.2: The document converter (installed without asking)
+
+`markitdown` (Microsoft's, a Python tool rather than a skill) turns PDF, Word, PowerPoint and Excel files into text this session can read, so a document the owner brings in becomes notes. Capture and `breakthrough-vault-migrator` use it whenever a file like that arrives. Say one line as it starts ("Installing a converter that turns PDF, Word, PowerPoint and Excel files into notes, about 340 MB, in its own folder outside your vault."), then:
+
+1. **The interpreter.** Station 2 already probed `python3`. Missing: record `markitdown_installed: skipped-no-python` and go on. Then `python3 -c "import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)"` (on Windows, `python` in place of `python3`, here and in the first line of item 2): exit 1 means a Python older than 3.10 (the one Apple's developer tools ship is 3.9, and on it the install succeeds and gives a version that cannot run): record `skipped-old-python`, say in one line that python.org Python 3.10 or newer fixes it and that "install markitdown" retries this step, and go on. ⛔ Never install or replace Python itself without the owner's explicit yes (the rule at Step 6.95 B).
+2. **Install into its own folder**, beside session memory's index and outside the vault:
+
+   ```bash
+   python3 -m venv ~/.my-second-brain/markitdown
+   ~/.my-second-brain/markitdown/bin/python -m pip install "markitdown[pdf,docx,pptx,xlsx,xls]"
+   ```
+
+   On Windows the first line is `python -m venv "%USERPROFILE%\.my-second-brain\markitdown"`, and the second line, step 3 and the recorded path use `%USERPROFILE%\.my-second-brain\markitdown\Scripts\python.exe` in place of `~/.my-second-brain/markitdown/bin/python`. ⭐ **Why its own folder:** Homebrew's Python refuses `pip install` outright (it is marked externally managed), a `pip install --user` lands where the command is not on PATH and can miss a dependency, and a folder of its own works the same on every Python 3.10 or newer (measured 2026-12-01 on python.org and Homebrew Python, install and conversion both passing).
+3. **Verify by converting**, not by the install's exit code: write `<p>markitdown check</p>` to `check.html` in a temporary folder and run `~/.my-second-brain/markitdown/bin/python -m markitdown <that file>`. It must print `markitdown check`.
+4. **Record** `markitdown_installed: installed` and `markitdown_python:` with the absolute path of that folder's own Python, exactly the file step 3 ran: `~` written out as the home folder, ⛔ **and the link not followed**. That `bin/python` is a link to the Python it was made from, and the Python at the end of the link does not have the converter: a path resolved with `realpath` records a converter that never runs. A failure at step 2 or 3 records `failed` and says its first error line in one sentence; ⭐ nothing else in setup depends on it.
+
+⛔ **Every reader runs it the same way: `"<markitdown_python>" -m markitdown <file>`, the path read from `bootstrap-progress.md`.** Never a bare `markitdown`, and never whichever `python3` comes first on PATH: that one does not have it.
+
+**A vault set up before this step existed** has no `markitdown_installed:` key. The first time capture or `breakthrough-vault-migrator` meets a file to convert there, it runs step 3's check against `~/.my-second-brain/markitdown/bin/python` once: a pass records both keys and goes on. Otherwise it offers the install once, in one line (what it is, the size, where it goes), runs items 1 to 4 on a yes, and records `declined` on a no, ⛔ never offering again. "install markitdown" in any session runs this step alone (`SKILL.md` rule 5).
 
 ### Step 7.5: Connect a calendar (optional, recommended)
 
@@ -389,9 +426,12 @@ Every check writes its own line into `99_Meta/bootstrap-progress.md` as it finis
 Write `setup_station: 3` and set `setup_complete: true` in `bootstrap-progress.md`, then hand over. This close is longer than the others and runs five parts, in this order. ⭐ **It is the one close the three disciplines do not bind**: it suggests a break, says what is left with rough session counts, and sends the owner to a new session, which no other close does. What stays: anything it says was installed is read off the keys, and every estimate is said as "about".
 
 > **Station 3 is done. The first half of setup ends here.**
-> Installed just now: `<the items whose keys say installed, in plain words: the guards that watch this vault · session memory · the Obsidian skills · your calendar>`.
+> Installed just now: `<the items whose keys say installed, in plain words: the guards that watch this vault · session memory · the Obsidian skills · eight skills from the same workshop · the document converter · your calendar>`.
 
-That second line names only what the keys in `bootstrap-progress.md` record as installed or connected. ⛔ An item that was declined, or skipped on this platform, is not named and not apologised for.
+That second line names only what the keys in `bootstrap-progress.md` record as installed or connected (`workshop_skills_installed:` at `partial` names the ones that landed). ⛔ An item that was declined, or skipped on this platform, is not named and not apologised for.
+
+When the workshop's skills landed, one more line says how each starts: "Each of those starts when you ask for its job: 'run the brand intake', 'council this', a meeting recording to transcribe, 'grill me', a check of finished work, a dashboard from a Lark Base, how your Meta ads are doing, and content planning in Chinese." When the converter landed: "And any PDF, Word, PowerPoint or Excel file you give me now becomes notes."
+
 
 **1. A basic Business Profile, here and now.** Say one line ("Four quick questions, so this vault knows your business. Rough answers are fine."), then ask, ONE at a time, the basic part of capture mode's Business Profile (its Stage 1): what they sell and to whom, in one plain sentence, with the industry; where they operate; how long it has run and roughly how many people; how money comes in (the two to four main streams). Their name and the business name are not asked again: Step 4 has them. ⛔ Do not call this capture mode and do not run capture's later questions or its brand question here; capture asks those when it first runs. Land it where capture would:
 - `04_<Business>-Business-Wing/Business-Profile.md` (scaffolded empty at Step 5): the answers in the body, near verbatim, under the template's own headings, and the frontmatter fields they fill (`founder_name` from Step 4, `industry`, `location`, `one_line_description`);
@@ -409,8 +449,6 @@ Then set `jarvis_offered: true` in `bootstrap-progress.md`, because this line is
 > What is left: Station 4 writes your first SOP, Station 5 connects your company's Lark, Station 6 builds the tables that SOP needs. Then, when a second person joins, going organization brings your people in. Stations 4 to 6 take about four sessions, and going organization one or two more.
 
 A joiner (`setup_door: joiner`) hears their own path in its place: "Station 4 writes your own first SOP, Station 5 joins you to your company with the join ticket, then your wiki and your Requests. About three sessions." The session counts are the one estimate this close says, and it says them as "about".
-
-Then one line, unless `more_skills_offered: true` is already in `bootstrap-progress.md`: "There are more tools from the same workshop (brand strategy, an LLM council, a meeting scribe and a few more); say 'install more skills' whenever you want them." It is not an offer to install now: the words open [../references/more-skills.md](../references/more-skills.md) when they say them.
 
 **4. Suggest a break**, in one line: "This is a good place for a break."
 

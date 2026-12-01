@@ -2,6 +2,23 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.1.0 · 2026-12-01
+
+### What changes for you
+
+- **Installs are for Claude Code and Codex only.** Every install line the skill gives you or runs now ends in `-a claude-code codex -y`, so the installer no longer scatters copies into every agent it knows and no longer prints a failure line for one that cannot take a global install. The flag goes after the repo name.
+- **Station 3 installs eight more skills on its own**: Brand Strategy, LLM Council, Meeting Scribe, Evaluator Agent, Grill Me, Database to Dashboard, Meta performance and Content Engine. Each starts when you ask for its job. On a 2nd Brain set up before this release, say "install more skills" to add the ones you do not have.
+- **Station 3 also installs a document converter**, Microsoft's `markitdown`, in its own folder outside your vault (`~/.my-second-brain/markitdown/`, about 340 MB). From then on a PDF, Word, PowerPoint or Excel file you bring in becomes notes. On an older 2nd Brain, Claude checks for it the first time you bring such a file and offers it once; "install markitdown" also adds it.
+- **Work you send to another session gets its home first.** Starting a session for a piece of work, writing a handoff or opening a chip now adds a task to the project it belongs to, proposes a small project when it has none (one yes covers every session in the batch), or, for a one-shot job, writes one line in the day's captures. A session you opened yourself is asked once at its closeout whether to hang it on a project, open one, or call it finished.
+- **Heavy files stay where they live.** Words move in, weight stays out: documents worth reading become notes, while photos, video, design files, decks and recordings stay in the storage that holds them, and your vault keeps one pointer to their folder (never to a single file). New vaults get this as their law; capture asks where each room's real files live and offers a short sitting that maps them; the migrator asks you once, at its freeze, and gains a fifth ledger result, `pointed`.
+- **An unused reference file is removed**: `references/operating-the-second-brain-student-guide.md`. Nothing in the skill read it.
+
+### What you must do after updating
+
+1. Run `npx skills update -g my-second-brain`.
+2. Optional, each on your word: "install more skills" adds the workshop's eight; "install markitdown" adds the converter (or wait, and Claude offers it the first time you bring a document); "upgrade my dispatch" adds the row to your command base that gives sessions you start from it their project first.
+3. Your vault's own law keeps whatever it says about non-markdown files. To adopt "heavy files stay where they live" there too, say "change the doctrine" and Claude carries it through `breakthrough-vault-guardian`.
+
 ## v5.0.1 · 2026-12-01
 
 ### What changes for you

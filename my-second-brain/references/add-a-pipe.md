@@ -11,7 +11,7 @@ Below, `<registry>` is `scripts/registry/registry.py`, `<p>` the lark-cli profil
 1. **The company side is installed.** `~/.claude/skills/breakthrough-company-os/SKILL.md` exists. If not, give the owner this line to run, and stop until it has run:
 
    ```bash
-   npx skills add -g breakthrough-edu/breakthrough-company-os
+   npx skills add -g breakthrough-edu/breakthrough-company-os -a claude-code codex -y
    ```
 
 2. **The registry is connected here.** `python3 <registry> --profile <p> schema-version --state <state>` exits 0. Exit 4 names which side to update; a missing state file means this computer is not the one the registry was built on: stop and say so. On a synced vault (`vault_home: synced` in `bootstrap-progress.md`) the registry was built on the desktop, the vault's home: the Pipe is added there: when this Mac has a battery (`pmset -g batt` lists an `InternalBattery`), say so in one line and stop ([second-computer.md](second-computer.md)).

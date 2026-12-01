@@ -459,7 +459,7 @@ tags: []
 ## What it is
 
 ## Where the original lives
-(a pointer is a complete capture; the file itself can live in the folder beside this note)
+(a pointer to the folder that holds it is a complete capture, and the file stays there; it comes into the folder beside this note only when the owner asks for that)
 
 ## Why it worked
 (if it did. This is the part nobody writes down and the only part worth rereading)

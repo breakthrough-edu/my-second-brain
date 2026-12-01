@@ -9,7 +9,7 @@ Below, `<registry>` is `scripts/registry/registry.py`, `<org>` is `scripts/regis
 1. **The company side is installed.** `~/.claude/skills/breakthrough-company-os/SKILL.md` exists. If not, give the owner this line to run, and stop until it has run:
 
    ```bash
-   npx skills add -g breakthrough-edu/breakthrough-company-os
+   npx skills add -g breakthrough-edu/breakthrough-company-os -a claude-code codex -y
    ```
 
 2. **The registry is connected here.** `python3 <registry> --profile <p> schema-version --state <state>` exits 0.

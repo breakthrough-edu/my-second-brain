@@ -18,8 +18,7 @@ WHAT IT CHECKS (no network: the fake lark-cli of dev/fixtures/org, throwaway fol
           station-6.md (Step O8 and Step O9).
       A6  templates: law 7's review clause (R6), `audience` optional on every
           publishable family (through the shipped schema parser), the command
-          base's step 6a with its marker; the student guide's Contribution
-          Space sentences gone.
+          base's step 6a with its marker.
       A7  six kinds in roster.py and data-flow.md; built-state.md documents a
           Gate bot's chat, menu and views, and staff.
       A8  prose rules on every file this step wrote: no em dash, no double
@@ -64,7 +63,6 @@ SETUP = MSB / "modes" / "setup.md"
 ST6 = MSB / "references" / "station-6.md"
 DOCTRINE = MSB / "templates" / "structure-doctrine.template.md"
 CB = MSB / "templates" / "command-base-SKILL.template.md"
-GUIDE = MSB / "references" / "operating-the-second-brain-student-guide.md"
 DATAFLOW = MSB / "skills" / "breakthrough-sop-builder" / "references" / "data-flow.md"
 BUILT_MD = MSB / "skills" / "breakthrough-sop-builder" / "references" / "built-state.md"
 SOP_VAULT = REPO / "dev" / "fixtures" / "sop-flow" / "vault"
@@ -215,9 +213,6 @@ def part_a():
     check("A6 Step O11 installs exactly that paragraph into an older command base, by its marker",
           "<!-- requests-read-rev: 1 -->" in section(go, "### Step O11", "### Step 7.9 G")
           and "Change nothing else in his skill" in go, "")
-    guide = text(GUIDE)
-    check("A6 the student guide no longer sends changes to a Contribution Space",
-          "Contribution Space" not in guide and "提知识 CR" in guide, "")
 
     roster_src = text(ROSTER)
     check("A7 roster.py: the closed list is six kinds, with the Auditor",
@@ -231,7 +226,7 @@ def part_a():
           all(k in bm for k in ("`machines[].chat`", "`machines[].menu`", "`machines[].views`", "`machines[].name`",
                                 "`staff`", "Never the first Gate bot in the file")), "")
 
-    files = [GO, SETUP, ST6, DOCTRINE, CB, GUIDE, DATAFLOW, BUILT_MD]
+    files = [GO, SETUP, ST6, DOCTRINE, CB, DATAFLOW, BUILT_MD]
     long_lines, dashes = [], []
     for f in files + [ROSTER, ORG, Path(__file__)]:
         for i, line in enumerate(text(f).split("\n"), 1):

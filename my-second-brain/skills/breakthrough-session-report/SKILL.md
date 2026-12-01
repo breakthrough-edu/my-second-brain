@@ -3,8 +3,9 @@ name: breakthrough-session-report
 description: >
   Close out a working session in the owner's second-brain vault while whoever
   was in it still remembers: the Lesson it earned, the decision made but never
-  written, the task it finished but never closed, what that task left that an
-  asset room should hold, anything reusable, the push of the publishable
+  written, the task it
+  finished but never closed, what that task left that an asset room should
+  hold, a session that came with no project and still has work left, anything reusable, the push of the publishable
   layers to the team wiki when one is connected, and one
   baton note in `00_Inbox/` for the next session to read and archive. Use when the user says "wrap up", "close out",
   or otherwise ends a working session that produced something worth keeping.
@@ -88,6 +89,18 @@ On "later", that is a complete answer. Say it in the report's paragraph as somet
 
 ⛔ **One carve-out, from iron law 1.** A line that ships at high frequency (daily content is the case that exists) does not get a row per output: those are high-frequency rows and they never enter the vault. Its door carries one pointer line naming where those rows really live, and individual rows only for the outputs that carried a bet.
 
+## The home question: a session that arrived with no project
+
+⭐ **This runs right after the three questions, before the backstops, and only for a session that arrived with no home**: the owner opened it directly, with no handoff and no card naming a project or a task, and the work it did is not plainly part of a project already. Work that is sent to another session gets its home before it leaves (`breakthrough-project-consultant`, its handoff entry); this is the same question for the session that skipped that door, asked while whoever was in it still knows what is left.
+
+Ask once, in one line, with the answer you would pick and why. Three answers:
+
+- **Hang it on a project that exists.** Name it. On a yes, what remains to do becomes one task in that project's `Tasks/`, written from the vault's task template with every key doctrine §8 requires, read at the time, and the report names the brief.
+- **Open one.** Propose a bare brief and one task for what remains, one line each (the project's name, its lane, the task). On a yes, open it the legal bare way (brief and `Tasks/`, doctrine §1) and add the task.
+- **Nothing remains.** The work is done and nothing will need finding except through the report. No project, and the report's paragraph says so in a few words.
+
+⛔ **Never asked for a question, a morning brief, a capture or a compile**, and never for an empty closeout: there is nothing to hang. ⛔ **No task for what this session already finished**, only for what is left (the second backstop's rule holds here too). ⛔ On "nothing remains", or a no, nothing is created and the question is not raised again in this closeout.
+
 ## The backstop: decisions that were made but never written
 
 ⭐ **This is the part that runs whether or not the three questions found anything**, because it is the one thing nobody ever remembers to do in the moment.
@@ -144,7 +157,7 @@ On a yes, patch `status:` (the value read from §8 at the time), empty `waiting_
 **On a yes, the landing:**
 
 - **An update rewrites the lines where that subject already sits.** ⛔ Never a second section beside the old one: the entity note holds the current truth (§0), and a note carrying two answers is worse than a note carrying a stale one. Move `updated:` when that note's family carries it (§8).
-- **A new note is written from that room's template** in `99_Meta/Templates/`, with every key §8 requires, read at the time. The thing itself is pointed at from the note, or moved into the folder beside the note when it is a file that should travel with it (§2, the row for non-markdown files). ⛔ Never a bare file dropped into a room: a room is found through its notes.
+- **A new note is written from that room's template** in `99_Meta/Templates/`, with every key §8 requires, read at the time. The thing itself goes where the vault's own §2 row for non-markdown files says, read at the time: words converted into the note, and a file whose value is the file itself left where it lives with a pointer to its folder, or, under an older law that says so, moved into the folder beside the note. ⛔ Never a bare file dropped into a room: a room is found through its notes.
 - **A file that moves takes its inbound links with it** (§3).
 - **One line per filing** in `99_Meta/filing-log.md`, and each item goes into the report's outputs at its new address.
 
@@ -160,7 +173,7 @@ On a yes, patch `status:` (the value read from §8 at the time), empty `waiting_
 
 ## The fourth backstop: the team wiki, when one is connected
 
-⭐ **This runs after the three backstops above and before the baton is written, and it runs only while `wiki_provider:` in `99_Meta/bootstrap-progress.md` names a provider.** Absent, or `none`: nothing happens and nothing is said. A vault whose owner never connected a wiki never hears about one from this skill.
+⭐ **This runs after the three backstops and the home question above, and before the baton is written, and it runs only while `wiki_provider:` in `99_Meta/bootstrap-progress.md` names a provider.** Absent, or `none`: nothing happens and nothing is said. A vault whose owner never connected a wiki never hears about one from this skill.
 
 When it is connected, the publishable layers of this vault (doctrine §4, the publishable-layers law, which that skill finds by its words and never by its number) are mirrored into a team wiki, one way, and a closeout is the moment the mirror catches up: everything this session changed in those layers, and everything the three backstops just landed there, goes up now. Hand the step to `breakthrough-wiki-sync`, its "Push" section, and say the one line it gives back (how many pages went up, and any page whose read-back failed). The pages it published go into the report's outputs by their wiki address, one line each, beside the vault address they came from.
 
@@ -182,7 +195,7 @@ When it is connected, the publishable layers of this vault (doctrine §4, the pu
    > To the session reading this: **archive this report after you are done reading it.** Move the file to `98_Archive/`, filename unchanged, in the same breath as reading it. This is a baton from the last working session on this work, ⛔ not a task list, and everything permanent it names already lives at its own address.
 
 3. **One paragraph**: what the session set out to do, what it produced and decided, where it stopped (the loose end the next session picks up first), and anything weighed and deliberately not filed (the near miss judged not a Lesson, the call the owner chose not to make a rule). Plain sentences. ⛔ Not a play-by-play: the next session needs what came OUT of this one, not what it was like to be in it.
-4. **The outputs, as a list**, one line per artifact, each by its address: notes this closeout landed (the Lesson, the decision) as wikilinks, a Lesson with the file each of its rules now lives in beside it, records it patched (a task closed, a brief brought up to date) as wikilinks with the new status beside each, asset notes it wrote or updated as wikilinks, saying which of the two beside each, files created or changed as paths, anything shipped outside the vault (a page live, a deck sent) named plainly. ⛔ List an output once, by address; do not restate its contents.
+4. **The outputs, as a list**, one line per artifact, each by its address: notes this closeout landed (the Lesson, the decision) as wikilinks, a Lesson with the file each of its rules now lives in beside it, records it patched (a task closed, a brief brought up to date) as wikilinks with the new status beside each, a project or task the home question opened as wikilinks, asset notes it wrote or updated as wikilinks, saying which of the two beside each, files created or changed as paths, anything shipped outside the vault (a page live, a deck sent) named plainly. ⛔ List an output once, by address; do not restate its contents.
 
 ⛔ **No frontmatter. None. That is the design, not an omission to repair.** §8 declares no family for this note and §0 item 3 forbids forcing one, and §8's own control-family comment says why that is the right end of it: a `type:` marks a document a person reads and keeps, and a read-then-archive baton is the other kind. The Inbox is where the doctrine already parks material that carries no family (the SOP working folder lives there for the same reason, §1). The frontmatter guard will note the missing frontmatter as the note lands: that nudge is expected, and this paragraph is the answer to it. ⛔ Do not silence it by inventing a `type:`, which turns an expected nudge into a hard block.
 

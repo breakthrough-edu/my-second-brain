@@ -62,12 +62,11 @@ REPO = Path(__file__).resolve().parent.parent
 TEMPLATE = "my-second-brain/templates/command-base-SKILL.template.md"
 REPORT = "my-second-brain/skills/breakthrough-session-report/SKILL.md"
 ROUTER = "my-second-brain/SKILL.md"
-GUIDE = "my-second-brain/references/operating-the-second-brain-student-guide.md"
 METHOD = "my-second-brain/skills/breakthrough-method-builder/SKILL.md"
 CONSULT = "my-second-brain/skills/breakthrough-project-consultant/SKILL.md"
 SETUP = "my-second-brain/modes/setup.md"
 
-TARGETS = [TEMPLATE, REPORT, ROUTER, GUIDE, METHOD, CONSULT, SETUP]
+TARGETS = [TEMPLATE, REPORT, ROUTER, METHOD, CONSULT, SETUP]
 
 # Maintainer files allowed to change beside the targets.
 ALLOWED_EXTRA = [
@@ -658,15 +657,6 @@ def check_retrofit():
     return line
 
 
-def check_guide():
-    lines = [l for l in read(GUIDE).splitlines() if "EOD" in l and "session report" in l]
-    if not lines:
-        fail("student guide", "no line ties the end of day to the day's session reports")
-        return ""
-    ok("student guide", "one line explains the reconcile")
-    return "\n".join(lines)
-
-
 # --------------------------------------------------------- 5 · red lines
 
 
@@ -748,10 +738,9 @@ def main():
     third = check_third()
     check_method_offer()
     retrofit = check_retrofit()
-    guide = check_guide()
     q2 = section(read(REPORT), "### 2 ·")
     check_red_lines_standing(
-        [(TEMPLATE, net), (REPORT, road), (REPORT, third), (REPORT, q2), (ROUTER, retrofit), (GUIDE, guide)]
+        [(TEMPLATE, net), (REPORT, road), (REPORT, third), (REPORT, q2), (ROUTER, retrofit)]
     )
     if args.base:
         check_red_lines_added(args.base)

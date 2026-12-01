@@ -19,10 +19,10 @@ What you get:
 ## Install
 
 ```bash
-npx skills add -g breakthrough-edu/my-second-brain
+npx skills add -g breakthrough-edu/my-second-brain -a claude-code codex -y
 ```
 
-The `-g` is not optional: without it the install lands in the current project folder, and this skill has to sit at the user level to find its own payload.
+The `-g` is not optional: without it the install lands in the current project folder, and this skill has to sit at the user level to find its own payload. `-a claude-code codex` installs it for Claude Code and Codex only (without it, the installer tries every agent it knows and prints a failure line for one that cannot take a global install), and it has to come after the repo name.
 
 Then open Claude Code and say:
 
@@ -170,7 +170,7 @@ Setup installs these companion skills from this skill's payload, and `npx skills
 | `breakthrough-wiki-sync` | Gives your team a read-only wiki mirror of the parts of your brain written for them. Asleep until you say "connect my company wiki" |
 | `breakthrough-knowledge-map` | Lays out who in the company keeps which part of its shared knowledge |
 
-Published separately: **`breakthrough-brand-strategy`** fills the brand pillar stubs Setup leaves empty (`npx skills add -g breakthrough-edu/breakthrough-brand-strategy`). Other skills from Breakthrough EDU: `breakthrough-meeting-scribe`, `breakthrough-meta-performance-skills` and `breakthrough-content-engine` (which works in Chinese). Each installs with `npx skills add -g breakthrough-edu/<repo-name>`, or say **"install more skills"** once your 2nd Brain is set up.
+Published separately, and installed by Setup's Station 3 on its own: **`breakthrough-brand-strategy`** (fills the brand pillar stubs Setup leaves empty), `breakthrough-llm-council`, `breakthrough-meeting-scribe`, `breakthrough-evaluator-agent`, `breakthrough-grill-me`, the dashboard skill from `breakthrough-database-skills`, `breakthrough-meta-performance-skills` and `breakthrough-content-engine` (which works in Chinese). Each also installs by hand with `npx skills add -g breakthrough-edu/<repo-name> -a claude-code codex -y` (the database one with `--skill breakthrough-database-to-dashboard` before `-a`, because its other skills already ride inside this one); on a 2nd Brain set up before they came with Station 3, say **"install more skills"**.
 
 ## Updating
 

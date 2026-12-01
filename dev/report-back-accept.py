@@ -25,7 +25,7 @@ WHAT THIS IS NOT
     it. A green run here means the text is in place and clean, nothing more.
 
 WHEN TO RUN IT
-    After any edit to the five files listed in TARGETS, before calling the
+    After any edit to the four files listed in TARGETS, before calling the
     edit done.
 
     $ python3 dev/report-back-accept.py                      # standing checks
@@ -64,9 +64,8 @@ CONSULTANT = "my-second-brain/skills/breakthrough-project-consultant/SKILL.md"
 REPORT = "my-second-brain/skills/breakthrough-session-report/SKILL.md"
 METHOD = "my-second-brain/skills/breakthrough-method-builder/SKILL.md"
 MAINT = "my-second-brain/modes/maintenance.md"
-GUIDE = "my-second-brain/references/operating-the-second-brain-student-guide.md"
 
-TARGETS = [CONSULTANT, REPORT, METHOD, MAINT, GUIDE]
+TARGETS = [CONSULTANT, REPORT, METHOD, MAINT]
 
 # Files and folders this change promised to leave alone.
 FROZEN = [
@@ -293,14 +292,6 @@ def check_chip():
     else:
         ok("nothing undoes the rule", "⚠️ three known phrasings only; this is not a proof")
 
-    guide = read(GUIDE)
-    need = ["开一个 chip", "按下去的永远是你", "卡本身就是 handoff", "卡上只有一行", "不必开档"]
-    gone = [n for n in need if n not in guide]
-    if gone or "除非主 session" in guide:
-        fail("guide carries both shapes and the click", f"missing or undone: {gone}")
-    else:
-        ok("guide carries both shapes and the click")
-
 
 # ------------------------------------------------------------- 2 · deliver
 
@@ -354,31 +345,6 @@ def check_deliver():
         fail("close names the result", "the Close section does not carry all four results")
     else:
         ok("close names the result")
-
-
-# ------------------------------------------------------- 3 · student guide
-
-
-def check_guide():
-    text = read(GUIDE)
-    if "做完回主 session 的方式是贴 baton 路径" in text:
-        fail("guide line", "the old paste-only sentence is still there")
-        return
-    line = next(
-        (l for l in text.splitlines() if "session report" in l and "00_Inbox/" in l),
-        None,
-    )
-    if line is None:
-        fail("guide line", "no line names the session report in `00_Inbox/` any more")
-        return
-    if "发" not in line or "贴" not in line:
-        fail("guide line", "the line does not carry both the send and the paste fallback")
-    else:
-        ok("guide line", "send first, paste as the fallback")
-    if "读过才准归档" not in line:
-        fail("guide line keeps the archive rule", "the read-before-archive rule fell off")
-    else:
-        ok("guide line keeps the archive rule")
 
 
 # ----------------------------------------------------- 4 · pointer's home
@@ -494,12 +460,6 @@ def owned_text():
     end = maint.find("**Machine-layer self-check**")
     if start != -1 and end > start:
         out.append((MAINT, maint[start:end]))
-    guide = [
-        l
-        for l in read(GUIDE).splitlines()
-        if "session report" in l and "00_Inbox/" in l
-    ]
-    out.append((GUIDE, "\n".join(guide)))
     return out
 
 
@@ -566,7 +526,6 @@ def main():
 
     check_chip()
     check_deliver()
-    check_guide()
     check_pointer_home()
     check_maintenance()
     check_red_lines_standing()
