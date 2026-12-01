@@ -2,6 +2,16 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.0.1 · 2026-12-01
+
+### What changes for you
+
+- **Swapping an older SOP Builder or Base Schema Design for this version now sticks.** When "install the missing skills" finds an older standalone copy of `breakthrough-sop-builder` or `breakthrough-base-schema-design`, Claude now tells you first which other agents (Codex, for one) lose a copy the skills tool installed, and can give them this version instead; the copy is still removed whole, because removing it for Claude Code alone does not hold: the next `npx skills update` that finds a newer standalone version points Claude Code back at the old copy. A copy you placed yourself is now moved out to `~/.claude/skills-before-v5/` instead of being renamed in place, because a renamed folder inside `~/.claude/skills/` is still loaded as a skill.
+
+### What you must do after updating
+
+Nothing, unless a folder ending in `.before-v5` sits in `~/.claude/skills/` from swapping with v5.0.0. Move it to `~/.claude/skills-before-v5/` (Claude does it on your word), so the old copy stops loading beside the new one.
+
 ## v5.0.0 · 2026-11-27
 
 ### What changes for you
