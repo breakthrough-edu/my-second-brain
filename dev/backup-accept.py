@@ -32,6 +32,15 @@ WHAT IT CHECKS
       that never answers; the scheduled run refusing Documents (directly and
       through a link); prepare-schedule's copy, plist and its own run.
 
+    Part K, the scheduled copy taking a new version (no network): a schedule
+      installed by the v5.0.0 tag and loaded; code-status says older file by
+      file, names a registry state copy without the Operations Base, gives
+      the words, changes nothing; status carries one Code line; apply-code
+      refuses while a run holds the lock, swaps, keeps code.previous, proves
+      with one run, loads nothing; a hand edit and an added file are named;
+      --rollback; a failed proof offers --rollback and never goes back alone;
+      an interrupted swap is finished; a launchd file not reloaded reads pending.
+
     Part S, every lark-cli call under failure (no network): the fault
       wrapper from dev/fixtures/registry/ fails one call position at a time,
       every position a clean run uses, as a blip (one call fails) and an
@@ -610,7 +619,7 @@ def part_b(schema):
         sched = os.path.join(home, "Library", "Application Support", "my-second-brain", "backup")
         code, out = run(["prepare-schedule", "--config", cfg, "--home", sched], env, tmp)
         files = sorted(str(p.relative_to(sched)) for p in Path(sched).rglob("*") if p.is_file()) if os.path.isdir(sched) else []
-        want = ["backup-config.json", "backup/backup.py", "com.my-second-brain.backup.plist",
+        want = [".installed.json", "backup-config.json", "backup/backup.py", "com.my-second-brain.backup.plist",
                 "registry-state.json", "registry/registry-schema.json", "registry/registry.py"]
         plist = {}
         if os.path.isfile(os.path.join(sched, "com.my-second-brain.backup.plist")):
@@ -1620,6 +1629,152 @@ def part_c(state_path, profile):
     print("    live backup kept at %s" % tmp)
 
 
+# [part K: the scheduled copy takes a new version (code-status, apply-code), 2026-12-02]
+
+def tree_digest(folder):
+    """{relative path: sha256} of every file under folder, for 'nothing changed' checks."""
+    import hashlib
+    out = {}
+    for p in sorted(Path(folder).rglob("*")):
+        if p.is_file():
+            out[str(p.relative_to(folder))] = hashlib.sha256(p.read_bytes()).hexdigest()
+    return out
+
+
+def old_skill(tmp, tag):
+    """The backup and registry scripts as the tag shipped them, laid out as a skill's scripts/ folder."""
+    root = os.path.join(tmp, "skill-" + tag, "scripts")
+    for rel in ("backup/backup.py", "registry/registry.py", "registry/registry-schema.json"):
+        os.makedirs(os.path.dirname(os.path.join(root, rel)), exist_ok=True)
+        blob = subprocess.run(["git", "-C", str(REPO), "show", "%s:my-second-brain/scripts/%s" % (tag, rel)],
+                              capture_output=True, check=True).stdout
+        Path(root, rel).write_bytes(blob)
+    return os.path.join(root, "backup", "backup.py")
+
+
+def part_code(schema):
+    with tempfile.TemporaryDirectory() as tmp:
+        home = os.path.join(tmp, "home")
+        os.makedirs(os.path.join(home, "Library", "LaunchAgents"))
+        env, state, _ = build_fake(tmp, [("Order", "Source", True, 4)])
+        env["HOME"] = home
+        cfg, local, off = configure(tmp, env, state)
+        sched = os.path.join(home, "Library", "Application Support", "my-second-brain", "backup")
+        old = old_skill(tmp, "v5.0.0")
+        proc = subprocess.run([sys.executable, old, "prepare-schedule", "--config", cfg, "--home", sched],
+                              capture_output=True, text=True, env=env, cwd=tmp)
+        shutil.copy(os.path.join(sched, "com.my-second-brain.backup.plist"), os.path.join(home, "Library", "LaunchAgents"))
+        Path(sched, "backup.log").write_text("an earlier scheduled run\n")
+        check("K0 a backup schedule installed by v5.0.0, loaded", proc.returncode == 0 and
+              not os.path.exists(os.path.join(sched, ".installed.json")), "no install record", proc.stdout[-200:])
+        agents_before = tree_digest(os.path.join(home, "Library", "LaunchAgents"))
+
+        # the Chief's state gains an Operations Base after the schedule was prepared
+        st = json.loads(Path(state).read_text())
+        st_ops = dict(st, operations_base={"token": "bascnOPSFAKE01", "name": "Fixture Co Operations"},
+                      operations_tables={"requests": "tblREQ", "sweeps": "tblSWP"})
+        Path(state).write_text(json.dumps(st_ops, indent=2))
+        before = tree_digest(sched)
+        code, out = run(["code-status", "--config", cfg], env, tmp)
+        check("K1 code-status finds the schedule from the loaded plist and says it is older, file by file",
+              code == 1 and "CODE: older than the skill" in out and "backup/backup.py: differs" in out
+              and "before installs kept a record" in out and "Schedule: loaded" in out, "exit 1",
+              "exit %s: %s" % (code, out[-500:]))
+        check("K2 code-status names the stale registry state copy and what it costs",
+              "STATE COPY: older than yours" in out and "the Operations Base" in out and
+              "Requests and Sharing Sweeps are not backed up" in out, "Operations named", out[-400:])
+        check("K3 code-status gives the words and changes nothing", "apply the new version to my machines" in out
+              and "把新版套到我的机器上" in out and tree_digest(sched) == before, "nothing changed", out[-300:])
+        run(["run", "--config", cfg], env, tmp)
+        code, out = run(["status", "--config", cfg], env, tmp)
+        check("K4 status from the skill carries one Code line", "\nCode: the scheduled backup is older than the skill"
+              in "\n" + out and "registry state copy is older" in out, "one line", out[-300:])
+        code, out = run(["status", "--config", os.path.join(sched, "backup-config.json")], env, tmp)
+        check("K4 status of the scheduled copy's own config says nothing about code", "Code:" not in out,
+              "silent", out[-300:])
+        # an Operations Base the fake does not hold cannot be backed up: put the Chief's state back to one the
+        # proof run can back up, still different from the copy (a new key)
+        Path(state).write_text(json.dumps(dict(st, intake_base={"token": "bascnINTAKE01", "name": "Intake"}), indent=2))
+
+        # busy: a run holds the lock
+        lockfh = open(os.path.join(local, ".backup.lock"), "a+")
+        fcntl.flock(lockfh.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
+        before = tree_digest(sched)
+        code, out = run(["apply-code", "--config", cfg], env, tmp)
+        lockfh.close()
+        check("K5 apply-code refuses while a backup run holds the lock, nothing changed",
+              code == 2 and "busy" in out and tree_digest(sched) == before, "exit 2", "exit %s: %s" % (code, out[-300:]))
+
+        code, out = run(["apply-code", "--config", cfg], env, tmp)
+        prev = os.path.join(sched, "code.previous")
+        check("K6 apply-code swaps in the new code and the new state copy, keeps the old in code.previous",
+              code == 0 and out.startswith("APPLIED:") and
+              Path(sched, "backup", "backup.py").read_bytes() == BACKUP.read_bytes() and
+              Path(prev, "backup", "backup.py").read_bytes() == Path(old).read_bytes() and
+              Path(sched, "registry-state.json").read_bytes() == Path(state).read_bytes() and
+              os.path.isfile(os.path.join(sched, ".installed.json")) and
+              not os.path.exists(os.path.join(sched, "code.new")), "swapped", "exit %s: %s" % (code, out[-600:]))
+        check("K7 the proof is one run of the scheduled copy, and code-status then reads current",
+              "Proof, one run of the scheduled copy as the schedule runs it: BACKED UP:" in out and
+              "CODE: current" in out and "machine-installs" in out, "BACKED UP, current", out[-600:])
+        check("K8 apply-code loads nothing and keeps the log and the backups",
+              tree_digest(os.path.join(home, "Library", "LaunchAgents")) == agents_before and
+              Path(sched, "backup.log").read_text().startswith("an earlier scheduled run") and
+              "RELOAD NEEDED" not in out and len(backups(local)) == 1, "LaunchAgents untouched",
+              "%s backups %s: %s" % (len(backups(local)), backups(local), out[-900:]))
+        cfg_s = json.loads(Path(sched, "backup-config.json").read_text())
+        check("K9 the scheduled config now records the Chief's state file",
+              cfg_s.get("state_from") == state and cfg_s.get("state") == os.path.join(sched, "registry-state.json"),
+              "state_from", str(cfg_s)[:200])
+        code, out = run(["apply-code"], env, tmp)
+        check("K10 apply-code again: current, nothing changed (and needs no --state now)",
+              code == 0 and out.startswith("CURRENT:"), "CURRENT", "exit %s: %s" % (code, out[-300:]))
+        with open(os.path.join(sched, "registry", "registry.py"), "a") as fh:
+            fh.write("# an edit by hand\n")
+        Path(sched, "backup", "notes.py").write_text("x = 1\n")
+        code, out = run(["code-status"], env, tmp)
+        check("K11 a file edited by hand and a file added are named as such",
+              code == 1 and "registry/registry.py: changed by hand" in out and "backup/notes.py: extra" in out,
+              "changed by hand, extra", "exit %s: %s" % (code, out[-400:]))
+        proc = subprocess.run([sys.executable, os.path.join(sched, "backup", "backup.py"), "code-status", "--home", sched],
+                              capture_output=True, text=True, env=env, cwd=sched)
+        check("K12 the scheduled copy refuses to judge itself", proc.returncode == 2 and "scheduled copy itself" in proc.stdout,
+              "exit 2", proc.stdout[-200:])
+
+        # rollback, then a failed proof
+        code, out = run(["apply-code", "--rollback"], env, tmp)
+        check("K13 --rollback puts the earlier copy back and proves it",
+              code == 0 and out.startswith("ROLLED BACK:") and
+              Path(sched, "backup", "backup.py").read_bytes() == Path(old).read_bytes() and
+              Path(prev, "backup", "backup.py").read_bytes() == BACKUP.read_bytes() and "BACKED UP:" in out,
+              "old code back, new kept", "exit %s: %s" % (code, out[-500:]))
+        os.rename(off, off + ".gone")
+        code, out = run(["apply-code", "--config", cfg], env, tmp)
+        os.rename(off + ".gone", off)
+        check("K14 a failed proof says so, offers --rollback, never goes back by itself",
+              code == 1 and out.startswith("APPLIED:") and "FAILED: the proof run did not back up" in out and
+              "apply-code --rollback" in out and Path(sched, "backup", "backup.py").read_bytes() == BACKUP.read_bytes(),
+              "exit 1, Next names --rollback", "exit %s: %s" % (code, out[-500:]))
+        # an apply that died between its renames: the next apply finishes it
+        os.makedirs(os.path.join(sched, "code.new"))
+        for name in ("backup", "registry"):
+            os.rename(os.path.join(sched, name), os.path.join(sched, "code.new", name))
+        code, out = run(["apply-code", "--config", cfg], env, tmp)
+        check("K16 an interrupted swap is finished by the next apply", "REPAIRED" in out and
+              Path(sched, "backup", "backup.py").read_bytes() == BACKUP.read_bytes(), "repaired",
+              "exit %s: %s" % (code, out[-400:]))
+        agent = os.path.join(home, "Library", "LaunchAgents", "com.my-second-brain.backup.plist")
+        keep = Path(agent).read_text()
+        Path(agent).write_text(keep.replace("<integer>3600</integer>", "<integer>1800</integer>"))
+        code, out = run(["code-status"], env, tmp)
+        Path(agent).write_text(keep)
+        check("K17 a launchd file not reloaded yet reads as pending, never current", code == 1 and "RELOAD PENDING" in out,
+              "exit 1", "exit %s: %s" % (code, out[-300:]))
+        code, out = run(["code-status", "--home", os.path.join(tmp, "nowhere")], env, tmp)
+        check("K15 code-status with no schedule says not installed", code == 2 and out.startswith("NOT INSTALLED"),
+              "exit 2", "exit %s: %s" % (code, out[-200:]))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--state", help="a real registry-state.json (Part C); it is copied, never edited")
@@ -1640,6 +1795,7 @@ def main():
     part_rowcount(schema)
     part_sweep(schema)
     part_sweep_nothing(schema)
+    part_code(schema)
     shutil.rmtree(wrapper_dir, ignore_errors=True)
     if args.state:
         if not args.profile:

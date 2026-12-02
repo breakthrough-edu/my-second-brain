@@ -48,6 +48,15 @@ VERBS
   prepare-schedule  Copy this script, the registry script and schema, the
                     state file and a config into a folder outside Documents,
                     and write the launchd plist there. Loads nothing.
+  code-status       Read only, run from the skill's copy: does the schedule
+                    folder hold this skill's code, file by file (current,
+                    differs, missing, extra, changed by hand), and is its
+                    copy of the registry state the Chief's?
+  apply-code        On the owner's words "apply the new version to my
+                    machines": refuse while a run is busy, build the new
+                    copy beside the old, keep the old in code.previous, swap,
+                    prove with one run of the scheduled copy, check again.
+                    --rollback puts code.previous back. Loads nothing.
 
     python3 backup.py configure --config <path>/backup-config.json --state <path>/registry-state.json \\
         --local <folder> --offsite <folder> --profile <lark profile>
@@ -1529,7 +1538,7 @@ def backup(reg, lark, schema, cfg, state, local, started, again, args):
             words = ("the registry is at schema %s and this backup script only knows %s: update "
                      "this side" % (version, mine))
             nxt = ("update my-second-brain on this computer%s, then run %s." % (
-                " and run prepare-schedule again" if args.scheduled else "", again))
+                " and say \"%s\" (%s) to a Session" % (WORDS_EN, WORDS_ZH) if args.scheduled else "", again))
         raise Stop(EXIT_SCHEMA, "backup refused: %s." % words, nxt)
     hub = state["data_hub_base"]["token"]
     if cell(reg, info.get(INFO_HUB)) != hub:
@@ -2105,8 +2114,31 @@ def verb_status(args):
         # The same run, time, reason and Next line verify prints. The
         # command base reads this verb's `Last run:` and `Next:` lines and exit 1.
         print("Next: %s" % (last.get("next") or "run %s." % again_cmd(args, cfg, here=False)))
+        print_code_line(cfg)
         return EXIT_MISMATCH
+    print_code_line(cfg)
     return EXIT_OK
+
+
+def print_code_line(cfg):
+    """One line when this skill's copy is run and the schedule on this Mac runs older code or an older registry
+    state copy. Silent when current, when there is no schedule, and when the scheduled copy itself is run."""
+    try:
+        if cfg.get("state_from") or os.path.basename(cfg.get("_config_path") or "") == SCHED_CONFIG:
+            return  # this is a scheduled copy's own config
+        home, loaded = find_home(argparse.Namespace(home=None))
+        if not os.path.isfile(os.path.join(home, "backup", "backup.py")) or \
+                os.path.realpath(os.path.abspath(__file__)).startswith(os.path.realpath(home) + os.sep):
+            return
+        found, _ = code_findings(home, cfg["state"])
+        n = len([f for f, v in found.items() if v != "current" and f != STATE_COPY])
+        old_state = found.get(STATE_COPY) not in (None, "current")
+        if n or old_state:
+            print("Code: the scheduled backup is older than the skill (%s). Say: \"%s\" (%s)." % (
+                ", ".join(([("%d file(s) differ" % n)] if n else []) + (["its registry state copy is older"]
+                                                                          if old_state else [])), WORDS_EN, WORDS_ZH))
+    except Exception:
+        pass  # a status never fails on this line
 
 
 def plist_text(python, script, config, home, path_dirs):
@@ -2131,9 +2163,192 @@ def plist_text(python, script, config, home, path_dirs):
     return "\n".join(lines)
 
 
-def verb_prepare_schedule(args):
-    cfg = resolve(args)
-    home = os.path.abspath(os.path.expanduser(args.home))
+# [installed code: one plan for prepare-schedule, code-status and apply-code]
+
+# The schedule's own copy, file by file: where it sits in the schedule folder and where it comes from in this
+# skill. prepare-schedule writes it, code-status compares it, apply-code swaps it. The registry state copy is
+# compared the same way (ruled 2026-12-02: treat it like code): a copy older than the Chief's misses, for
+# example, an Operations Base made after the schedule was prepared.
+CODE_PLAN = (("backup/backup.py", os.path.abspath(__file__)),
+             ("registry/registry.py", os.path.join(REGISTRY_DIR, "registry.py")),
+             ("registry/registry-schema.json", SCHEMA_PATH))
+STATE_COPY = "registry-state.json"
+CODE_DIRS = ("backup", "registry")
+INSTALLED = ".installed.json"
+SCHED_CONFIG = "backup-config.json"
+PREVIOUS, NEW = "code.previous", "code.new"
+DEFAULT_HOME = "~/Library/Application Support/my-second-brain/backup"
+WORDS_EN, WORDS_ZH = "apply the new version to my machines", "把新版套到我的机器上"
+
+
+def plan_files(state):
+    """[(path in the schedule folder, path it is copied from)]: the code, then the registry state copy."""
+    return list(CODE_PLAN) + [(STATE_COPY, state)]
+
+
+def fingerprint(path):
+    try:
+        return file_digest(path)
+    except OSError:
+        return None
+
+
+def loaded_plist():
+    return os.path.join(os.path.expanduser("~/Library/LaunchAgents"), LABEL + ".plist")
+
+
+def find_home(args):
+    """(schedule folder, loaded or not): --home; else the folder the loaded plist names; else the default."""
+    if getattr(args, "home", None):
+        home = os.path.abspath(os.path.expanduser(args.home))
+    else:
+        home = None
+        try:
+            import plistlib
+            with open(loaded_plist(), "rb") as fh:
+                home = plistlib.load(fh).get("WorkingDirectory")
+        except Exception:
+            pass
+        home = os.path.abspath(home or os.path.expanduser(DEFAULT_HOME))
+    return home, os.path.isfile(loaded_plist())
+
+
+def chief_state(args, home):
+    """The Chief's registry state file the copy came from: --state or --config, else the Chief's config the
+    scheduled config recorded at install (none before v5.3.0), else None. Sets args.config to that config."""
+    if not (getattr(args, "config", None) or getattr(args, "state", None)):
+        try:
+            args.config = load_json(os.path.join(home, SCHED_CONFIG)).get("config_from")
+        except (OSError, ValueError):
+            args.config = None
+        if not args.config or not os.path.isfile(args.config):
+            args.config = None
+            return None
+    return resolve(args)["state"]
+
+
+def state_gap(chief, copy):
+    """What the Chief's state holds that the copy lacks, in words the owner can act on."""
+    try:
+        a, b = load_json(chief), load_json(copy)
+    except (OSError, ValueError):
+        return []
+    gap = []
+    if (a.get("operations_base") or {}).get("token") and not (b.get("operations_base") or {}).get("token"):
+        gap.append("the Operations Base (so Requests and Sharing Sweeps are not backed up)")
+    else:
+        for k in sorted((a.get("operations_tables") or {})):
+            if k in OPS_EXPORT and not (b.get("operations_tables") or {}).get(k):
+                gap.append("the Operations %s table (so it is not backed up)" % k)
+    for k in ("registry_base", "data_hub_base"):
+        if (a.get(k) or {}).get("token") != (b.get(k) or {}).get("token"):
+            gap.append("the %s it names now" % k.replace("_", " "))
+    return gap
+
+
+def code_findings(home, state):
+    """{file: finding} for every planned or found file, finding one of current, differs, missing, extra,
+    changed by hand; plus the record's date (None before v5.3.0)."""
+    try:
+        rec = load_json(os.path.join(home, INSTALLED))
+    except (OSError, ValueError):
+        rec = {}
+    was = rec.get("files") or {}
+    out = {}
+    for rel, src in plan_files(state) if state else list(CODE_PLAN):
+        here = fingerprint(os.path.join(home, rel))
+        want = fingerprint(src)
+        if here is None:
+            out[rel] = "missing"
+        elif here == want:
+            out[rel] = "current"
+        elif rel in was and was[rel] != here:
+            out[rel] = "changed by hand"
+        else:
+            out[rel] = "differs"
+    planned = {rel for rel, _ in CODE_PLAN}
+    for d in CODE_DIRS:
+        for root, dirs, files in os.walk(os.path.join(home, d)):
+            dirs[:] = [x for x in dirs if x != "__pycache__"]
+            for f in files:
+                rel = os.path.relpath(os.path.join(root, f), home)
+                if rel not in planned and not f.endswith(".pyc"):
+                    out[rel] = "extra"
+    return out, rec.get("installed_at")
+
+
+def code_report(home, state, loaded):
+    """(behind: bool, lines) for code-status and the status line."""
+    found, when = code_findings(home, state)
+    code_bad = {f: v for f, v in found.items() if v != "current" and f != STATE_COPY}
+    state_bad = found.get(STATE_COPY) not in (None, "current")
+    lines = []
+    if not code_bad:
+        lines.append("CODE: current: the scheduled backup in %s runs the same code as this skill." % home)
+    else:
+        lines.append("CODE: older than the skill: %d file(s) in %s are not this skill's." % (len(code_bad), home))
+        for f, v in sorted(code_bad.items()):
+            lines.append("  %s: %s" % (f, v))
+        if not when and any(v == "differs" for v in code_bad.values()):
+            lines.append("  It was installed before installs kept a record, so a file that differs may be an older "
+                         "version or your own edit; applying keeps the old folder either way.")
+        if any(v == "changed by hand" for v in code_bad.values()):
+            lines.append("  A file changed by hand is replaced by applying; the old one is kept in %s." % PREVIOUS)
+    if state is None:
+        lines.append("STATE COPY: not compared: say which registry state file is yours (--state).")
+    elif state_bad:
+        gap = state_gap(state, os.path.join(home, STATE_COPY))
+        lines.append("STATE COPY: older than yours (%s)%s." % (
+            state, ": it does not have %s" % "; ".join(gap) if gap else ""))
+    else:
+        lines.append("STATE COPY: the same as yours (%s)." % state)
+    lines.append("Schedule: %s." % ("loaded" if loaded else "not loaded (nothing restarts it; applying only "
+                                                             "replaces its files)"))
+    reload = False
+    if loaded:
+        try:
+            with open(os.path.join(home, LABEL + ".plist"), encoding="utf-8") as a, \
+                    open(loaded_plist(), encoding="utf-8") as b:
+                reload = a.read() != b.read()
+        except OSError:
+            reload = False
+    if reload:
+        lines.append("RELOAD PENDING: the launchd file in %s is not the one loaded, so the schedule still starts the old "
+                     "way until the owner runs the three reload lines (apply-code prints them)." % home)
+    behind = bool(code_bad) or bool(state_bad) or reload
+    if behind:
+        lines.append("Say: \"%s\" (%s). Nothing was changed." % (WORDS_EN, WORDS_ZH))
+    return behind, lines
+
+
+def write_install(cfg, target, home, python, lark_bin, node):
+    """Write the schedule's files into target as they will sit in home (target is home, or home/code.new).
+    The same plan prepare-schedule and apply-code use. Returns the plist text."""
+    for sub in CODE_DIRS:
+        os.makedirs(os.path.join(target, sub), exist_ok=True)
+    for rel, src in plan_files(cfg["state"]):
+        shutil.copy2(src, os.path.join(target, rel))
+    sched = dict(cfg, state=os.path.join(home, STATE_COPY), state_from=cfg["state"], config_from=cfg.get("_config_path"),
+                 lark_bin=lark_bin and os.path.abspath(lark_bin))
+    sched.pop("lark_bin_from", None)
+    sched.pop("_config_path", None)
+    sched.pop("scheduled_run", None)
+    write_json_durable(os.path.join(target, SCHED_CONFIG), sched)
+    dirs = []
+    for d in [lark_bin and os.path.dirname(os.path.abspath(lark_bin)), node and os.path.dirname(node),
+              "/usr/local/bin", "/opt/homebrew/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]:
+        if d and d not in dirs:
+            dirs.append(d)
+    text = plist_text(python, os.path.join(home, "backup", "backup.py"), os.path.join(home, SCHED_CONFIG), home, dirs)
+    with open(os.path.join(target, LABEL + ".plist"), "w", encoding="utf-8") as fh:
+        fh.write(text)
+    write_json_durable(os.path.join(target, INSTALLED), {
+        "installed_at": iso(now()),
+        "files": {rel: fingerprint(os.path.join(target, rel)) for rel, _ in plan_files(cfg["state"])}})
+    return text
+
+
+def install_inputs(args, cfg, home):
     python = os.path.realpath(args.python or shutil.which("python3") or sys.executable)
     node = shutil.which("node")
     lark_bin = cfg.get("lark_bin") or shutil.which("lark-cli")
@@ -2148,34 +2363,192 @@ def verb_prepare_schedule(args):
     why = lark_bin_problem(lark_bin and os.path.abspath(lark_bin))
     if why:
         raise lark_bin_stop(cfg, lark_bin or "lark-cli", why, run=False)
-    for sub in ("backup", "registry"):
-        os.makedirs(os.path.join(home, sub), exist_ok=True)
-    shutil.copy2(os.path.abspath(__file__), os.path.join(home, "backup", "backup.py"))
-    shutil.copy2(os.path.join(REGISTRY_DIR, "registry.py"), os.path.join(home, "registry", "registry.py"))
-    shutil.copy2(SCHEMA_PATH, os.path.join(home, "registry", "registry-schema.json"))
-    shutil.copy2(cfg["state"], os.path.join(home, "registry-state.json"))
-    sched = dict(cfg, state=os.path.join(home, "registry-state.json"),
-                 lark_bin=lark_bin and os.path.abspath(lark_bin))
-    sched.pop("lark_bin_from", None)
-    sched.pop("_config_path", None)
-    config = os.path.join(home, "backup-config.json")
-    write_json_durable(config, sched)
-    dirs = []
-    for d in [lark_bin and os.path.dirname(os.path.abspath(lark_bin)), node and os.path.dirname(node),
-              "/usr/local/bin", "/opt/homebrew/bin", "/usr/bin", "/bin", "/usr/sbin", "/sbin"]:
-        if d and d not in dirs:
-            dirs.append(d)
+    return python, lark_bin, node and os.path.realpath(node)
+
+
+def verb_prepare_schedule(args):
+    cfg = resolve(args)
+    home = os.path.abspath(os.path.expanduser(args.home))
+    python, lark_bin, node = install_inputs(args, cfg, home)
+    write_install(cfg, home, home, python, lark_bin, node)
     plist = os.path.join(home, LABEL + ".plist")
-    with open(plist, "w", encoding="utf-8") as fh:
-        fh.write(plist_text(python, os.path.join(home, "backup", "backup.py"), config, home, dirs))
     print("PREPARED: %s holds a copy of the backup and registry scripts, the registry state file "
           "and a config; nothing is scheduled yet." % home)
     print("  launchd file: %s (hourly check, backs up when the last good backup is 20 hours "
           "old or more, and once at login)" % plist)
     print("  Try the scheduled copy by hand first: %s" % cmd(
         shlex.quote(python), shlex.quote(os.path.join(home, "backup", "backup.py")), "run",
-        "--config", shlex.quote(config), "--scheduled"))
+        "--config", shlex.quote(os.path.join(home, SCHED_CONFIG)), "--scheduled"))
     print("  The Remote Port, Pipe or Watcher install step loads it; see scripts/backup/README.md.")
+    return EXIT_OK
+
+
+def verb_code_status(args):
+    """Read only: is the scheduled copy this skill's code, and is its registry state copy the Chief's?"""
+    home, loaded = find_home(args)
+    if not os.path.isfile(os.path.join(home, "backup", "backup.py")):
+        print("NOT INSTALLED: no scheduled backup in %s." % home)
+        return EXIT_USAGE
+    if os.path.realpath(os.path.abspath(__file__)).startswith(os.path.realpath(home) + os.sep):
+        raise Stop(EXIT_USAGE, "this is the scheduled copy itself, which cannot tell whether it is old.",
+                   "run code-status from the skill's own backup.py.")
+    behind, lines = code_report(home, chief_state(args, home), loaded)
+    print("\n".join(lines))
+    return EXIT_MISMATCH if behind else EXIT_OK
+
+
+def swap_in(home, staged, keep):
+    """Move the schedule's files of home into keep, then the staged ones into home. backup.log, last runs and
+    anything else in home stay where they are. Two renames per item; nothing is copied over a running file."""
+    items = list(CODE_DIRS) + [STATE_COPY, SCHED_CONFIG, LABEL + ".plist", INSTALLED]
+    os.makedirs(keep)
+    for name in items:
+        if os.path.lexists(os.path.join(home, name)):
+            os.rename(os.path.join(home, name), os.path.join(keep, name))
+    for name in items:
+        if os.path.lexists(os.path.join(staged, name)):
+            os.rename(os.path.join(staged, name), os.path.join(home, name))
+    shutil.rmtree(staged, ignore_errors=True)
+
+
+def repair_interrupted(home):
+    """A session that died in the middle of a swap: finish it from code.new, else put back what code.previous kept."""
+    if os.path.isfile(os.path.join(home, "backup", "backup.py")):
+        return
+    items = list(CODE_DIRS) + [STATE_COPY, SCHED_CONFIG, LABEL + ".plist", INSTALLED]
+    for src, words in ((os.path.join(home, NEW), "finished a swap that was interrupted"),
+                       (os.path.join(home, PREVIOUS), "put back the copy kept from before an interrupted swap")):
+        if os.path.isfile(os.path.join(src, "backup", "backup.py")):
+            for name in items:
+                if os.path.lexists(os.path.join(src, name)) and not os.path.lexists(os.path.join(home, name)):
+                    os.rename(os.path.join(src, name), os.path.join(home, name))
+            print("REPAIRED: %s (%s)." % (words, home))
+            return
+
+
+def drop_folder(path):
+    """Remove one of this script's own folders (code.new, code.previous); never through a link."""
+    if os.path.islink(path):
+        raise Stop(EXIT_USAGE, "%s is a link, not this script's own folder." % path, "look at it before applying.")
+    if os.path.isdir(path):
+        shutil.rmtree(path)
+
+
+def prove(home, plist_text_now):
+    """Run the scheduled copy once by hand, as launchd runs it. -> (good, first line)."""
+    import plistlib
+    pargs = plistlib.loads(plist_text_now.encode("utf-8"))["ProgramArguments"]
+    if "--if-due" in pargs:  # a run by hand backs up now, as prepare-schedule's own try line does
+        i = pargs.index("--if-due")
+        pargs = pargs[:i] + pargs[i + 2:]
+    env = dict(os.environ)
+    env.update(plistlib.loads(plist_text_now.encode("utf-8")).get("EnvironmentVariables") or {})  # the schedule's PATH
+    try:
+        proc = subprocess.run(pargs, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+                              universal_newlines=True, cwd=home, timeout=3600, env=env)
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return False, "the scheduled copy did not run: %s" % exc
+    first = (proc.stdout.strip().splitlines() or ["(no output)"])[0]
+    good = proc.returncode == 0 and (first.startswith("BACKED UP:") or first.startswith("NOTHING TO BACK UP"))
+    return good, first
+
+
+def reload_lines(home):
+    u = "$(id -u)"
+    return ["launchctl bootout gui/%s/%s" % (u, LABEL),
+            "cp %s ~/Library/LaunchAgents/" % shlex.quote(os.path.join(home, LABEL + ".plist")),
+            "launchctl bootstrap gui/%s ~/Library/LaunchAgents/%s.plist" % (u, LABEL)]
+
+
+def verb_apply_code(args):
+    """Swap the scheduled copy for this skill's, keep the old one in code.previous, prove it with one run.
+    --rollback swaps code.previous back and proves again. Never loads anything into launchd: the backup is an
+    interval job, so the next hourly run picks up the new files on its own."""
+    home, loaded = find_home(args)
+    repair_interrupted(home)
+    if not os.path.isfile(os.path.join(home, "backup", "backup.py")):
+        raise Stop(EXIT_USAGE, "there is no scheduled backup in %s to apply to." % home,
+                   "set the schedule up first (scripts/backup/README.md, the schedule).")
+    if os.path.realpath(os.path.abspath(__file__)).startswith(os.path.realpath(home) + os.sep):
+        raise Stop(EXIT_USAGE, "this is the scheduled copy itself.", "run apply-code from the skill's own backup.py.")
+    if not chief_state(args, home):
+        raise Stop(EXIT_USAGE, "this backup was installed before installs kept a record of the Chief's backup "
+                   "config.", "run apply-code again with --state <your registry state file>.")
+    cfg = resolve(args)
+    previous = os.path.join(home, PREVIOUS)
+    if args.rollback and not os.path.isdir(previous):
+        raise Stop(EXIT_USAGE, "there is no earlier copy in %s to go back to." % previous,
+                   "nothing to roll back; run code-status to see where the schedule stands.")
+    if not args.rollback:
+        behind, lines = code_report(home, cfg["state"], loaded)
+        if not behind:
+            print("CURRENT: the scheduled backup already runs this skill's code and your registry state; "
+                  "nothing was changed.")
+            return EXIT_OK
+    if not args.python:  # keep the python the schedule runs, so an apply never moves the plist by itself
+        try:
+            import plistlib
+            with open(os.path.join(home, LABEL + ".plist"), "rb") as fh:
+                args.python = (plistlib.load(fh).get("ProgramArguments") or [None])[0]
+        except Exception:
+            args.python = None
+    if not args.rollback:  # going back needs no lark-cli or python check: it only puts the kept copy back
+        python, lark_bin, node = install_inputs(args, cfg, home)
+    lock = take_lock(cfg["local"]) if os.path.isdir(cfg["local"]) else None
+    if lock is None:
+        raise Stop(EXIT_USAGE, "a backup run is busy right now (or the local folder %s is not there); nothing "
+                   "was changed." % cfg["local"], "wait for it to finish, then say the words again.")
+    try:
+        staged = os.path.join(home, NEW)
+        drop_folder(staged)
+        if args.rollback:
+            os.rename(previous, staged)
+            keep = os.path.join(home, PREVIOUS + ".swap")
+            drop_folder(keep)
+            swap_in(home, staged, keep)
+            os.rename(keep, previous)
+            with open(os.path.join(home, LABEL + ".plist"), encoding="utf-8") as fh:
+                text = fh.read()
+        else:
+            os.makedirs(staged)
+            text = write_install(cfg, staged, home, python, lark_bin, node)
+            drop_folder(previous)
+            swap_in(home, staged, previous)
+    finally:
+        lock.close()
+    print("%s: the scheduled backup in %s now runs %s; the copy it ran before is kept in %s." % (
+        "ROLLED BACK" if args.rollback else "APPLIED", home,
+        "the copy it ran before this apply" if args.rollback else "this skill's code and your registry state",
+        previous))
+    loaded_text = None
+    try:
+        with open(loaded_plist(), encoding="utf-8") as fh:
+            loaded_text = fh.read()
+    except OSError:
+        pass
+    plist_moved = loaded_text is not None and loaded_text != text
+    good, first = prove(home, text)
+    print("  Proof, one run of the scheduled copy as the schedule runs it: %s" % first)
+    behind, lines = code_report(home, cfg["state"], loaded)
+    print("  " + lines[0])
+    print("  " + next(x for x in lines if x.startswith("STATE COPY")))
+    if args.rollback:
+        print("  It runs the earlier copy now, so code-status reads older again until the new version is applied.")
+    if plist_moved:
+        print("  RELOAD NEEDED: the launchd file changed, and the loaded schedule keeps the old one until you run "
+              "these three lines yourself, in Terminal:")
+        for line in reload_lines(home):
+            print("    " + line)
+    if not good:
+        print("FAILED: the proof run did not back up (%s)." % first)
+        print("Next: read its reason first (an expired login is fixed by logging in, not by going back); to go "
+              "back to the previous copy, run %s." % cmd(me(), "apply-code", "--rollback", "--home", shlex.quote(home),
+                                                          "--state", shlex.quote(cfg["state"])))
+        return EXIT_MISMATCH
+    print("Next: write one dated line in the vault's machine-installs note: \"%s: backup %s in %s, proof %s; "
+          "previous copy in %s.\"" % (datetime.date.today().isoformat(),
+                                       "rolled back" if args.rollback else "took the new version", home,
+                                       first.split(":")[0], PREVIOUS))
     return EXIT_OK
 
 
@@ -2217,6 +2590,14 @@ def main(argv=None):
     naming(p)
     p.add_argument("--home", required=True)
     p.add_argument("--python")
+    p = sub.add_parser("code-status")
+    naming(p)
+    p.add_argument("--home", help="the schedule folder (default: the one the loaded plist names, else %s)" % DEFAULT_HOME)
+    p = sub.add_parser("apply-code")
+    naming(p)
+    p.add_argument("--home", help="the schedule folder (default: as code-status)")
+    p.add_argument("--python")
+    p.add_argument("--rollback", action="store_true", help="put the copy kept in code.previous back")
     p = sub.add_parser("_copy-offsite")
     p.add_argument("--src", required=True)
     p.add_argument("--root", required=True)
@@ -2231,6 +2612,7 @@ def main(argv=None):
     args = ap.parse_args(argv)
     verbs = {"configure": verb_configure, "run": verb_run, "verify": verb_verify,
              "status": verb_status, "prepare-schedule": verb_prepare_schedule,
+             "code-status": verb_code_status, "apply-code": verb_apply_code,
              "_copy-offsite": verb_copy_offsite, "_read-back": verb_read_back, "_copy-logs": verb_copy_logs}
     try:
         return verbs[args.verb](args)
