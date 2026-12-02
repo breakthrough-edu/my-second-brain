@@ -132,7 +132,21 @@ The install step then does, in this order:
 3. Watch `backup.log` for the first scheduled line (`SKIPPED:` is fine right after step 1).
 4. Record the install in the machine-installs register the vault keeps.
 
-After updating `my-second-brain`, run `prepare-schedule` again: the scheduled copy does not update itself, and the day the registry's schema moves past it, it refuses with exit 4 and says so.
+`prepare-schedule` also writes `.installed.json` in the home folder: the date and a fingerprint of each file as installed, so a later check can tell a file someone edited from an older version. The scheduled `backup-config.json` records the Chief's own config and state file (`config_from`, `state_from`).
+
+**After updating `my-second-brain`.** The scheduled copy does not update itself, and the day the registry's schema moves past it, it refuses with exit 4 and says so. So, after an update, check it (read only, run from the skill's own copy):
+
+```
+python3 <my-second-brain>/scripts/backup/backup.py code-status --state <registry_state>
+```
+
+It finds the schedule folder from the loaded plist (or `--home`), compares each file with this skill's (current, differs, missing, extra, changed by hand) and compares the copy of the registry state with the Chief's. The copy matters: the backup takes the Operations Base (Requests, Sharing Sweeps) only from it, so a copy made before the company went organization backs up neither, without a word. Exit 0 current, 1 older, 2 no schedule. It changes nothing; when it is older it ends with the words to say: **"apply the new version to my machines"** (「把新版套到我的机器上」). Those words, and only those, run:
+
+```
+python3 <my-second-brain>/scripts/backup/backup.py apply-code --state <registry_state>
+```
+
+It refuses while a backup run holds the lock, builds the new copy in `code.new/`, moves the old one to `code.previous/` (one generation, replaced at the next apply; the log and the backups are never moved), swaps, then proves it with one run of the scheduled copy exactly as the schedule runs it (`BACKED UP:`) and checks again. The backup is an hourly job, so nothing is restarted: the next run picks the new files up. It loads nothing; when the launchd file itself changed it prints the three lines for the owner to run. A failed proof says what failed and offers `apply-code --rollback`, which puts `code.previous/` back and proves again; it never goes back on its own, because a failed run is often a login, not the code.
 
 **Known limitation:** a scheduled run whose off-machine folder is a cloud folder under `~/Library/CloudStorage` (Google Drive, Dropbox, OneDrive) can meet a permission prompt nobody answers. macOS may ask permission the first time a background job opens another app's cloud folder; if it does, the run fails with exit 5 ("did not answer within 600 seconds") instead of hanging, and the install step has to settle that permission once.
 

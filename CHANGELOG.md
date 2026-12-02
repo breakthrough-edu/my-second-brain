@@ -2,6 +2,20 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.3.0 · 2026-12-02
+
+### What changes for you
+
+- **The scheduled backup can now tell that it runs an older copy, and take the new one on your word.** The backup that runs every hour never runs the skill's own files: it runs a copy made when the schedule was set up, and an update never touches that copy. `backup.py code-status` (read only) compares the copy with the skill file by file and says which differ, which are missing or extra, and which someone edited by hand. Saying **"apply the new version to my machines"** (「把新版套到我的机器上」) runs `apply-code`: it does nothing while a backup is running (say the words again when it is done), keeps the old copy in `code.previous/`, swaps in the new one, runs one backup as the proof, and checks again. A failed proof is reported, never undone on its own; `apply-code --rollback` puts the old copy back.
+- **The copy of your registry state is checked too.** The scheduled backup takes your Operations Base (Requests, Sharing Sweeps) only from its own copy of the registry state. A schedule set up before your company went organization therefore has not been backing those two tables up, and nothing said so. `code-status` now names it, and applying refreshes it.
+- **Every new install keeps a record** (`.installed.json`: when, and a fingerprint of each file), so a later check can tell your own edit from an older version. A backup installed before this release has no record; the check says so honestly and keeps the old copy either way.
+- **A new step in the skill**, Mode routing 27, is a retrofit with its own check (`code-status`), so the update prompt lists the scheduled backup when it is behind. With `breakthrough-company-os` installed, the same words go on to its machines after the backup shows a good run.
+
+### What you must do after updating
+
+1. Run `npx skills update -g my-second-brain`.
+2. If this computer runs the scheduled backup (Station 6, or a Remote Port, Pipe or Watcher step set it up), open a new session and say "apply the new version to my machines". Claude checks first and changes nothing unless the backup is behind; your vault and your backups are not touched. Every backup set up before this release reads as behind once, because its copy of `backup.py` is older.
+
 ## v5.2.1 · 2026-12-02
 
 ### What changes for you
