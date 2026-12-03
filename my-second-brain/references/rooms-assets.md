@@ -108,7 +108,7 @@ These two rooms are unlike the rest. They scaffold pre-populated with empty stub
 4. Any documents that matter? (contract, certs, work permit; pointers are enough)
 5. Anyone you worry about losing, and why?
 6. Do written rules exist anywhere? (leave, lateness, claims; "in my head" and "we follow feel" are honest captures; a rule written down here becomes its own note in `Company-Policies/`)
-7. When someone new joins, what exists to hand them? (anything written, or person-shadowing only)
+7. When someone new joins, what exists to hand them? (anything written, or person-shadowing only; a written handout everyone gets is a note in `Company-Policies/`, the steps of onboarding someone are an SOP)
 8. Where do your people's files actually sit (contracts, certificates, the HR folder)? The folder is enough, and who can open it.
 
 **Insight angles:**
@@ -256,7 +256,7 @@ Seven doors plus the wing's own, all created at setup, no question asked (doctri
 ## Health
 
 **Door sign:** your health and your household's: conditions, medications, providers, policies, and the dates any of it renews.
-**Filing test:** anything a doctor or an insurer would ask about files here, with `renew_by` on whatever expires; an employee's medical benefit is a people-rule and lives in `01_Assets/Employees/`.
+**Filing test:** anything a doctor or an insurer would ask about files here, with `renew_by` on whatever expires; one employee's own benefit terms stay on their note in `01_Assets/Employees/`, and a benefit everyone in the company gets is a rule in `01_Assets/Company-Policies/`.
 
 ## Finance-Personal
 

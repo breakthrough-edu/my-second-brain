@@ -17,7 +17,7 @@ from tests.test_company import CompanyBase, FOUNDER, METH, SOP
 POLICIES = "04_Acme-Business-Wing/01_Assets/Company-Policies"
 DOCTRINE5 = ("# Doctrine\n\n## 4 · Iron laws\n\n1. **Rows stay home.**\n"
              "2. **The publishable layers are written for the team to read.** `03_SOP/`, `04_Methodology/`, "
-             "`01_Assets/IT-Systems/`, `01_Assets/Company-Policies/`, and each own brand's `<Brand>-Brand-Assets/`.\n")
+             "`01_Assets/IT-Systems/`, `01_Assets/Company-Policies/`, and each own brand's `<Brand>-Brand-Assets/`. Everything else is private by default and stays home: `02_Command-Base/`, `02_Work/`, `Clients/`, `Employees/`.\n")
 
 
 def assignment(vault, mine, handed, state="", person="ou_hana"):

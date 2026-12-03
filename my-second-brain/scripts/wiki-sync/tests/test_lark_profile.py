@@ -21,7 +21,7 @@ from wikisync.providers import ProviderError
 from wikisync.providers.lark import LarkProvider, missing_scopes
 
 DOCTRINE = ("# Doctrine\n\n## 4 · Iron laws\n\n1. **Rows stay home.**\n"
-            "2. **The publishable layers are written for the team to read.** SOPs.\n")
+            "2. **The publishable layers are written for the team to read.** `03_SOP/`. Everything else is private by default and stays home: `02_Command-Base/`, `02_Work/`, `Clients/`, `Employees/`.\n")
 SOP = "04_Acme-Business-Wing/03_SOP"
 ROOT = "wikcnFAKEzzzzzzzzzzzzzzzzzz"
 ROOT_URL = "https://example.larksuite.com/wiki/" + ROOT

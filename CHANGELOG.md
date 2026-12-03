@@ -2,6 +2,19 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.3.1 · 2026-12-03
+
+### What changes for you
+
+- **The Employee template no longer sends company rules into the private room.** Since v5.0.0 a rule everyone in the company follows (leave, claims, attendance, conduct, onboarding) is its own policy note in `01_Assets/Company-Policies/`, the room your team wiki mirrors. The comment in the Employee template still said `Employees/` "also absorbs people-rules", so a session that followed it filed the leave policy where the wiki never reads. The comment now says what the rest of the skill says: one person's own contract, pay and reviews stay on their note, the room is private, and a rule everyone follows is a policy note. The Health room's filing line, the Employees question about what a new joiner is handed, and two rows of the knowledge map's starter list now say the same.
+- **wiki-sync can no longer connect a private room.** `add-root` used to look for the room's name anywhere in the publishable-layers law, and the law names the private rooms too ("stays home: ... `Employees/` ..."), so `Employees`, `Clients`, `Vendors`, `Company-Docs` and `02_Work` all passed; `init --roots` checked nothing at all. Both now read only the folders the law lists before its private list, refuse anything else (a private room, the whole `01_Assets/` floor, a look-alike folder outside a business wing, `.` or `..`), and write nothing when they refuse. An own brand's `<Name>-Brand-Assets/` folder, which `add-root` used to refuse, is now taken. A law that does not list its layers as backticked folders before a private-list sentence cannot be checked, so `init` and `add-root` refuse it and name the guardian as the way to reword it.
+
+### What you must do after updating
+
+1. Run `npx skills update -g my-second-brain`.
+2. If your 2nd Brain was set up on v5.0.0 to v5.3.0, open `99_Meta/Templates/Employee.md` in your vault and replace the two lines that begin "One person, one note, in 01_Assets/Employees/. That room also absorbs people-rules" with: "One person, one note, in 01_Assets/Employees/. Their own contract, pay and reviews stay on this note; the room is private and never mirrored. A rule everyone in the company follows (leave, claims, attendance, conduct, onboarding) is its own policy note in 01_Assets/Company-Policies/, not a new HR room; how you onboard someone is an SOP in 03_SOP/." An update never touches your vault, so this one is by hand. If a rule everyone follows was already filed in `01_Assets/Employees/`, move it to `01_Assets/Company-Policies/` with `type: policy`.
+3. If you connected a team wiki, open `99_Meta/wiki-sync.md` and read its `roots:` line. Every entry should be one of the publishable layers your law names (`03_SOP/`, `04_Methodology/`, `01_Assets/IT-Systems/`, `01_Assets/Company-Policies/`, your own brand's assets). If a private room is there, tell Claude before the next push.
+
 ## v5.3.0 · 2026-12-02
 
 ### What changes for you

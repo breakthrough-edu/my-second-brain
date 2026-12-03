@@ -22,7 +22,7 @@ METH = "04_Acme-Business-Wing/04_Methodology"
 FOUNDER = "ou_founder"
 
 DOCTRINE = ("# Doctrine\n\n## 4 · Iron laws\n\n1. **Rows stay home.**\n"
-            "2. **The publishable layers are written for the team to read.** SOPs and methodology.\n")
+            "2. **The publishable layers are written for the team to read.** `03_SOP/` and `04_Methodology/`. Everything else is private by default and stays home: `02_Command-Base/`, `02_Work/`, `Clients/`, `Employees/`.\n")
 
 NOTES = {
     SOP + "/Deliver/Onboarding.md": ("---\ntype: sop\nowner: Hana\naudience: Whole company\n"

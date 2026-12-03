@@ -57,7 +57,7 @@ WIKI_FOUNDER = "ou_founder"
 SOP = "04_Co-Business-Wing/03_SOP"
 METH = "04_Co-Business-Wing/04_Methodology"
 DOCTRINE = ("# Doctrine\n\n## 4 · Iron laws\n\n1. **Rows stay home.**\n"
-            "2. **The publishable layers are written for the team to read.** SOPs and methodology.\n")
+            "2. **The publishable layers are written for the team to read.** `03_SOP/` and `04_Methodology/`. Everything else is private by default and stays home: `02_Command-Base/`, `02_Work/`, `Clients/`, `Employees/`.\n")
 # The names breakthrough-company-os's handover.py export writes (export_version 1) and this file reads.
 MANIFEST_READS = ("export_version", "brain", "subtree_root", "nodes", "token", "kind", "title", "url", "parent")
 ROW_KINDS = ("page", "other", "unread")

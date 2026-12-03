@@ -248,8 +248,10 @@ tags: []
 ## History
 
 <!--
-One person, one note, in 01_Assets/Employees/. That room also absorbs people-rules: a leave
-  policy or a handbook section is its own note in the same room, not a new HR room.
+One person, one note, in 01_Assets/Employees/. Their own contract, pay and reviews stay on this
+  note; the room is private and never mirrored. A rule everyone in the company follows (leave,
+  claims, attendance, conduct, onboarding) is its own policy note in
+  01_Assets/Company-Policies/, not a new HR room; how you onboard someone is an SOP in 03_SOP/.
 Documents with an expiry get renew_by on the note that owns them.
 status is active or prospective. A candidate you are interviewing is prospective, and the note
   exists from that first conversation (doctrine §2). Flip it to active on their first day. The

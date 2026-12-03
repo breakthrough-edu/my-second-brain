@@ -181,10 +181,10 @@ class CliProcessTest(unittest.TestCase):
         wiki = tempfile.mkdtemp(prefix="wikisync-wiki-")
         try:
             os.makedirs(os.path.join(vault, "99_Meta"))
-            os.makedirs(os.path.join(vault, "B", "03_SOP"))
+            os.makedirs(os.path.join(vault, "04_B-Business-Wing", "03_SOP"))
             with open(os.path.join(vault, "99_Meta", "structure-doctrine.md"), "w") as fh:
-                fh.write("## 4 · Laws\n\n1. **The publishable layers are for the team.** x\n")
-            with open(os.path.join(vault, "B", "03_SOP", "One.md"), "w") as fh:
+                fh.write("## 4 · Laws\n\n1. **The publishable layers are for the team.** `03_SOP/`. Everything else is private by default and stays home: `02_Command-Base/`, `02_Work/`, `Clients/`, `Employees/`.\n")
+            with open(os.path.join(vault, "04_B-Business-Wing", "03_SOP", "One.md"), "w") as fh:
                 fh.write("---\naudience: Sales\n---\n# One\n\ntext\n")
             env = dict(os.environ, WIKISYNC_FAKE_DIR=wiki)
 
@@ -193,7 +193,7 @@ class CliProcessTest(unittest.TestCase):
                                       stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                                       universal_newlines=True)
 
-            r = run("init", vault, "--provider", "fake", "--roots", "B/03_SOP",
+            r = run("init", vault, "--provider", "fake", "--roots", "04_B-Business-Wing/03_SOP",
                     "--owner-name", "Ann", "--chief-id", "ou_founder",
                     "--base-url", "https://example.larksuite.com")
             self.assertEqual(r.returncode, 0, r.stderr)

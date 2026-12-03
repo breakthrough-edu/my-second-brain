@@ -41,7 +41,7 @@ import tempfile
 from . import __version__, manifest as manifest_mod
 from .audience import (MANAGEMENT, WHOLE_COMPANY, AudienceError, audience_of, is_widening,
                        normalize)
-from .law import LawNotFound, find_law
+from .law import LawNotFound, LawUnreadable, find_law, root_refusal
 from .convert import convert_note, fingerprint_of, footer_marker, page_title, read_frontmatter
 from .manifest import (AUDIENCE_ROW, LAYOUT_AUDIENCE, LAYOUT_FLAT, LAYOUTS, OWNER_FOUNDER,
                        OWNER_SELF, ROOT_ROW, SHARING_CLOSED, SHARING_HELD, Archived, Claim,
@@ -403,10 +403,31 @@ def cmd_init(args):
         print("not a folder: %s" % vault, file=sys.stderr)
         return EXIT_PROVIDER
     try:
-        find_law(vault)
+        _, _, law = find_law(vault)
     except LawNotFound as exc:
         print("refusing to connect, no publishable-layers law: %s" % exc, file=sys.stderr)
         return EXIT_NO_LAW
+    roots = [r.replace(os.sep, "/").strip().strip("/") for r in (args.roots or "").split(",") if r.strip()]
+    refused = []
+    for i, root in enumerate(roots):
+        try:
+            reason = root_refusal(root, law)
+        except LawUnreadable as exc:
+            print("refusing to connect: this vault's publishable-layers law cannot be read as a list of folders "
+                  "(%s), so no root can be checked against it; nothing was written. The law is reworded "
+                  "first (breakthrough-vault-guardian)." % exc, file=sys.stderr)
+            return EXIT_NO_LAW
+        if reason is None:
+            for other in roots[:i]:
+                if root == other or root.startswith(other + "/") or other.startswith(root + "/"):
+                    reason = "%s and %s hold each other" % (root, other)
+                    break
+        if reason:
+            refused.append("%s: %s" % (root, reason))
+    if refused:
+        print("refusing to connect; nothing was written. Every root must be a publishable layer the law "
+              "names:\n  " + "\n  ".join(refused), file=sys.stderr)
+        return EXIT_USAGE
     path = manifest_mod.manifest_path(vault)
     if os.path.exists(path) and not args.force:
         print("manifest already exists: %s (use --force to overwrite)" % path, file=sys.stderr)
@@ -424,7 +445,7 @@ def cmd_init(args):
     m.base_url = (args.base_url or "").rstrip("/")
     m.lark_bin = args.lark_bin or "lark-cli"
     m.owner_name = args.owner_name or ""
-    m.roots = [r.strip().strip("/") for r in (args.roots or "").split(",") if r.strip()]
+    m.roots = roots
     m.layout = args.layout
     m.subtree_root = ""
     if args.subtree_root:
@@ -1156,10 +1177,16 @@ def cmd_add_root(args):
         if root.startswith(r + "/") or r.startswith(root + "/"):
             print("%s and the root %s hold each other; nothing was changed." % (root, r), file=sys.stderr)
             return EXIT_USAGE
-    leaf = root.rsplit("/", 1)[-1]
-    if leaf + "/" not in law and "`%s`" % leaf not in law:
-        print("this vault's publishable-layers law does not name %s/, so it is not publishable here; nothing was "
-              "changed. The law is amended first (breakthrough-vault-guardian)." % leaf, file=sys.stderr)
+    try:
+        reason = root_refusal(root, law)
+    except LawUnreadable as exc:
+        print("this vault's publishable-layers law cannot be read as a list of folders (%s), so %s cannot be "
+              "checked against it; nothing was changed. The law is reworded first (breakthrough-vault-guardian)."
+              % (exc, root), file=sys.stderr)
+        return EXIT_NO_LAW
+    if reason:
+        print("%s, so %s is not publishable here; nothing was changed. The law is amended first "
+              "(breakthrough-vault-guardian)." % (reason, root), file=sys.stderr)
         return EXIT_USAGE
     manifest.roots.append(root)
     manifest_mod.save(manifest, vault)

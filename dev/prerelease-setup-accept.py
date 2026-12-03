@@ -326,6 +326,12 @@ rooms = text(ROOMS)
 check("P8 rooms-assets: Company-Policies has a door, is born later, and Employees keeps only personal records",
       "## Company-Policies (born with the first rule)" in rooms and "**Not scaffolded.**" in rooms
       and "a rule that applies to everyone (leave, claims, attendance, conduct, onboarding) lives in `Company-Policies/`" in rooms)
+eblock = section(text(NOTES), "## Employee.md", "## Product-Service.md")
+check("P8 the Employee template sends a rule everyone follows to Company-Policies, never into Employees",
+      "absorbs people-rules" not in eblock and "01_Assets/Company-Policies/" in eblock
+      and "never mirrored" in eblock, eblock[:200])
+check("P8 rooms-assets: no benefit or people-rule is filed in Employees",
+      "people-rule" not in rooms and "a benefit everyone in the company gets is a rule in `01_Assets/Company-Policies/`" in rooms)
 check("P8 scaffold-spec agrees: Company-Policies is in the tree, not scaffolded, born later",
       "Company-Policies/  + _Company-Policies-Guide.md   (not scaffolded" in spec
       and "## Three rooms that are born later, not at setup" in spec)

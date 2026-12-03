@@ -17,11 +17,11 @@ Thirteen topics most small Malaysian trading or service businesses end up needin
 | 5 | Customer service: complaints, returns, warranty, after-sales | SOP, FAQ, template | Whole company | `03_SOP/Customer-Service` |
 | 6 | Purchasing and suppliers | SOP, checklist | The purchasing department | `03_SOP/Purchasing` |
 | 7 | Stock and delivery, or job delivery for a service business | SOP, checklist | The operations department | `03_SOP/Delivery` |
-| 8 | Finance and admin: claims, invoicing, e-Invoice | SOP, policy, template | Finance (some pages Management only) | `03_SOP/Finance` |
-| 9 | People: leave, attendance, onboarding, conduct | policy, checklist, template | Whole company (pay structure: Management only) | `01_Assets/Company-Policies/People` |
+| 8 | Finance and admin: how a claim is paid, invoicing, e-Invoice (the claims rule itself is a policy, topic 9) | SOP, template | Finance (some pages Management only) | `03_SOP/Finance` |
+| 9 | People: leave, claims, attendance, onboarding, conduct | policy, checklist, template | Whole company (pay structure: Management only) | `01_Assets/Company-Policies/People` |
 | 10 | Systems and tools: which system does what, who to ask; never a password | reference, pointer | Whole company | `01_Assets/IT-Systems` |
 | 11 | Brand and marketing: how we sound and look, what we promise | reference, template | Whole company | `01_Assets/<Brand>-Brand-Assets/Brand-Strategy` |
-| 12 | Licences and compliance: SSM, permits, PDPA | reference, checklist, pointer | Management only | `01_Assets/Company-Policies/Compliance` |
+| 12 | Licences and compliance: SSM, permits, PDPA (never the licence itself, which stays in `Company-Docs/`) | reference, checklist, pointer | Management only | `01_Assets/Company-Policies/Compliance` |
 | 13 | How we decide: the owner's judgment, the calls that set direction | method, lesson | Management only | `04_Methodology` |
 
 **Never on this map, never in a publishable layer:** a person's contract, salary or appraisal (they stay in `Employees/`, private), a customer list, a supplier's price sheet, a password or a login. The map is about where the team's knowledge lives, not about what is in the private rooms.
