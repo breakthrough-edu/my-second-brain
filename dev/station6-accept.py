@@ -35,9 +35,12 @@ Parts
      texts say who fills what the formula reads (F1), how CP7 reports and
      whose number CP8 expects (F2), no stand-in and a repeated approval (F4).
   N  core r3 F3: born-in-data-hub --insert-after writes the new After step
-     itself and renumbers the After, the Data flow, the note's `After step N`
-     and the After board (dry run first, refusals write nothing); render
-     names a missing step box and a home box in the wrong row, both ways.
+     itself and renumbers the After, the Data flow and the note's `After step N`
+     (dry run first, refusals write nothing). Under U43 and U44 (re-homed by
+     the check map, kept outside this repo) the map is the Studio page: each fixture's
+     old map is converted once with `render --convert`, board.json beside it
+     is never written by Station 6, the page is reprinted from the note, a new
+     step is placed by itself (LAYOUT-AUTO-PLACED), and nobody edits it by hand.
   R  registry calls through the fake lark-cli: register-table and
      remove-default-table, every refusal leaving the registry as it was, the
      read-back, a rerun, and a fault sweep over every lark-cli call of a
@@ -86,7 +89,7 @@ RESULTS = []
 
 def check(name, ok, detail=""):
     RESULTS.append((name, bool(ok), detail))
-    print("  %s  %s%s" % ("PASS" if ok else "FAIL", name, ("  (%s)" % detail) if detail else ""))
+    print("  %s  %s%s" % ("PASS" if ok else "FAIL", name, ("  (%s)" % (detail,)) if detail else ""))
 
 
 def run(cmd, env=None, cwd=None):
@@ -309,17 +312,46 @@ def outside_tables(text):
     return out
 
 
+BOARDS = REPO / "dev" / "fixtures" / "sop-studio" / "boards"
+
+
+def new_page(sop, flow, board_src, vault=None):
+    """The closet as filed under U44: board.json beside the map, and the fixture's old map
+    converted once with render --convert (contract 13.17 item 5), so the map is the Studio page."""
+    shutil.copy(board_src, Path(flow).parent / "board.json")
+    return run([sys.executable, SOPFLOW, "render", sop, flow, "--convert"] + (["--vault", vault] if vault else []))
+
+
+def page_data(flow):
+    m = re.search(r'<script type="application/json" id="studio-data">(.*?)</script>', Path(flow).read_text(encoding="utf-8"), re.S)
+    return json.loads(m.group(1).replace("<\\/", "</")) if m else {}
+
+
+def findings_of(flow):
+    return (page_data(flow).get("printed") or {}).get("findings", [])
+
+
+def blocking(fl):
+    return [(f.get("rule"), f.get("target")) for f in fl if f.get("severity") in ("floor", "warn")]
+
+
+def page_code(flow):
+    return re.sub(r'<script type="application/json" id="studio-data">.*?</script>', "", Path(flow).read_text(encoding="utf-8"), flags=re.S)
+
+
 def part_a(tmp):
     print("A  record-name alignment")
     bs = os.path.join(tmp, "bs.json")
     built_state(bs, ["Orders", "Invoices", "Payments", "Order Lines"])
-    sop = os.path.join(tmp, "sop.md")
-    shutil.copy(DEMO, sop)
-    os.makedirs(os.path.join(tmp, "sop"))
-    flow = os.path.join(tmp, "sop", "flow.html")
-    shutil.copy(DEMO.with_suffix("") / "flow.html", flow)
+    avault = os.path.join(tmp, "a-vault")
+    shutil.copytree(DEMO.parents[2], avault)
+    sop = os.path.join(avault, DEMO.relative_to(DEMO.parents[2]))
+    flow = os.path.join(os.path.splitext(sop)[0], "flow.html")
+    board = os.path.join(os.path.dirname(flow), "board.json")
+    code, out = new_page(sop, flow, BOARDS / "main.board.json", avault)
+    check("A setup: the fixture's old map converts to the Studio page (render --convert)", code == 0 and page_data(flow), out[-300:])
     orig = Path(sop).read_text(encoding="utf-8")
-    orig_flow = Path(flow).read_text(encoding="utf-8")
+    orig_flow, orig_board = md5(flow), md5(board)
     code, out = run([sys.executable, ALIGN, "check", sop, "--built-state", bs])
     check("A check: owner's names are not tables yet (exit 1), the four ways out printed",
           code == 1 and "two tables" in out and "a column" in out and '<table> [<view>]' in out)
@@ -335,20 +367,23 @@ def part_a(tmp):
     code, out = run([sys.executable, ALIGN, "apply", sop, "--built-state", bs, "--dry-run",
                      "--map", "Order=Orders", "--map", "Delivery=Orders (签收照片)",
                      "--map", "Invoice=Invoices", "--map", "Payment=Payments"])
-    check("A --dry-run prints the tables and writes nothing", code == 0 and "| Orders | Data Hub | - |" in out
-          and Path(sop).read_text(encoding="utf-8") == orig)
-    code, out = run([sys.executable, ALIGN, "apply", sop, "--built-state", bs,
+    check("A --dry-run prints the tables and writes nothing (note, page and board.json)", code == 0 and "| Orders | Data Hub | - |" in out
+          and Path(sop).read_text(encoding="utf-8") == orig and md5(flow) == orig_flow and md5(board) == orig_board)
+    page_code_before = page_code(flow)
+    code, out = run([sys.executable, ALIGN, "apply", sop, "--built-state", bs, "--vault", avault,
                      "--map", "Order=Orders", "--map", "Delivery=Orders (签收照片)",
                      "--map", "Invoice=Invoices", "--map", "Payment=Payments"])
     new = Path(sop).read_text(encoding="utf-8")
     check("A apply: rename + column, ends 'Aligned' (exit 0)", code == 0 and "Aligned" in out)
-    newf = Path(flow).read_text(encoding="utf-8")
-    recs = sorted(re.findall(r'data-rec="([^"]+)"', newf))
-    check("A the map's record boxes are renamed with the note (found live 2026-11-13)",
-          recs == sorted(["Bank transaction", "Delivery", "Invoices", "Invoices", "Orders", "Orders", "Payments", "Payments"]),
-          ", ".join(recs))
-    check("A a column's box is left for the hand, with a MAP line", "MAP: 'Delivery' is now the column Orders (签收照片)" in out)
-    check("A nothing else in the map changed", re.sub(r'data-rec="[^"]+"', "", newf) == re.sub(r'data-rec="[^"]+"', "", orig_flow))
+    recs = sorted(r["name"] for r in (page_data(flow).get("board") or {}).get("records", []))
+    fl = findings_of(flow)
+    check("A [ST6-010, O7] apply reprints the page from the aligned note: the new record names, board.json untouched, no floor or warn",
+          recs == sorted(["Bank transaction", "Invoices", "Orders", "Payments"]) and md5(board) == orig_board and not blocking(fl),
+          (recs, blocking(fl)))
+    check("A [ST6-011, U43] no MAP line: the column's box is derived from Records, so Delivery's box is simply gone",
+          "MAP" not in out and "Delivery" not in recs)
+    check("A [ST6-012] nothing but the note and the page's data block changed: board.json and the page's code byte for byte",
+          md5(board) == orig_board and page_code(flow) == page_code_before)
     check("A the step tables and everything outside the two data tables are unchanged",
           outside_tables(new) == outside_tables(orig))
     check("A a column: Delivery leaves Records, its write becomes changes Orders (签收照片)",
@@ -356,11 +391,12 @@ def part_a(tmp):
     check("A reads renamed and de-duplicated (step 6 reads Orders once); the Session's invoice is still made in the software",
           "| 6 | Session | creates Invoices in [[会计软件]] | Orders | money |" in new)
     check("A a field change keeps its field", "changes Orders (送货日期)" in new)
-    Path(flow).write_text(newf.replace('<div class="rec home" data-rec="Delivery"></div>', ""), encoding="utf-8")
-    code, out = run([sys.executable, SOPFLOW, "render", sop, flow, "--built-state", bs])
-    check("A after the hand removes the column's box, the map renders with no missing box",
-          code == 0 and "MAP" not in out, [l for l in out.splitlines() if "MAP" in l][:2])
-    code, out = run([sys.executable, SOPFLOW, "check", sop, "--built-state", bs])
+    code, out = run([sys.executable, SOPFLOW, "render", sop, flow, "--built-state", bs, "--vault", avault])
+    fl = findings_of(flow)
+    check("A [ST6-017, U43] no hand step: render straight after align exits 0, no MAP line, notes only, no LINK-ORPHAN or LINK-DEAD-END",
+          code == 0 and "MAP" not in out and not blocking(fl) and not {f["rule"] for f in fl} & {"LINK-ORPHAN", "LINK-DEAD-END"},
+          (out[-200:], blocking(fl)))
+    code, out = run([sys.executable, SOPFLOW, "check", sop, "--built-state", bs, "--vault", avault])
     check("A sopflow.py reads the aligned note: 0 errors", code == 0 and "result: 0 errors" in out,
           [l for l in out.splitlines() if l.startswith("result")])
     code, _ = run([sys.executable, ALIGN, "check", sop, "--built-state", bs])
@@ -397,7 +433,10 @@ def part_a2(tmp):
     shutil.copytree(LIM.parent, d)
     sop = os.path.join(d, LIM.name)
     flow = os.path.join(d, LIM.stem, "flow.html")
-    orig, orig_flow = Path(sop).read_text(encoding="utf-8"), Path(flow).read_text(encoding="utf-8")
+    board = os.path.join(d, LIM.stem, "board.json")
+    code, out = new_page(sop, flow, BOARDS / "lim.board.json")
+    check("A2 setup: the fixture's old map converts to the Studio page (render --convert)", code == 0 and page_data(flow), out[-300:])
+    orig, orig_flow, orig_board = Path(sop).read_text(encoding="utf-8"), Path(flow).read_text(encoding="utf-8"), md5(board)
     inv = {"name": "Invoice Table", "approvals": [], "role": "Mirror", "fields": LIM_FIELDS,
            "views": ["グリッド", "Owed", "Late"]}
     bs = os.path.join(tmp, "bs-lim.json")
@@ -413,9 +452,10 @@ def part_a2(tmp):
     check("A2 a view Lark does not have: refused, names the real views, nothing written",
           code == 2 and "Late" in out and "never invent" in out and Path(sop).read_text(encoding="utf-8") == orig)
     code, out = run([sys.executable, ALIGN, "apply", sop, "--built-state", bs, "--dry-run"] + rules)
-    check("A2 --dry-run prints the FLAG for the step whose creates is dropped, writes nothing",
+    check("A2 [ST6-024] --dry-run prints the FLAG for the step whose creates is dropped, writes nothing",
           code == 0 and "FLAG: Data flow step 14: `creates Overdue list` is dropped" in out
-          and Path(sop).read_text(encoding="utf-8") == orig and Path(flow).read_text(encoding="utf-8") == orig_flow)
+          and Path(sop).read_text(encoding="utf-8") == orig and Path(flow).read_text(encoding="utf-8") == orig_flow
+          and md5(board) == orig_board)   # ST6-024: note, page and board.json unchanged
     code, out = run([sys.executable, ALIGN, "apply", sop, "--built-state", bs] + rules)
     new = Path(sop).read_text(encoding="utf-8")
     rows = data_rows(new)
@@ -427,29 +467,26 @@ def part_a2(tmp):
     check("A2 a view: the step that created it writes nothing now, and reads the table",
           "| 14 | - | - | Invoice Table | money+outward |" in rows, [r for r in rows if r.startswith("| 14")])
     check("A2 a Mirror keeps the person's writes in SQL Account (F7)",
-          "| 10 | - | creates Invoice Table in [[SQL-Account]] | DO, Credit or discount approval | money |" in rows
+          "| 10 | - | creates Invoice Table in [[SQL-Account]] | DO | money |" in rows
           and all("in [[SQL-Account]]" in r for r in rows if r.startswith(("| 11", "| 12", "| 13")))
           and not re.search(r"(creates|changes) Invoice Table(?: \([^)]*\))?(?! in)\s*[|,]", new))
     check("A2 the step tables and everything outside the two data tables are unchanged",
           outside_tables(new) == outside_tables(orig))
-    check("A2 the map keeps the view's and the column's boxes, with a MAP line for each",
-          "MAP: 'Overdue list' is now the view Invoice Table [Late]" in out
-          and "MAP: 'Late-payment promise' is now the column Invoice Table (Remark)" in out
-          and "sopflow.py render %s %s --built-state %s" % (sop, flow, bs) in out)
+    check("A2 [ST6-030, U43] no MAP line; board.json unchanged; the page is reprinted in place, its file name kept (12.4)",
+          "MAP" not in out and md5(board) == orig_board and page_data(flow) and os.path.basename(flow) == "flow.html", out[-300:])
     code, out = run([sys.executable, SOPFLOW, "check", sop, "--built-state", bs])
     check("A2 sopflow.py reads the aligned note: 0 errors, 0 warnings", code == 0 and "result: 0 errors, 0 warnings" in out,
           [l for l in out.splitlines() if l.startswith(("ERROR", "WARN", "result"))][:4])
     code, out = run([sys.executable, SOPFLOW, "render", sop, flow, "--built-state", bs])
-    stale = [l for l in out.splitlines() if l.startswith("MAP") and "not in Records" in l]
-    check("A2 render names each stale box: Overdue list and Late-payment promise, 2 each (F4)",
-          code == 0 and len(stale) == 2 and all("2 box(es)" in l for l in stale)
-          and any("`Overdue list`" in l for l in stale) and any("`Late-payment promise`" in l for l in stale), stale)
-    html = Path(flow).read_text(encoding="utf-8")
-    html = re.sub(r'<div class="rec[^"]*" data-rec="(?:Overdue list|Late-payment promise)"[^>]*>(?:<[^<]*</[^>]*>|[^<])*</div>', "", html)
-    Path(flow).write_text(html, encoding="utf-8")
+    page1 = Path(flow).read_text(encoding="utf-8")
+    recs = sorted(r["name"] for r in (page_data(flow).get("board") or {}).get("records", []))
+    fl = findings_of(flow)
+    check("A2 [ST6-032, 13.2, 13.10] the stale records leave the page with their Records rows (boxes are derived): no MAP line, no warning",
+          code == 0 and "MAP" not in out and "Overdue list" not in recs and "Late-payment promise" not in recs and not blocking(fl),
+          (recs, blocking(fl)))
     code, out = run([sys.executable, SOPFLOW, "render", sop, flow, "--built-state", bs])
-    check("A2 after the hand deletes those boxes, render prints no MAP line", code == 0 and "MAP" not in out,
-          [l for l in out.splitlines() if "MAP" in l][:2])
+    check("A2 [ST6-033, U43] no hand step: a second render gives the same page and the same notes", code == 0 and "MAP" not in out
+          and Path(flow).read_text(encoding="utf-8") == page1, out[-200:])
     code, out = run([sys.executable, ALIGN, "check", sop, "--built-state", bs])
     check("A2 check on the aligned note: exit 0", code == 0, out.strip().splitlines()[-1])
     code, out = run([sys.executable, INTAKE, sop, "--json"])
@@ -658,15 +695,15 @@ def part_u(tmp):
           code == 0 and first.get("id") == "born_in_lark", first.get("id"))
     q = first.get("ask", "")
     check("U the question says it once, names the record, who does what extra, and that a no ends it",
-          "copies only" in q and "fine start" in q and "(Order, say)" in q and "Mei and Lim" in q
-          and "WhatsApp" in q and "will not raise it again" in q, q[:200])
+          "copies only" in q and "fine start" in q and "(DO, say)" in q and "Ah Hock" in q
+          and "carbon book" in q and "will not raise it again" in q, q[:200])
     check("U it is asked once: one born_in_lark in the list", sum(1 for x in d["open"] if x["id"] == "born_in_lark") == 1)
     code, out = run([sys.executable, INTAKE, str(DEMO), "--json"])
     check("U an SOP with a Source record never gets the question",
           code == 0 and not any(x["id"] == "born_in_lark" for x in json.loads(out)["open"]))
     novault = os.path.join(tmp, "novault.md")
     Path(novault).write_text(re.sub(r" \| Reaches the Data Hub by \|", " |", LIM.read_text(encoding="utf-8"))
-                             .replace("|---|---|---|\n| Order |", "|---|---|\n| Order |"), encoding="utf-8")
+                             .replace("|---|---|---|\n| DO |", "|---|---|\n| DO |"), encoding="utf-8")
     code, out = run([sys.executable, INTAKE, novault, "--json"])
     check("U an SOP without a vault (no Data Hub) never gets the question",
           code == 0 and not any(x["id"] == "born_in_lark" for x in json.loads(out)["open"]))
@@ -721,6 +758,23 @@ def part_u(tmp):
 
 # ---------------------------------------------------------------- B
 
+def order_back(text):
+    """The session's hand edit at Step 11 item 4 before the script runs, as run 2's owner answered (yes to
+    orders in Lark): the filed note has Order only as a Known unresolved line (contract 13.31, it lives only
+    in the "Orders" group), so the session writes it back into Records where it lives today, with the Data
+    flow cells that touch it, and drops that line. born-in-data-hub then revises a record that is in Records
+    (it refuses one that is not; bringing a Known unresolved line in is not scripted). Credit or discount
+    approval stays a Known unresolved line: the owner said yes to orders only."""
+    for a, b in (('| DO | carbon book | none |', '| Order | WhatsApp ("Orders" group) | none |\n| DO | carbon book | none |'),
+                 ("| 5 | - | - | - | approve+money |",
+                  "| 3 | - | creates Order | - | - |\n| 4 | - | creates Order | - | - |\n| 5 | - | - | Order | approve+money |"),
+                 ("| 6 | - | creates DO | - | - |", "| 6 | - | creates DO | Order | - |"),
+                 ('- Order lives only in the "Orders" group; not a record yet.\n', "")):
+        assert text.count(a) == 1, a
+        text = text.replace(a, b)
+    return text
+
+
 def key_in_lark(text):
     """The session's hand edit at Step 11 item 4, as run 2's owner answered:
     Siew Ling keys each order into Lark, a new After step 5 (every later After
@@ -759,7 +813,11 @@ def part_b(tmp):
     shutil.copytree(LIM2.parent, d)
     sop = os.path.join(d, LIM2.name)
     flow = os.path.join(d, LIM2.stem, "flow.html")
+    board = os.path.join(d, LIM2.stem, "board.json")
     bs = os.path.join(d, "built-state.json")
+    code, out = new_page(sop, flow, BOARDS / "lim-r2.board.json")
+    check("B setup: the fixture's old map converts to the Studio page (render --convert)", code == 0 and page_data(flow), out[-300:])
+    orig_board = md5(board)
     filed = Path(sop).read_text(encoding="utf-8")
 
     # F1: run 2's SOP and built-state, as the judge re-ran them
@@ -768,8 +826,16 @@ def part_b(tmp):
           code == 1 and "Orders                 is a Source table in the Table Registry, and no record in Records names it" in out
           and "Source tables no record names: 1 (Orders)" in out and "born-in-data-hub" in out and "Aligned" not in out,
           out[-400:])
+    # 13.31: the filed note has no Order record, so nothing can map or revise it until the session writes it back
+    md5_filed = md5(sop)
+    c1, o1 = run([sys.executable, ALIGN, "apply", sop, "--built-state", bs, "--map", "Order=Orders", "--dry-run"])
+    c2, o2 = run([sys.executable, ALIGN, "born-in-data-hub", sop, "--record", "Order", "--step", "3"])
+    check("B F1 [13.31] on the filed note Order is a Known unresolved line, not a record: apply and born-in-data-hub refuse it, nothing written",
+          c1 == 2 and c2 == 2 and "not a record" in o1 and "not a record" in o2 and md5(sop) == md5_filed, (o1[-200:], o2[-200:]))
+    Path(sop).write_text(order_back(filed), encoding="utf-8")
+    filed = Path(sop).read_text(encoding="utf-8")
     code, out = run([sys.executable, ALIGN, "apply", sop, "--built-state", bs, "--map", "Order=Orders", "--dry-run"])
-    check("B F1 apply refuses Order=Orders while the SOP says Order stays in WhatsApp (it would write a false SOP)",
+    check("B F1 apply refuses Order=Orders while the SOP (written back by hand, order_back) says Order stays in WhatsApp (it would write a false SOP)",
           code == 2 and "REFUSED" in out and "route `none`" in out and "born-in-data-hub" in out
           and Path(sop).read_text(encoding="utf-8") == filed, out[-300:])
     # the same record, if the SOP had said it is copied in: refused onto a Source table too
@@ -815,8 +881,11 @@ def part_b(tmp):
           any(r.startswith("| 11 |") and "changes Order (Invoice No)" in r for r in rows))
     check("B F1 the step tables are the session's hand edit, untouched by the script (the Before is today)",
           step_tables(new) == step_tables(handed) and step_tables(new).split("## After")[0] == step_tables(filed).split("## After")[0])
-    check("B F1 the map: a MAP line asks for the Order home box to move into the Data Hub row",
-          'MAP: on the After board, move the data-rec="Order" home box into the Data Hub row' in out)
+    # ST6-055 (U43, 12.2, 13.10 item 2): the script edits the note only; a record's boxes are derived from Records, so no MAP line
+    check("B F1 [ST6-055] no MAP line; board.json unchanged; the reprinted page draws Order born in the Data Hub",
+          "MAP" not in out and md5(board) == orig_board
+          and any(r["name"] == "Order" and r["born_in"] in {l["id"] for l in page_data(flow)["board"]["boards"]["after"]["lanes"] if l.get("sys") == "data-hub"}
+                  for r in page_data(flow)["board"]["records"]), out[-300:])
     code, out = run([sys.executable, SOPFLOW, "check", sop])
     check("B F1 sopflow reads the revised SOP: 0 errors, Order is a Source record",
           "result: 0 errors" in out and re.search(r"Order\s+born in Data Hub\s+Source", out) is not None, out[-400:])
@@ -849,8 +918,13 @@ def part_b(tmp):
     code, out = run([sys.executable, ALIGN, "check", sop, "--built-state", bs])
     check("B F1 align check: every Source table is a record of the SOP", code == 0 and "every Source table is a record" in out)
     code, out = run([sys.executable, SOPFLOW, "render", sop, flow, "--built-state", bs])
-    check("B F1 render names the new step's missing box (the hand draws it, then renders again)",
-          'After step 18 is in the After step table but has no box' in out, out[-300:])
+    after_rows = re.findall(r"^\| (\d+) \| ([^|]+) \|", Path(sop).read_text(encoding="utf-8").split("\n## After\n")[1].split("\n## ")[0], re.M)
+    t18 = dict(after_rows).get("5", "").strip()   # the step the revision added; cards join by text plus R (13.2), so the renumbered ones keep theirs
+    pd = page_data(flow)
+    auto = [f for f in findings_of(flow) if f["rule"] == "LAYOUT-AUTO-PLACED"]
+    placed = {s_["text"] for f in auto for s_ in pd["board"]["boards"]["after"]["steps"] if s_["id"] == f["target"]}
+    check("B F1 [ST6-063, 12.3, 13.2, 13.20 item 2] render places the added step (After step 5; the map row's 'step 18' was the old renumbered box) by itself, named by a note LAYOUT-AUTO-PLACED; no MAP line",
+          code == 0 and "MAP" not in out and t18 in placed and all(f["severity"] == "note" for f in auto), (out[-200:], sorted(placed)))
 
     # the texts
     text = STATION.read_text(encoding="utf-8")
@@ -902,34 +976,19 @@ ROW5 = ('从 "Orders" group 把每张单打进 Lark 的 Orders (单号 Lark 出)
         '| Lark 的 Orders 有这张单 | -')
 
 
-def after_part(path):
-    sys.path.insert(0, str(Path(SOPFLOW).parent))
-    import sopflow
-    return sopflow.board(Path(path).read_text(encoding="utf-8"), "after")
-
-
-def edit_after(path, fn):
-    """A hand edit of the After board only, as the session makes it."""
-    html = Path(path).read_text(encoding="utf-8")
-    part = after_part(path)
-    Path(path).write_text(html.replace(part, fn(part), 1), encoding="utf-8")
-
-
-def first_after(part, anchor, old, new):
-    i = part.index(anchor)
-    j = part.index(old, i)
-    return part[:j] + new + part[j + len(old):]
-
-
 def part_n(tmp):
     print("N  core r3 F3: the script inserts the new After step and renumbers around it")
     d = os.path.join(tmp, "lim-r3")
     shutil.copytree(LIM2.parent, d)
     sop = os.path.join(d, LIM2.name)
     flow = os.path.join(d, LIM2.stem, "flow.html")
+    board = os.path.join(d, LIM2.stem, "board.json")
     bs = os.path.join(d, "built-state.json")
+    code, out = new_page(sop, flow, BOARDS / "lim-r2.board.json")
+    check("N setup: the fixture's old map converts to the Studio page (render --convert)", code == 0 and page_data(flow), out[-300:])
+    Path(sop).write_text(order_back(Path(sop).read_text(encoding="utf-8")), encoding="utf-8")   # 13.31: Order back in Records first
     filed = Path(sop).read_text(encoding="utf-8")
-    m0, f0 = md5(sop), md5(flow)
+    m0, f0, b0 = md5(sop), md5(flow), md5(board)
     cmd = [sys.executable, ALIGN, "born-in-data-hub", sop, "--record", "Order"]
 
     for label, extra, text in (
@@ -942,23 +1001,23 @@ def part_n(tmp):
              "its words do not say the Order is keyed into Lark"),
             ("a step the After does not have", ["--insert-after", "40", "--row", ROW5], "--insert-after 40: the After has steps")):
         code, out = run(cmd + extra)
-        check("N refused, nothing written: %s" % label,
-              code == 2 and "REFUSED" in out and text in out and md5(sop) == m0 and md5(flow) == f0, out.strip()[-250:])
+        check("N [ST6-066] refused, nothing written (note, page, board.json): %s" % label,
+              code == 2 and "REFUSED" in out and text in out and md5(sop) == m0 and md5(flow) == f0 and md5(board) == b0, out.strip()[-250:])
 
     code, out = run(cmd + ["--insert-after", "4", "--row", ROW5, "--dry-run"])
-    check("N dry run: shows the new step 5, the moved rows, each RENUMBERED line and FLAG, writes nothing (note and map)",
+    check("N [ST6-067] dry run: shows the new step 5, the moved rows, each RENUMBERED line and FLAG, writes nothing (note and map)",
           code == 0 and "| 5 | %s |" % ROW5 in out and "| 18 | 处理 Siew Ling 转来的" in out
-          and "| 5 | - | creates Order | - | - |" in out and "| 6 | - | creates Credit or discount approval |" in out
+          and "| 5 | - | creates Order | - | - |" in out and "| 6 | - | - | Order | approve+money |" in out
           and "RENUMBERED: - After step 18:" in out and "(After step 17)" in out and "(After step 13)" in out
           and "RENUMBERED: - Before step 6 / After step 6:" in out
           and "FLAG: step 3 no longer creates Order" in out and "(dry run: nothing written)" in out
-          and md5(sop) == m0 and md5(flow) == f0, out.strip()[-600:])
+          and md5(sop) == m0 and md5(flow) == f0 and md5(board) == b0, out.strip()[-600:])
 
     code, out = run(cmd + ["--insert-after", "4", "--row", ROW5])
     new = Path(sop).read_text(encoding="utf-8")
-    check("N run: inserted After step 5, 4 prose lines moved, the map's step boxes too",
-          code == 0 and "inserted After step 5" in out and "4 prose line(s)" in out
-          and 'MAP: draw a box for After step 5 (data-step="5") in Siew Ling\'s row' in out, out.strip()[-400:])
+    check("N [ST6-068, U43, O7] run: inserted After step 5, 4 prose lines moved; no MAP line, board.json untouched, the page reprinted",
+          code == 0 and "inserted After step 5" in out and "4 prose line(s)" in out and "MAP" not in out and md5(board) == b0
+          and md5(flow) != f0, out.strip()[-400:])
     # the same note, renumbered by hand as round 2's test did it (key_in_lark), less the design's added write
     by_hand = key_in_lark(filed).replace("不多填栏位；开好在 Lark 那张单填 Invoice No | Siew Ling |", "不多填栏位 | Siew Ling |", 1)
     check("N the step tables are what a careful hand writes: After step 5 new, 6 to 18 moved, the Before untouched",
@@ -970,51 +1029,51 @@ def part_n(tmp):
     rows = data_rows(new)
     check("N the Data flow: row 5 creates Order, rows 3 and 4 (nothing left to write) gone, the rest moved with their steps",
           "| 5 | - | creates Order | - | - |" in rows and len(rows) == len(data_rows(filed)) + 1 - 2
-          and "| 6 | - | creates Credit or discount approval | Order | approve+money |" in rows
+          and "| 6 | - | - | Order | approve+money |" in rows
           and not any(r.startswith(("| 3 |", "| 4 |")) and "creates Order" in r for r in rows), rows[:6])
-    steps_after = sorted(int(x) for x in re.findall(r'data-step="(\d+)"', after_part(flow)))
-    check("N the After board's boxes moved up one (6 to 18), no box yet for 5; the Before board untouched",
-          steps_after == [1, 2, 3, 4] + list(range(6, 19))
-          and Path(flow).read_text(encoding="utf-8").split('data-map="after"')[0]
-          == Path(LIM2.parent / LIM2.stem / "flow.html").read_text(encoding="utf-8").split('data-map="after"')[0], steps_after)
+    # ST6-072 (12.2, 13.2): cards join by step text plus R, so renumbering moves nothing; step 5 is placed by itself
+    pd = page_data(flow)
+    old_b = json.loads((BOARDS / "lim-r2.board.json").read_text(encoding="utf-8"))
+    old_slot = {(s_["text"], s_["lane"]): (s_["stage"], old_b["boards"]["after"]["layout"]["slot"].get(s_["id"])) for s_ in old_b["boards"]["after"]["steps"]}
+    new_after = pd["board"]["boards"]["after"]
+    kept = [s_ for s_ in new_after["steps"] if (s_["text"], s_["lane"]) in old_slot]
+    moved = [s_["text"][:20] for s_ in kept if old_slot[(s_["text"], s_["lane"])] != (s_["stage"], new_after["layout"]["slot"].get(s_["id"]))]
+    auto = [f["target"] for f in findings_of(flow) if f["rule"] == "LAYOUT-AUTO-PLACED"]
+    row5 = ROW5.split(" | ")[0]
+    check("N [ST6-072] board.json unchanged; on the page every old After card keeps its place, step 5 is placed by itself, the Before cards unchanged",
+          md5(board) == b0 and len(new_after["steps"]) == 18 and not moved
+          and any(s_["id"] in auto and s_["text"] == row5 for s_ in new_after["steps"])
+          and [s_["text"] for s_ in pd["board"]["boards"]["before"]["steps"]] == [s_["text"] for s_ in old_b["boards"]["before"]["steps"]],
+          (moved, auto))
     code, out = run([sys.executable, SOPFLOW, "check", sop])
     check("N sopflow reads the revised SOP: 0 errors, 0 warnings", "result: 0 errors, 0 warnings" in out, out.strip()[-300:])
 
     code, out = run([sys.executable, SOPFLOW, "render", sop, flow, "--built-state", bs])
-    check("N render names the missing box for step 5 and the Order home box in the \"Orders\" group row",
-          'After step 5 is in the After step table but has no box on the After board (data-step="5")' in out
-          and "record `Order` is born in the Data Hub, but its `rec home` box on the After board sits in the `\"Orders\" group` row" in out,
-          [l for l in out.splitlines() if l.startswith("MAP")])
-    # the session's hand fix: the home box into the Data Hub row, a box for step 5 in Siew Ling's row
-    edit_after(flow, lambda part: first_after(first_after(
-        part.replace('<div class="rec home" data-rec="Order"></div>', "", 1),
-        "Data Hub<span", '<div class="cell sys"></div>', '<div class="cell sys"><div class="rec home" data-rec="Order"></div></div>'),
-        "Siew Ling<span", '<div class="cell"></div>',
-        '<div class="cell"><div class="step" id="s5k" data-step="5" data-to="s5" data-system="Data Hub">%s</div></div>'
-        % ROW5.split(" | ")[0]))
+    fl = findings_of(flow)
+    auto = [f for f in fl if f["rule"] == "LAYOUT-AUTO-PLACED"]
+    # 13.31: the filed board.json has no Order (it was a Known unresolved line), so the record written back is placed by itself too
+    recs_by_id = {r_["id"]: r_["name"] for r_ in page_data(flow)["board"]["records"]}
+    auto_steps = [f for f in auto if f["target"] not in recs_by_id]
+    auto_recs = [recs_by_id[f["target"]] for f in auto if f["target"] in recs_by_id]
+    check("N [ST6-074, 12.3, 13.2, 13.31] render: one note LAYOUT-AUTO-PLACED for step 5 and one for the Order written back, no MAP line, no LINK-ORPHAN or LINK-DEAD-END (record boxes are derived, 13.10 item 2)",
+          code == 0 and "MAP" not in out and len(auto_steps) == 1 and auto_recs == ["Order"]
+          and not {f["rule"] for f in fl} & {"LINK-ORPHAN", "LINK-DEAD-END"} and not blocking(fl),
+          ([(f["rule"], f["target"]) for f in fl if f["severity"] != "note" or f["rule"].startswith("LAYOUT")], out[-200:]))
+    page1 = Path(flow).read_text(encoding="utf-8")
     code, out = run([sys.executable, SOPFLOW, "render", sop, flow, "--built-state", bs])
-    check("N after the hand fix render prints no MAP line", code == 0 and "MAP" not in out, out.strip()[-300:])
-
-    # the other way round: a record born outside whose home box sits in the Data Hub row
-    d2 = os.path.join(tmp, "lim-r3-rev")
-    shutil.copytree(LIM2.parent, d2)
-    flow2 = os.path.join(d2, LIM2.stem, "flow.html")
-    edit_after(flow2, lambda part: first_after(
-        part.replace('<div class="rec home" data-rec="Credit or discount approval"></div>', "", 1),
-        "Data Hub<span", '<div class="cell sys"></div>',
-        '<div class="cell sys"><div class="rec home" data-rec="Credit or discount approval"></div></div>'))
-    code, out = run([sys.executable, SOPFLOW, "render", os.path.join(d2, LIM2.name), flow2, "--built-state", bs])
-    check("N render names an outside-born record's home box sitting in the Data Hub row",
-          "record `Credit or discount approval` is born in" in out and "sits in the Data Hub row" in out,
-          [l for l in out.splitlines() if l.startswith("MAP")])
+    check("N [ST6-075, U43] no hand fix: a second render gives the same page and the same notes",
+          code == 0 and "MAP" not in out and Path(flow).read_text(encoding="utf-8") == page1, out.strip()[-300:])
+    # ST6-076 RETIRED (contract 13.10 item 2): a record's boxes are never authored, the page draws them from Records
+    # (home in its born_in lane, a copy in the Data Hub row), so an outside-born home box cannot sit in the Data Hub row.
 
     st6 = STATION.read_text(encoding="utf-8")
     step11 = st6.split("### Step 11:")[1].split("### Step 11.5")[0]
-    check("N Step 11 item 4: a new step is inserted by the script (dry run first); notes elsewhere are moved by hand",
+    check("N [ST6-077] Step 11 item 4: a new step is inserted by the script (dry run first); notes elsewhere are moved by hand; render reprints the map and places the new step itself",
           "--insert-after <the After step it follows> --row" in step11 and "RENUMBERED:" in step11
           and "search the wing for the SOP's name and `After step`" in step11
           and "names every box the map still needs" not in st6
-          and "Render does not read a box's position inside a row or the arrows between boxes" in step11)
+          and "reprints the map from the revised note and the `board.json` beside it: the new step is placed in its person's row by itself (a `NOTE` names it)" in step11
+          and "Nobody edits the map by hand." in step11)
 
 
 # ---------------------------------------------------------------- C
@@ -1120,7 +1179,7 @@ def part_c(tmp):
     d = os.path.join(tmp, "lim-c")
     shutil.copytree(LIM2.parent, d)
     sop = os.path.join(d, LIM2.name)
-    Path(sop).write_text(key_in_lark(Path(sop).read_text(encoding="utf-8")), encoding="utf-8")
+    Path(sop).write_text(key_in_lark(order_back(Path(sop).read_text(encoding="utf-8"))), encoding="utf-8")
     run([sys.executable, ALIGN, "born-in-data-hub", sop, "--record", "Order", "--step", "5"])
     full = json.loads(Path(bs).read_text())
     full["tables"].append(json.loads((LIM2.parent / "built-state.json").read_text())["tables"][1])  # the Invoice Table Mirror
@@ -1229,16 +1288,19 @@ def part_s():
     roles = (SKILL / "references" / "data-hub-roles.md").read_text(encoding="utf-8")
     check("S the schema skill's line names the same four shapes (F2)",
           "**Table, column or view**" in roles and "two tables, a column on another table, or a view of another table" in roles)
-    check("S 11.7 item 3 has the hand-edit step for the map's boxes, with the exact render command (F4)",
-          "sopflow.py render <sop> <the SOP's folder>/flow.html --built-state <built-state.json>" in step117
-          and "delete each element carrying that `data-rec=" in step117)
+    # ST6-084 RETIRED: U43 (after the finish nobody edits the map by hand) and contract 12.2, 13.2 (align edits the
+    # filed note only; render reprints the page, dropping stale cards and placing new ones with `note` findings).
+    # Its replacement is pinned by ST6-011, ST6-068 and ST6-072 above. (station-6.md 11.7 still keeps a hand step
+    # for an old map the owner chose not to convert, run with --restamp-old: that path is J3's, not this check's.)
     rosters = [l for l in text.splitlines() if "roster.py" in l and "python3" in l]
     check("S every roster reprint carries --wing <the SOP's wing> (F5)",
           rosters and all("--wing <the SOP's wing>" in l for l in rosters), rosters)
     check("S a person's write on a Mirror stays in the software (F7)",
           "Never move a person's write onto a Mirror" in step117 and "in [[SQL-Account]]" in step117)
-    check("S the wiring check renders the map too, and wants no MAP line",
-          "prints no `MAP` line" in text.split("### Step 7.9 F")[1].split("### Step 8 F")[0])
+    wiring = text.split("### Step 7.9 F")[1].split("### Step 8 F")[0]
+    check("S [ST6-085] the wiring check renders the map (the Studio page) too: exits 0 with no ERROR, and an old map kept unconverted prints no MAP line",
+          "sopflow.py render <sop> <the SOP's folder>/flow.html --built-state <built-state.json>` exits 0 with no `ERROR`" in wiring
+          and "prints no `MAP` line" in wiring)
     close = "\n".join(l for l in text.split("### Step 8 F")[1].splitlines() if l.startswith(">"))
     check("S the close text never says later / at home", close and not re.search(r"\b(later|at home|when you have time)\b", close, re.I))
 

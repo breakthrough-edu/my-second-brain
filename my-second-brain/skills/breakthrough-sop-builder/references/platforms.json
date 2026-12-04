@@ -1,0 +1,688 @@
+[
+  {
+    "name": "WhatsApp (personal or Business app)",
+    "aliases": [
+      "WhatsApp",
+      "WA",
+      "WhatsApp group",
+      "WhatsApp Business",
+      "WhatsApp Business app",
+      "WhatsApp Desktop"
+    ],
+    "kind": "channel",
+    "read": {
+      "api": "unverified",
+      "export": "manual, one chat at a time (unverified)",
+      "push": "unverified"
+    },
+    "write": "never",
+    "fits": [
+      "Watcher"
+    ],
+    "needs": [
+      "the owner's own Mac, awake, with WhatsApp Desktop signed in and open",
+      "the owner is a member of each group it reads, and picks those groups at setup",
+      "a confirmer on Lark who presses the card before anything is written"
+    ],
+    "never": [
+      "send, reply or post on anyone's behalf, in any form",
+      "any unofficial client or library",
+      "read one-to-one chats",
+      "run on Windows or on a company machine in this release"
+    ],
+    "owner_hears": "On WhatsApp we can only watch. A program on your own Mac reads the groups you pick and drafts records for someone to confirm. It never sends anything. WhatsApp has not approved this; it simply does not connect to WhatsApp at all, it reads what WhatsApp Desktop already saved on your Mac, and a WhatsApp update can stop it without warning. One more thing, plainly: WhatsApp's terms limit the ordinary app to personal use unless WhatsApp allows otherwise. For a group that is your business, use the WhatsApp Business app, which is the app WhatsApp makes for businesses; this product has not read the Business app's own terms.",
+    "terms": "The terms of service forbid using the service for bulk messaging, auto-messaging, auto-dialing and the like, and for any non-personal use unless otherwise authorized by WhatsApp; they forbid accessing, using or copying the service through automated or other means in impermissible or unauthorized manners, and reverse engineering it. The help centre says the products are not intended for bulk or automated messaging and that accounts are banned based on machine-learning classifiers.",
+    "sources": [
+      "https://www.whatsapp.com/legal/terms-of-service",
+      "https://faq.whatsapp.com/5957850900902049"
+    ],
+    "status": "snippet",
+    "checked": "2026-12-04",
+    "product_note": "How the product reads it is the product's own design, not a platform permission. That no official way exists to read a personal account is a negative claim and stays unverified."
+  },
+  {
+    "name": "WhatsApp Business Platform (Cloud API)",
+    "aliases": [
+      "WhatsApp Cloud API",
+      "WhatsApp API",
+      "WhatsApp Business API",
+      "WABA"
+    ],
+    "kind": "channel",
+    "read": {
+      "api": "conditional: a business portfolio with a WhatsApp account, a Messaging account and a business app associated with it",
+      "export": "unverified",
+      "push": "yes, webhooks deliver incoming messages and status updates"
+    },
+    "write": "never",
+    "fits": [],
+    "needs": [],
+    "never": [
+      "anything in this release: this release does not ship a Cloud API build"
+    ],
+    "owner_hears": "WhatsApp does sell an official business platform (messaging customers, groups, calling, marketing), billed per message. This product does not use it in this release, so nothing here will connect to it.",
+    "terms": "The platform page lists a business portfolio, a WhatsApp account, a Messaging account and a business app as requirements; says webhooks deliver incoming messages and status updates; and says templates are the only messages that can be sent outside a customer service window. The pricing page says Meta charges only when a message is delivered and does not charge for messages from users; the 24-hour customer service window opens when the user messages; each business number gets 1,000 free service messages a month, and charging for service messages resumes from 1 October 2026; it also announces rate updates from 1 January 2027.",
+    "sources": [
+      "https://developers.facebook.com/documentation/business-messaging/whatsapp/about-the-platform",
+      "https://developers.facebook.com/documentation/business-messaging/whatsapp/pricing"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": "Not shipped by this product in this release. Whether the Cloud API can run beside the Business app on the same number is unverified."
+  },
+  {
+    "name": "Telegram Bot API",
+    "aliases": [
+      "Telegram",
+      "Telegram bot",
+      "Telegram group",
+      "TG"
+    ],
+    "kind": "channel",
+    "read": {
+      "api": "conditional: a bot only sees ordinary group messages when it is a group admin or its privacy mode is off",
+      "export": "unverified",
+      "push": "yes"
+    },
+    "write": "official-api: through a bot the owner creates, within Telegram's rate limits",
+    "fits": [
+      "Watcher"
+    ],
+    "needs": [
+      "a bot created by the owner and added to each group it reads",
+      "the bot made a group admin, or its privacy mode switched off, before it can see ordinary messages"
+    ],
+    "never": [
+      "act as a person's own Telegram account"
+    ],
+    "owner_hears": "Telegram has an official bot. Once you add it to a group and give it the right setting, it can read what is posted there and draft records for someone to confirm. It is a bot people can see in the group, not you.",
+    "terms": "Privacy mode is on by default for all bots except those added to a group as admins; with it on, a bot gets only commands and replies meant for it. Bots can message their users at no cost by default. The FAQ asks bots to stay near one message a second in a chat, says a bot cannot send more than 20 messages a minute to a group, and about 30 a second for broadcasts.",
+    "sources": [
+      "https://core.telegram.org/bots/faq",
+      "https://core.telegram.org/bots/features"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": "That a bot cannot message a user first is unverified. The product has no tested Telegram Watcher yet; the fit is what the platform allows, not a shipped build."
+  },
+  {
+    "name": "Telegram user account automation",
+    "aliases": [
+      "Telegram user API",
+      "Telegram userbot",
+      "MTProto",
+      "Telegram personal account"
+    ],
+    "kind": "channel",
+    "read": {
+      "api": "conditional: the Telegram API with the account holder's knowledge and consent",
+      "export": "unverified",
+      "push": "unverified"
+    },
+    "write": "never",
+    "fits": [],
+    "needs": [],
+    "never": [
+      "act on a person's own Telegram account",
+      "use data from Telegram to train, develop or deploy an AI model"
+    ],
+    "owner_hears": "We do not drive your own Telegram account. If Telegram is where the work happens, the route is an official bot added to the group.",
+    "terms": "The API terms forbid making actions on behalf of the user without the user's knowledge and consent, and forbid using, accessing or aggregating data obtained from Telegram to train, fine-tune or otherwise engage in the development, enhancement or deployment of artificial intelligence and machine learning models.",
+    "sources": [
+      "https://core.telegram.org/api/terms"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": "The product stance (no user-account automation) is a product choice. The terms allow actions on a user's behalf with consent, but bar using Telegram data for the training, development or deployment of AI models, which a Watcher drafting with a model would touch."
+  },
+  {
+    "name": "WeChat (personal)",
+    "aliases": [
+      "WeChat",
+      "Weixin",
+      "微信"
+    ],
+    "kind": "channel",
+    "read": {
+      "api": "unverified",
+      "export": "unverified",
+      "push": "unverified"
+    },
+    "write": "never",
+    "fits": [],
+    "needs": [],
+    "never": [
+      "any bot, scraper, plug-in or third-party software on a personal WeChat account",
+      "send or read on anyone's behalf"
+    ],
+    "owner_hears": "WeChat's rules forbid bots, scrapers and unauthorised outside software, so nothing here touches it. Someone keys the record in, or the work moves to a channel we can read.",
+    "terms": "The acceptable use policy forbids accessing the service through automated bots, software, engines, crawlers, scrapers or data mining tools; using automation software or any unauthorised third-party software designed to modify or interfere with the service; and developing plug-ins, external components or interconnection elements, except where WeChat expressly permits it.",
+    "sources": [
+      "https://www.wechat.com/en/acceptable_use_policy.html"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": "Official accounts and WeCom are separate products and are not covered by this entry."
+  },
+  {
+    "name": "Facebook Messenger and Instagram DM",
+    "aliases": [
+      "Messenger",
+      "Facebook Messenger",
+      "FB Messenger",
+      "Instagram DM",
+      "IG DM",
+      "Instagram messages",
+      "Facebook Page inbox"
+    ],
+    "kind": "channel",
+    "read": {
+      "api": "unverified: the policy names the Messenger Platform and the IG Messaging API but does not describe reading messages or account ownership",
+      "export": "unverified",
+      "push": "unverified"
+    },
+    "write": "official-api: replies inside the standard messaging window; outside it only through the routes the policy lists (message tags; One-time Notification and Sponsored Messages, both Messenger only; utility and marketing messages)",
+    "fits": [
+      "Watcher"
+    ],
+    "needs": [
+      "a Facebook Page or Instagram account the business owns (account type and review steps unverified)",
+      "an app connected to it through the Messenger Platform (review steps unverified)"
+    ],
+    "never": [
+      "message a person outside the window except through a route the policy lists",
+      "use a person's own Facebook or Instagram login"
+    ],
+    "owner_hears": "Meta has an official messaging platform for Pages and Instagram, but whether it lets us read your messages, and what setup that needs, is not confirmed yet. Ask before a machine is built on it. Replies have a clock: mostly within 24 hours of the customer's last message.",
+    "terms": "The policy says the standard messaging window lasts 24 hours for most user actions, that message tags allow important updates outside it for approved use cases, and that the Human Agent tag lets a business reply manually within a separate 7-day period. Some tags work on both Messenger and Instagram messaging, others on Messenger only.",
+    "sources": [
+      "https://developers.facebook.com/documentation/business-messaging/messenger-platform/policy"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": "The product has no tested Messenger or Instagram Watcher yet. Whether the Human Agent tag is available on Instagram is unverified."
+  },
+  {
+    "name": "SQL Account",
+    "aliases": [
+      "SQL Accounting",
+      "SQL Account software",
+      "SQL Estream",
+      "SQL"
+    ],
+    "kind": "accounting",
+    "read": {
+      "api": "conditional: the vendor's hosted REST API integration service, SQL Accounting 5.2025.1038.875 or above, keys issued by the provider; price not stated",
+      "export": "unverified",
+      "push": "unverified"
+    },
+    "write": "official-api: through the vendor's REST API integration service, with an access key and secret key issued for the target database",
+    "fits": [
+      "Pipe"
+    ],
+    "needs": [
+      "SQL Accounting at the stated minimum version or above",
+      "the integration service and keys arranged with the vendor",
+      "the machine or server running SQL Accounting online; the page says available 24/7 for on-premise setups"
+    ],
+    "never": [
+      "drive the desktop screens with a program instead of the API"
+    ],
+    "owner_hears": "SQL Account has an official API service, but you ask the vendor to switch it on and give you keys; the price is not on their page. Once it is on, a Pipe can copy your records out on a schedule.",
+    "terms": "The page calls it a REST API integration service for server-side integrations, requires SQL Accounting 5.2025.1038.875 or above, says the access key and secret key are issued by the provider for the target database, and says the machine or server needs internet access.",
+    "sources": [
+      "https://www.sql.com.my/api/"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": ""
+  },
+  {
+    "name": "AutoCount Cloud Accounting",
+    "aliases": [
+      "AutoCount Cloud",
+      "AutoCount",
+      "AutoCount Cloud Accounting"
+    ],
+    "kind": "accounting",
+    "read": {
+      "api": "yes",
+      "export": "unverified",
+      "push": "unverified"
+    },
+    "write": "official-api: with an API key the owner creates in Settings, limited to the permissions set on that key",
+    "fits": [
+      "Pipe"
+    ],
+    "needs": [
+      "an API key created by the owner under Settings, API Keys",
+      "the key's permissions narrowed from the default All Permissions to what the Pipe needs"
+    ],
+    "never": [
+      "assume the desktop AutoCount works the same way: it is a different product and unverified"
+    ],
+    "owner_hears": "AutoCount Cloud lets you make an API key yourself in its settings, so a Pipe can copy your records out. Narrow the key's permissions when you make it.",
+    "terms": "The documentation says an API key is created under Settings, API Keys, with All Permissions by default; the API is limited to 100 requests a minute; the API-Key and Key-ID headers are mandatory.",
+    "sources": [
+      "https://accounting-api.autocountcloud.com/documentation"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": "Desktop AutoCount is unverified and not covered by this entry."
+  },
+  {
+    "name": "LHDN MyInvois",
+    "aliases": [
+      "MyInvois",
+      "LHDN e-invoice",
+      "e-Invois",
+      "e-invoice",
+      "IRBM MyInvois"
+    ],
+    "kind": "accounting",
+    "read": {
+      "api": "unverified",
+      "export": "unverified",
+      "push": "unverified"
+    },
+    "write": "official-api: submission from the taxpayer's own system through the MyInvois APIs",
+    "fits": [],
+    "needs": [
+      "a taxpayer system (accounting or ERP) integrated with MyInvois"
+    ],
+    "never": [
+      "submit an e-invoice without R confirming and A approving it"
+    ],
+    "owner_hears": "The tax office publishes APIs so your accounting system can send e-invoices itself. Usually your accounting software does this for you; ask it first.",
+    "terms": "The SDK site documents the APIs exposed to taxpayer ERP systems to integrate with the MyInvois System and automate document processing, so taxpayers can submit their issued documents to the tax authority.",
+    "sources": [
+      "https://sdk.myinvois.hasil.gov.my/"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": "Reading documents back, and intermediary submission, are not stated on the page fetched and stay unverified."
+  },
+  {
+    "name": "Shopify",
+    "aliases": [
+      "Shopify store",
+      "Shopify Admin"
+    ],
+    "kind": "shop",
+    "read": {
+      "api": "yes",
+      "export": "unverified",
+      "push": "yes, but delivery and order are not guaranteed"
+    },
+    "write": "unverified",
+    "fits": [
+      "Pipe"
+    ],
+    "needs": [
+      "an app installed on the store",
+      "a reconciliation job that fetches recent changes on a schedule, not webhooks alone"
+    ],
+    "never": [
+      "trust a webhook as the only copy of an order"
+    ],
+    "owner_hears": "Shopify sends a signal when an order changes, but it can miss one or send it twice, so the Pipe also checks Shopify on a schedule and catches what was missed.",
+    "terms": "The webhooks page says delivery is not always guaranteed, ordering is not guaranteed within or across topics, duplicates should be ignored by webhook ID, and apps should run reconciliation jobs that periodically fetch data from Shopify.",
+    "sources": [
+      "https://shopify.dev/docs/apps/build/webhooks"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": ""
+  },
+  {
+    "name": "WooCommerce",
+    "aliases": [
+      "Woo",
+      "WooCommerce store",
+      "WordPress shop"
+    ],
+    "kind": "shop",
+    "read": {
+      "api": "yes",
+      "export": "unverified",
+      "push": "yes"
+    },
+    "write": "official-api: with a REST API key whose access level is Write or Read/Write",
+    "fits": [
+      "Pipe"
+    ],
+    "needs": [
+      "a REST API key made under WooCommerce, Settings, Advanced, REST API, tied to a WordPress user"
+    ],
+    "never": [
+      "give a read-only Pipe a key with write access"
+    ],
+    "owner_hears": "WooCommerce lets you make an API key yourself in its settings and choose read only, so a Pipe can copy orders out without being able to change anything.",
+    "terms": "The REST API documentation says keys are created under WooCommerce, Settings, Advanced, REST API for a chosen WordPress user, with an access level of Read, Write or Read/Write, and documents webhooks.",
+    "sources": [
+      "https://woocommerce.github.io/woocommerce-rest-api-docs/"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": ""
+  },
+  {
+    "name": "Stripe",
+    "aliases": [
+      "Stripe payments",
+      "Stripe checkout"
+    ],
+    "kind": "payment",
+    "read": {
+      "api": "yes",
+      "export": "unverified",
+      "push": "yes, signed, retried, may arrive twice or out of order"
+    },
+    "write": "official-api: with the account's own secret key",
+    "fits": [
+      "Pipe"
+    ],
+    "needs": [
+      "the account's keys from the Stripe dashboard",
+      "a webhook endpoint that verifies the signature and drops duplicate event IDs"
+    ],
+    "never": [
+      "move money or refund without R confirming and A approving it"
+    ],
+    "owner_hears": "Stripe tells us when a payment lands, signed so it cannot be faked, and keeps retrying if we miss it. It can send the same news twice, so the Pipe checks before it writes.",
+    "terms": "The webhooks page says Stripe signs every event in the Stripe-Signature header, retries delivery for up to three days in live mode, does not guarantee event order, and that endpoints may receive the same event more than once.",
+    "sources": [
+      "https://docs.stripe.com/webhooks"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": ""
+  },
+  {
+    "name": "toyyibPay",
+    "aliases": [
+      "toyyib Pay",
+      "ToyyibPay"
+    ],
+    "kind": "payment",
+    "read": {
+      "api": "yes",
+      "export": "unverified",
+      "push": "yes, a callback to a public URL"
+    },
+    "write": "official-api: create bills with the account's user secret key",
+    "fits": [
+      "Pipe"
+    ],
+    "needs": [
+      "the account's user secret key",
+      "a public callback URL (not localhost) that checks the hash before recording a payment"
+    ],
+    "never": [
+      "record a payment from a callback whose hash does not check"
+    ],
+    "owner_hears": "toyyibPay has an API: it can tell us when a bill is paid and list a bill's payments, using a secret key from your account.",
+    "terms": "The API reference authenticates with a userSecretKey, sends a callback by POST that cannot be received on localhost and must be validated by its hash, returns up to the 5,000 most recent transactions of a bill, and returns HTTP 200 for both success and failure of Create Bill.",
+    "sources": [
+      "https://toyyibpay.com/apireference"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": ""
+  },
+  {
+    "name": "Lark",
+    "aliases": [
+      "Lark Suite",
+      "Larksuite",
+      "Feishu",
+      "飞书",
+      "Lark Base",
+      "Lark group"
+    ],
+    "kind": "workspace",
+    "read": {
+      "api": "conditional: a custom app whose scopes are approved and whose version is released",
+      "export": "unverified",
+      "push": "yes, event subscription once the version is approved"
+    },
+    "write": "official-api: through a custom app with approved scopes",
+    "fits": [
+      "Watcher",
+      "Pipe"
+    ],
+    "needs": [
+      "a custom app per machine, its scopes approved by the tenant admin",
+      "a released app version before events reach it"
+    ],
+    "never": [],
+    "owner_hears": "Lark is the house the machines live in. Each one is a Lark app your admin approves once; after that it can read and write where you allowed it.",
+    "terms": "The scopes page says permissions a custom app requests must be reviewed by the tenant administrator, and restricted scopes need a version created and submitted for review before they take effect; only then can the app call server APIs or receive subscribed events. The event page says events arrive by HTTP POST, must be answered with HTTP 200 within 3 seconds, and need the matching scopes and an approved version.",
+    "sources": [
+      "https://open.larksuite.com/document/server-docs/getting-started/overview-of-app-scopes.md",
+      "https://open.larksuite.com/document/server-docs/event-subscription/overview-of-event-subscription"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": "That any member can build a custom app is not stated on the pages fetched and stays unverified. Some scopes are review-exempt; this entry keeps the stricter reading."
+  },
+  {
+    "name": "Notion",
+    "aliases": [
+      "Notion database",
+      "Notion workspace"
+    ],
+    "kind": "workspace",
+    "read": {
+      "api": "yes",
+      "export": "unverified",
+      "push": "unverified"
+    },
+    "write": "official-api: through an API connection, within the request limits",
+    "fits": [
+      "Pipe"
+    ],
+    "needs": [
+      "a Notion API connection (how pages are shared to it is unverified)"
+    ],
+    "never": [],
+    "owner_hears": "Notion has an official API, so a Pipe can copy records out of a Notion database, slowly: about three database queries a second.",
+    "terms": "The request limits page gives 180 requests a minute per connection on most plans and 600 on Business and Enterprise, says querying a data source has a separate limit of about 3 requests a second per connection, and that requests over a limit get HTTP 429 with a Retry-After header.",
+    "sources": [
+      "https://developers.notion.com/reference/request-limits"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": ""
+  },
+  {
+    "name": "Airtable",
+    "aliases": [
+      "Airtable base"
+    ],
+    "kind": "workspace",
+    "read": {
+      "api": "yes",
+      "export": "unverified",
+      "push": "unverified"
+    },
+    "write": "official-api: with a personal access token",
+    "fits": [
+      "Pipe"
+    ],
+    "needs": [
+      "a personal access token (how its access is scoped is unverified)"
+    ],
+    "never": [],
+    "owner_hears": "Airtable has an official API, so a Pipe can copy records out of a base, a few requests a second.",
+    "terms": "The rate limits page says 5 requests a second per base and 50 a second per user across all tokens, and that over the limit a 429 is returned and the client waits 30 seconds.",
+    "sources": [
+      "https://airtable.com/developers/web/api/rate-limits"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": ""
+  },
+  {
+    "name": "HighLevel",
+    "aliases": [
+      "GoHighLevel",
+      "GHL",
+      "HighLevel CRM",
+      "LeadConnector"
+    ],
+    "kind": "crm",
+    "read": {
+      "api": "yes",
+      "export": "unverified",
+      "push": "yes"
+    },
+    "write": "official-api: through OAuth 2.0 or a private integration token",
+    "fits": [
+      "Pipe"
+    ],
+    "needs": [
+      "a Private Integration Token or an OAuth 2.0 app"
+    ],
+    "never": [
+      "message a contact without R confirming and A approving it"
+    ],
+    "owner_hears": "HighLevel has an official API and sends signals when things change, so a Pipe can copy contacts and orders out.",
+    "terms": "The marketplace docs list OAuth 2.0 or a Private Integration Token for authentication, and webhooks for real-time notifications on more than 50 events.",
+    "sources": [
+      "https://marketplace.gohighlevel.com/docs"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": ""
+  },
+  {
+    "name": "Google Business Profile",
+    "aliases": [
+      "Google My Business",
+      "GMB",
+      "GBP",
+      "Google reviews",
+      "Google Maps listing"
+    ],
+    "kind": "channel",
+    "read": {
+      "api": "conditional: Google approves the project's API access; quota is 0 until then",
+      "export": "unverified",
+      "push": "unverified"
+    },
+    "write": "official-api: only after Google approves the project's API access",
+    "fits": [
+      "Pipe"
+    ],
+    "needs": [
+      "an application to Google for API access, approved before any call works"
+    ],
+    "never": [
+      "post or reply to a review without R confirming and A approving it"
+    ],
+    "owner_hears": "Google's listing API is official but closed until Google approves your application. Until then nothing can read it automatically.",
+    "terms": "The prerequisites page says all applicants must meet listed requirements and request API access, and that a quota of 0 queries a minute means the project has not been approved yet.",
+    "sources": [
+      "https://developers.google.com/my-business/content/prereqs"
+    ],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": ""
+  },
+  {
+    "name": "A paper book",
+    "aliases": [
+      "paper book",
+      "logbook",
+      "notebook",
+      "paper record",
+      "written book",
+      "receipt book",
+      "carbon copy book",
+      "carbon book",
+      "DO book",
+      "三联单",
+      "单据本",
+      "收据本",
+      "簿子",
+      "本子"
+    ],
+    "kind": "generic",
+    "read": {
+      "api": "no",
+      "export": "no",
+      "push": "no"
+    },
+    "write": "never",
+    "fits": [],
+    "needs": [],
+    "never": [
+      "draw a machine reading a paper book"
+    ],
+    "owner_hears": "No machine reads a paper book. This is a process question, not a connection: either the record is born somewhere a machine can see (a form, a Lark table, a group message), or a person keys it in.",
+    "terms": "",
+    "sources": [],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": "A process finding, not a route."
+  },
+  {
+    "name": "A spreadsheet on someone's computer",
+    "aliases": [
+      "Excel",
+      "Excel file",
+      "spreadsheet",
+      "xlsx",
+      "the Excel on her laptop",
+      "表格"
+    ],
+    "kind": "generic",
+    "read": {
+      "api": "no",
+      "export": "manual",
+      "push": "no"
+    },
+    "write": "never",
+    "fits": [],
+    "needs": [],
+    "never": [
+      "draw a machine reading a file that lives on one person's computer"
+    ],
+    "owner_hears": "A spreadsheet on one person's computer is a copy only that person can reach. The finding is where the record should be born instead; the old sheet becomes a one-time import.",
+    "terms": "",
+    "sources": [],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": "A process finding, not a route. A shared online sheet is a different question and is not covered here."
+  },
+  {
+    "name": "Somebody's memory",
+    "aliases": [
+      "memory",
+      "in my head",
+      "in her head",
+      "nobody writes it down",
+      "he just remembers",
+      "记在脑里"
+    ],
+    "kind": "generic",
+    "read": {
+      "api": "no",
+      "export": "no",
+      "push": "no"
+    },
+    "write": "never",
+    "fits": [],
+    "needs": [],
+    "never": [
+      "draw a machine reading what someone remembers"
+    ],
+    "owner_hears": "If it lives in someone's head, it is not a record yet. The first step is deciding where it gets written down, and by whom.",
+    "terms": "",
+    "sources": [],
+    "status": "checked",
+    "checked": "2026-12-04",
+    "product_note": "A process finding, not a route."
+  }
+]

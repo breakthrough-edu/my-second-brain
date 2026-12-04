@@ -1,12 +1,12 @@
 # The swimlane picture
 
-Loaded at **stage 3 (Map)** and **stage 4 (Revise)**, and used again at **stage 5** to draw the After. One file with **two boards and a toggle**: the **Before** board (today, drawn at stage 3 and edited in place through stage 4) and the **After** board (the decided new way, drawn at stage 5). It lives at `flow.html` in the working folder. At the finish the final copy goes into the wardrobe folder next to the canonical md, with its status line flipped.
+Loaded at **stage 3 (Map)** and **stage 4 (Revise)**, and used again at **stage 5** to draw the After. One picture with **two boards and a toggle**: the **Before** board (today, drawn at stage 3 and changed through stage 4) and the **After** board (the decided new way, drawn at stage 5). During the sitting it is the **Studio**: the page the owner works on in his browser, with `board.json` in the working folder behind it as the living draft. At the finish `scripts/sopflow.py render` writes the same page, read-only, as `flow.html` in the closet folder next to the canonical md, with `board.json` filed beside it.
 
-The file has two halves with two different authors. **The layout of each board is drawn by hand**: rows, columns, the step boxes with their words, the Systems band with its record boxes and channel boxes. **Everything in colour is drawn by the page's own script from a data block** that `scripts/sopflow.py render` writes from the note's tables: on the After board the hand badges, what each step reads and writes, the yellow tags, the write, sync and channel lines; the "changes in the After" and "same as today" marks on both boards; the machinery strip, the built count, the landed count, and the whole Master Table view. ⛔ Nobody types into the data block. To change the colour, change the tables (in `draft.md` during the sitting, in the note at the finish) and render again.
+The picture has two authors, and neither of them types the colour. **The board's content** comes from the owner and from you: rows, columns, the steps with their words, what each step writes and reads, the hand-offs. He changes it on the page; you change it with `studio.py apply`. **Everything computed is drawn by scripts**: the findings beside the cards (from `sopboard.py lint` and `references/rules.json`), on the After board the hand badges, the yellow tags, the record boxes and the write, sync and channel lines, the "changes in the After" and "same as today" marks on both boards, the machinery strip, the built count, the landed count, and the whole Master Table view. ⛔ Nobody types any of it, and nobody edits `board.json` by hand.
 
 Why two boards and not one picture with the design painted over today: an overlay can only say "this step is now done by a machine". It cannot draw a step deleted, a step given to someone else, or two steps swapped, and those are exactly the changes the lower half produces.
 
-Three anchors, in order of authority: the invariants govern what the picture **means**, the reference implementation governs what it **looks like**, the redraw rules govern how it **survives iteration**.
+Three anchors, in order of authority: the invariants govern what the picture **means**, the board and the page govern what it **holds and shows**, the redraw rules govern how it **survives iteration**.
 
 ---
 
@@ -14,77 +14,87 @@ Three anchors, in order of authority: the invariants govern what the picture **m
 
 These are not style preferences. Break one and the picture stops being the thing both sides can point at.
 
-**A row is a person.** One row per named human or role that touches the flow. Not a department, not a system, not "the office". If the owner says "the office handles it", ask once for the name. A row nobody owns is one of the things this picture exists to expose.
+**A row is a person.** One row per named human or role that touches the flow. Not a department, not a system, not "the office". If the owner says "the office handles it", ask once for the name. A row nobody owns is one of the things this picture exists to expose. A step always sits in a person's row, and that row is its R; on the After, a step a machine does sits in the row of the person who presses its Confirm card.
 
 **A column is a stage.** A stage is a chunk of the flow with a name the owner already uses out loud (Enquiry, Quote, Build, Handover). Four to six columns is the working range. Past seven, the picture can no longer be read in one look, and one look was its only advantage over prose.
 
-**An arrow that crosses rows is a handoff.** Inside one row, consecutive steps are just sequence and carry little information. The moment a line leaves one row and lands in another, work changed hands, and that is where things get dropped. Handoffs are the load bearing content of the whole picture.
+**An arrow that crosses rows is a handoff.** Inside one row, consecutive steps are just sequence and carry little information. The moment a line leaves one row and lands in another, work changed hands, and that is where things get dropped. Handoffs are the load bearing content of the whole picture. A hand-off that crosses rows says what it goes through (its `via`: "the shop WhatsApp", "a slip on the counter"); the linter notes one that does not.
 
 **Below the people, a Systems band: a row is a place where records live, never a person.**
 
-- **On the Before board** the band is today, drawn by hand: one row per place records live now (the Excel order book, the accounting software, a paper book and a WhatsApp group), and in it a `rec today` box with the record's name and whose hands it passes, in the owner's words: `<div class="rec today"><b>订单</b><span>Mei 打进一行</span></div>`. No `data-rec`, nothing for the script to fill. This holds without a vault too.
-- **On the After board** the first row is the Data Hub; then one row per outside software that issues records; then one row per Channel (a WhatsApp group, a form's Intake Table), which holds no records. A record box sits in the row where it is born and in the column of the step that creates it: `rec home`. A later step that changes it gets a `rec chg` box in its own column, same row. A record copied into the Data Hub gets a `rec copy` box in the Data Hub row, in the column of its home. **Without a vault** the After band has no Data Hub row and no `rec copy`: one row per place records will live in the new way, as the owner names them, with `rec home` and `rec chg` boxes only.
+- **On the Before board** the band is today: one row per place records live now (the Excel order book, the accounting software, a paper book, a WhatsApp group), each a system row of kind `today`, named in the owner's words. This holds without a vault too.
+- **On the After board** a system row has one of four kinds: the **Data Hub** (`data-hub`, always the first row), **outside software** that issues records (`outside`), a **Channel** (`channel`: a WhatsApp group, a chat), and an **Intake Table** a form fills (`intake`). Channels and Intake Tables hold no records. A record's boxes are never drawn by hand: the page draws its home box in the row where it is born and the column of the step that creates it, a changed box for each later step that changes it, and a copy box in the Data Hub row when it is copied in. **Without a vault** the After band has no Data Hub row and no copies: one row per place records will live in the new way, as the owner names them.
 
-**Every arrow says which system the work lands in.** Order book, job card, a chat thread, a spreadsheet, somebody's memory. Put it on the source step as `data-system`. "Nowhere" is a legal and valuable answer on the Before: write `data-system="nowhere written down"` rather than leaving it blank, because that is exactly what the lower half is built to bite.
+**Every step says which system the work lands in.** Order book, job card, a chat thread, a spreadsheet, somebody's memory: on the Before it is the step's `system`. "Nowhere" is a legal and valuable answer: write `nowhere written down` rather than leaving it blank, because that is exactly what the lower half is built to bite.
 
-**Exceptions never go on the main line.** "If Ben is on leave the owner does it himself" is a branch, not the flow. Draw the branches and the picture turns to spaghetti, and a spaghetti picture has lost the only thing it had. Keep a running list of exceptions as they come up, park it in `draft.md` in the working folder under a heading of its own, tell the owner where they went, and hand the list to stage 6 where it becomes `## Special cases`. ⛔ Do not open a sixth file for them: the working folder has exactly five, and `draft.md` is the one that already holds everything waiting to be written up.
+**Exceptions never go on the main line.** "If Ben is on leave the owner does it himself" is a branch, not the flow. Draw the branches and the picture turns to spaghetti, and a spaghetti picture has lost the only thing it had. Keep a running list of exceptions as they come up, on the board's `meta` as `special_cases` (a `set` with the whole list, only you), tell the owner where they went, and it prints as `## Special cases`. ⛔ Do not open another file for them.
 
-> The one backward line allowed on the main picture is a **rework loop** that is part of the normal flow (a check that sends the job back a step, every time it fails, for everyone). Draw it dashed. Anything conditional on a particular person, a mood, or a rare customer is an exception, not a loop.
+> The one backward line allowed on the main picture is a **rework loop** that is part of the normal flow (a check that sends the job back a step, every time it fails, for everyone). It is a hand-off of kind `rework`, drawn dashed, and it does not count for the step order. Anything conditional on a particular person, a mood, or a rare customer is an exception, not a loop.
 
-**The status line has exactly two legal values.** One element, `id="flow-status"`, and no third wording:
+**The status line has exactly two legal values**, and the printer writes it, never a person:
 
-- `DRAFT · <date>` for stages 3 through 6
-- `Final · the canonical SOP is the md next door: <process-name>.md` once stage 6 has written the md
+- `DRAFT · <date>` while the map is printed from `draft.md`
+- `Final · the canonical SOP is the md next door: <process-name>.md` once it is printed from the filed note
 
-**Empty cells are information.** Never compress the grid to squeeze them out. A person who is empty in three stages out of four, or a stage where every box sits in one row, is precisely what the owner is meant to see.
+**Empty cells are information.** Never compress the grid to squeeze them out. A person who is empty in three stages out of four, or a stage where every card sits in one row, is precisely what the owner is meant to see.
 
-**A picture wider than the screen has to say it is wider than the screen.** The board scrolls sideways on purpose, but a column sliced off at the right edge reads exactly like the end of the process, and a scrollbar that only appears while the mouse moves says nothing at all. So the right edge of the board carries a fade that shows only while there is more content to the right of it, and clears once the board is scrolled to the end. Without it the owner approves a flow he has seen two thirds of, and the lower half gets handed a picture nobody actually read.
+**A picture wider than the screen has to say it is wider than the screen.** The board scrolls sideways on purpose, but a column sliced off at the right edge reads exactly like the end of the process. So the right edge of the board carries a fade that shows only while there is more content to the right of it, and clears once the board is scrolled to the end. The page does this itself. Without it the owner approves a flow he has seen two thirds of, and the lower half gets handed a picture nobody actually read.
 
-**The frame is English, the words in the boxes are the owner's.** The frame is what the file is made of: ids, class names, attribute names, the status line, and the legend sentence at the bottom. It stays English whatever language the room is speaking. The content is what the boxes say, step text and stage headers, and it goes down exactly as the owner says it, in his language. This picture ends up in front of the person who does the work, and a step tidied into better English is a step they have to translate back before they can follow it. (Lane labels are people's names, so they are simply whatever those people are called.)
+**The frame is English, the words on the cards are the owner's.** The frame is what the file is made of: ids, field names, the closed words, the status line, the legend. It stays English whatever language the room is speaking. The content is what the cards say, step text and stage headers, and it goes down exactly as the owner says it, in his language. This picture ends up in front of the person who does the work, and a step tidied into better English is a step they have to translate back before they can follow it. (Row labels are people's names, so they are simply whatever those people are called.)
 
-**The Before is today, the After is the decided new way.** A Before step box says what the person does now ("types the order into the Excel order book"), whatever the After says. An After step that does not change carries the Before's words exactly, so the map can mark it "same as today"; the Before steps still to change carry "changes in the After". An After step with today's words whose hand is a machine not built yet is not the same as today: the map marks it "same words, waiting on machine N", on both boards, until the registry reads that machine as built. The difference between the two boards is the list of what is still to land, which is the point of drawing both. Keep the two boards' rows and columns in the same order wherever the After allows it, so toggling between them shows what moved and nothing else.
+**The Before is today, the After is the decided new way.** A Before step says what the person does now ("types the order into the Excel order book"), whatever the After says. An After step that does not change carries the Before's words exactly, R included, so the map can mark it "same as today"; the Before steps still to change carry "changes in the After". An After step with today's words whose hand is a machine not built yet is not the same as today: the map marks it "same words, waiting on machine N", on both boards, until the registry reads that machine as built. The difference between the two boards is the list of what is still to land, which is the point of drawing both. Keep the two boards' rows and columns in the same order wherever the After allows it, so toggling between them shows what moved and nothing else.
 
-**Do not annotate the picture with your own conclusions.** The layout surfaces things on its own: three unrelated jobs all recorded in one order book, or a whole stage where nobody but the owner appears. Note what you notice and keep it to yourself. The lower half reads the Before with fresh eyes, and a finding the owner hears from an independent reader lands far harder than one you wrote onto the drawing yourself.
+**Do not annotate the picture with your own conclusions.** The layout surfaces things on its own: three unrelated jobs all recorded in one order book, or a whole stage where nobody but the owner appears. Note what you notice and keep it to yourself. The lower half reads the Before with fresh eyes, and a finding the owner hears from an independent reader lands far harder than one you wrote onto the board yourself. The linter's chips are not your annotation: they are rules, and the owner sees them as such.
 
 ---
 
-## 2. Reference implementation
+## 2. The board and the page
 
-The reference implementation is a file, not a code block: [flow-template.html](flow-template.html). **Copy it to the working folder as `flow.html` at stage 3, then replace the Before board's layout** (the part inside `<div class="boardwrap" data-map="before">`'s `<div class="grid">`) with today's flow, and empty the After board's grid down to its column heads until stage 5. Keep its `<style>`, its `<script id="sop-render">` and its data block `<script type="application/json" id="sop-data">` exactly as they are (the block is rewritten by `render`, never by hand): they are what every SOP map in the folder shares, and the acceptance script checks that they have not drifted. ⛔ Do not ship a picture that still says "Aisha". Without a vault the After board is drawn too, at stage 5, with the same layout rules; its Systems band holds only the real places the owner uses or names, never a Data Hub row. Once the note's tables are record-only (no `Hand` column), `render` also cuts every `data-shape="vault"` element and every `/*vault*/` part of the script out of the file, so the map the owner keeps carries no vault vocabulary even in its source.
+**The board** is `board.json` in the working folder, one file holding both boards, its shape fixed by `studio/board.schema.json`. `studio.py start` creates it the first time, with the mode (`vault` or `no-vault`) and empty boards. What you put on it, through `studio.py apply`:
 
-### How the layout is written
+- **Rows** (`add-lane`): a person row for each person (`kind: person`; its `role` set by you from the person's `Company role:` line, never on the page), and a system row for each place records live (`kind: system`, `sys` one of `today` on the Before, `data-hub`, `outside`, `channel`, `intake` on the After; an `outside` row with a vault carries its `IT-Systems/` page as `it_page`).
+- **Columns** (`add-stage`), in flow order.
+- **Steps** (`add-step` into a person row and a column, then `set` on its fields): `text` (the owner's words), `A`, `C`, `I` (a dash when nobody), `done`, `read_first`; on the Before its `system`; on the After its `hand`, `hand_name`, `batch`, `writes`, `reads`, `class`, `approve_rule` and `menu_action`, as [data-flow.md](data-flow.md) says. Always write `A` on the step, the owner's name included: the printer prints it as it stands.
+- **Hand-offs** (`link`), from step to step, with `via` and `kind` (`handoff` or `rework`).
+- **Records** (`add-record`, After only, from stage 6) and **gaps today** (`add-gap`, Before only).
+- `Trigger`, `Finished when`, the title, the owner's row, the stage and the three lists (`only_owner`, `special_cases`, `unresolved`, each as a whole list) are `set` on `meta`, by you only.
+- **The After's start** (`seed-after`, once, while the After is empty): a copy of the Before's people's rows with their ids, its stages, steps and hand-offs. A person's row keeps one id on both boards, so a `role` set on it applies to both.
 
-- **Cells are positional.** After each `.lane` label come exactly N `.cell` siblings, one per column, in order, **including the empty ones**. Never delete an empty `.cell`; the grid counts on it.
-- **Columns**: one `.head` per stage after the empty corner head, and `grid-template-columns:150px repeat(N,minmax(216px,1fr))` on `.grid` with N the number of stages.
-- **A step**: `<div class="step" id="sN" data-step="N" data-to="sM" data-system="Order book">the owner's words</div>` inside the cell for that (person, stage) pair. `data-step` is the step's number in that board's table (the Before table on the Before board, the After table on the After board). Ids are `bN` on the Before board and `sN` on the After board, so `data-to` never points across boards. The script writes `STEP N` and the "lands in" line around the words, and on the After board the badge, the reads and writes and the yellow tag. Two steps in one cell stack and get a short vertical wire.
-- **A handoff**: `data-to` and `data-system` on the **source** step. No coordinates anywhere: the page measures the live boxes and routes every wire.
-- **The Systems band**: `<div class="band">Systems · where records live</div>`, then each system row as `<div class="lane sys">Name<span>what is born here</span></div>` plus N `<div class="cell sys">` cells.
-- **A record box**: `<div class="rec home" data-rec="Order"></div>` (or `rec chg`, `rec copy`), empty: the label comes from the Records table. `data-rec` is the record's name exactly as the Records table writes it.
-- **A Channel box**: `<div class="chan" data-source="订单群">what arrives there, in the owner's words</div>`. `data-source` is exactly the name after `Watcher @` in the Data flow.
-- **The write lines find their own target** on the After board: a `creates` drops down the step's column to the nearest `rec home` of that record, a `changes` to the nearest `rec chg` (else the home). A Watcher's dotted line comes up from its Channel box. A Pipe's thick dashed line runs from the home to the `rec copy`. If a box is missing, `render` says which one, and on which board.
+Without a vault the board refuses every machine word: no `data-hub` row, every hand `-`, every route `-` or `none`, no roles, no menu action.
 
-### Hard requirements (a later edit must not break these)
+**The tables are printed from the board.** `studio.py tables` (it runs `sopboard.py tables`) writes the Before table, `Gaps today`, the `After` table, `## Data flow` and `## Records` into `draft.md`, numbered in flow order (the step with no hand-off in first, then along the hand-offs, ties by column then position; a rework loop does not count). Print at each lock and at the finish. Never edit the printed region by hand: the next print replaces it.
 
-- **No network.** No CDN, no linked webfont, no remote image. The page must render identically with the machine offline.
-- **Opens by double clicking.** A plain `file://` load: inline style, inline scripts, no modules, no fetch. The data rides inside the page.
-- **Wide content scrolls inside `.board`, never the page**, and while there is more to the right, the fade on `.boardwrap` shows it. The page's script sets the board's minimum width from the number of columns and toggles the fade on draw and on scroll.
-- **Readable in light and dark.** Every colour comes from a custom property on `:root`, redefined under `prefers-color-scheme: dark`. Never hardcode a hex in the markup.
+**The page** is `studio/index.html`, shipped in this skill, one page in two modes:
+
+- **Live**, served by `studio/server.py` during the sitting: the owner drags cards, edits words, toggles Before and After, opens the Master Table, sends you messages, and switches the stand-in on or off (SKILL.md, the Studio section). Every save is linted and the page draws the findings; it holds no rule of its own.
+- **Read-only**, the filed `flow.html`, written by `sopflow.py render <note> <closet>/flow.html` from the note's tables plus the `board.json` beside it, with everything it shows computed and carried inside the file. ⛔ Never write or edit it any other way.
+
+### What the filed page must do (a later change must not break these)
+
+- **No network.** No CDN, no linked webfont, no remote image, no call home. It renders identically with the machine offline.
+- **Opens by double clicking.** A plain `file://` load: everything rides inside the page.
+- **No drag, no chat, no save.** It is a picture of the note, not a draft.
+- **Wide content scrolls inside the board, never the page**, with the right-edge fade (above).
+- **Readable in light and dark.**
 - **Two switches, one file.** `Map` and `Master Table` switch between the picture and the table; `Before · today` and `After · decided` switch between the boards, and the Master Table follows the same switch. The page opens on the Before; `flow.html#after` opens on the After, `#table` on the table, `#table-open` with every row expanded, and they combine (`#after-table-open`). The After's Master Table has one row per step (number, who, the new way, hand, tag); a click opens what it reads and writes, where each record is born and how it reaches the Data Hub, the machines it uses, whether it already reads as today, and its Read first page; it filters by person, by record, by steps waiting on a machine not built, and by steps not landed yet. The Before's Master Table shows each step with whether it stays or changes in the After.
+- **Without a vault, no vault word anywhere**, source included: `render` cuts the page's vault parts out of the file rather than hiding them.
+
+### Maps from before the Studio
+
+An SOP filed before this page existed has an older `flow.html`, hand-drawn HTML. It keeps opening as it is and is never rewritten behind anyone's back. When a later sitting changes that SOP, `render` refuses to overwrite the old map and says `old map: convert with --convert on the owner's yes`. Ask him once; on his yes run it again with `--convert`, which writes the new page and keeps the old one beside it as `flow.old.html`. On no, the old map stays as it was.
 
 ## 3. Redraw rules
 
 Stage 4 can run many rounds. These rules are what keep the picture trustworthy across all of them.
 
-**Edit `flow.html` in place. Never regenerate the whole file.** A regenerated file quietly loses the small corrections the owner accumulated and reshuffles things he had already accepted. He notices, and after that he stops believing the picture reflects what he said.
+**Change the board, never rebuild it.** Every change is a small operation on stable ids. A board rebuilt whole quietly loses the small corrections the owner made on the page and reshuffles things he had already accepted. He notices, and after that he stops believing the picture reflects what he said.
 
-**Row order and column order are frozen** unless the flow itself changed. Do not reorder because a new step would make it tidier. The owner navigates the picture by where things sit, and rearranging costs him that for nothing.
+**Never overwrite his change.** When `apply` is refused because he changed the same field since you last read the board, read it again: his change stands unless he says otherwise. A removal of two or more steps waits for his press on the page.
 
-**Ids are permanent, step numbers are not.** If a step is deleted, leave the surviving `id`s alone; reusing or renumbering them means rechecking every `data-to` in the file. `data-step` follows its table's `#`: the Before board's numbers are settled when the Before is locked at stage 4, the After board's at the finish, with the Data flow's `Step` column in the same breath.
+**Row order and column order are frozen** unless the flow itself changed. Do not `reorder` because a new step would make it tidier. The owner navigates the picture by where things sit, and rearranging costs him that for nothing.
 
-**Render after every change to the tables.** `sopflow.py render draft.md flow.html` during the sitting, or the note at the finish. It touches the data block only, so the hand-drawn layout of both boards survives every render.
+**Ids are permanent, step numbers are not.** Ids (`T`, `L`, `S`, `K`, `R`) are never reused, so a deleted card leaves the others alone. Step numbers are printed, in flow order: the Before's are settled when it is locked at stage 4, the After's at the finish, with the Data flow's `Step` column in the same breath.
 
-**Bump the version every round.** `id="flow-version"` goes v1, v2, v3. It is how both sides refer to a round out loud ("in v2 you had Ben checking it himself").
+**Say what you changed.** After a change, say in one line what moved ("Ben's check is now in the Delivery column"); the page shows it when he looks at it again. Refer to a round by what changed in it, not by a number.
 
-**The owner refreshes the browser himself.** No `<meta http-equiv="refresh">`, no auto reload, no polling. A forced refresh resets his scroll position and flashes the page, and both are an interruption in the middle of a conversation being had over that picture. Say "saved, refresh when you want to look" and keep talking.
-
-**Match a picture that already exists.** Before drawing v1, check the SOP folder for a finished `<name>/flow.html` from an earlier run. If one is there, take its palette, class names, and layout. This costs nothing, and the second SOP looking like the first is most of what makes the folder feel like one system instead of a pile.
+**One page for every SOP.** Every map in the folder is the same page, so the second SOP looks like the first without anyone matching it by hand.

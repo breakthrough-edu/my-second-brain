@@ -1,0 +1,852 @@
+{
+ "schema": 1,
+ "rev": 0,
+ "meta": {
+  "process": "接单到收款",
+  "title": "滤芯订单从接单到收款",
+  "trigger": "客户在订单群发来型号和数量",
+  "finished_when": "签好的送货单在公司群, 会计软件里这张 invoice 已记上收款",
+  "mode": "vault",
+  "owner_lane": "L1",
+  "stage": 3,
+  "locked": {
+   "before": false,
+   "after": false
+  }
+ },
+ "boards": {
+  "before": {
+   "lanes": [
+    {
+     "id": "L1",
+     "name": "Tan",
+     "kind": "person",
+     "role": "owner"
+    },
+    {
+     "id": "L2",
+     "name": "Mei",
+     "kind": "person",
+     "role": "manager"
+    },
+    {
+     "id": "L3",
+     "name": "Raj",
+     "kind": "person",
+     "role": ""
+    },
+    {
+     "id": "L4",
+     "name": "记账员",
+     "kind": "person",
+     "role": "manager"
+    },
+    {
+     "id": "L5",
+     "name": "Excel 订单簿",
+     "kind": "system",
+     "sys": "today"
+    },
+    {
+     "id": "L6",
+     "name": "纸本 · 公司群",
+     "kind": "system",
+     "sys": "today"
+    },
+    {
+     "id": "L7",
+     "name": "会计软件",
+     "kind": "system",
+     "sys": "today"
+    },
+    {
+     "id": "L8",
+     "name": "网上银行",
+     "kind": "system",
+     "sys": "today"
+    }
+   ],
+   "stages": [
+    {
+     "id": "S1",
+     "name": "接单"
+    },
+    {
+     "id": "S2",
+     "name": "备货"
+    },
+    {
+     "id": "S3",
+     "name": "送货"
+    },
+    {
+     "id": "S4",
+     "name": "开票"
+    },
+    {
+     "id": "S5",
+     "name": "收款"
+    }
+   ],
+   "steps": [
+    {
+     "id": "T1",
+     "lane": "L2",
+     "stage": "S1",
+     "text": "看订单群, 把型号和数量打进 Excel 订单簿",
+     "A": "Tan",
+     "C": "-",
+     "I": "-",
+     "done": "订单簿多一行: 客户、型号、数量",
+     "read_first": "[[产品型号表]]",
+     "system": "Excel 订单簿",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T2",
+     "lane": "L2",
+     "stage": "S2",
+     "text": "排明天的送货: 在每张订单旁写上送货日期",
+     "A": "Tan",
+     "C": "-",
+     "I": "Raj",
+     "done": "订单簿那一行有送货日期",
+     "read_first": "[[送货路线]]",
+     "system": "Excel 订单簿",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T3",
+     "lane": "L3",
+     "stage": "S2",
+     "text": "问 Mei 今天要送哪几单, 照单捡货装车",
+     "A": "Tan",
+     "C": "Mei",
+     "I": "-",
+     "done": "车上的货跟今天的单对得上",
+     "read_first": "-",
+     "system": "nowhere written down",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T4",
+     "lane": "L3",
+     "stage": "S3",
+     "text": "送到客户店里, 客户在送货单上签名",
+     "A": "Tan",
+     "C": "-",
+     "I": "-",
+     "done": "送货单上有客户签名",
+     "read_first": "-",
+     "system": "纸本送货单",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T5",
+     "lane": "L3",
+     "stage": "S3",
+     "text": "把签好的送货单拍照发到公司群",
+     "A": "Tan",
+     "C": "-",
+     "I": "Tan",
+     "done": "公司群里有那张签名送货单的照片",
+     "read_first": "-",
+     "system": "公司 WhatsApp 群",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T6",
+     "lane": "L1",
+     "stage": "S4",
+     "text": "照订单和签收, 在会计软件开 invoice",
+     "A": "Tan",
+     "C": "-",
+     "I": "Mei",
+     "done": "会计软件里有这张 invoice",
+     "read_first": "-",
+     "system": "会计软件",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T7",
+     "lane": "L2",
+     "stage": "S4",
+     "text": "从会计软件下载 invoice PDF, 发到客户的 WhatsApp",
+     "A": "Tan",
+     "C": "-",
+     "I": "-",
+     "done": "客户的 WhatsApp 里有那份 PDF",
+     "read_first": "-",
+     "system": "客户的 WhatsApp",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T8",
+     "lane": "L4",
+     "stage": "S5",
+     "text": "对银行户口, 在会计软件把收到的款记到对应的 invoice",
+     "A": "Tan",
+     "C": "-",
+     "I": "Tan",
+     "done": "会计软件里那张 invoice 显示已收",
+     "read_first": "-",
+     "system": "会计软件",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T9",
+     "lane": "L2",
+     "stage": "S5",
+     "text": "每周一看哪几张 invoice 过了 30 天还没收到, 逐个 WhatsApp 催",
+     "A": "Tan",
+     "C": "-",
+     "I": "Tan",
+     "done": "每个过期的客户都收到一则催款讯息",
+     "read_first": "-",
+     "system": "客户的 WhatsApp",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    }
+   ],
+   "links": [
+    {
+     "id": "K1",
+     "from": "T1",
+     "to": "T2",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K2",
+     "from": "T2",
+     "to": "T3",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K3",
+     "from": "T3",
+     "to": "T4",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K4",
+     "from": "T4",
+     "to": "T5",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K5",
+     "from": "T5",
+     "to": "T6",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K6",
+     "from": "T6",
+     "to": "T7",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K7",
+     "from": "T7",
+     "to": "T8",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K8",
+     "from": "T8",
+     "to": "T9",
+     "via": "",
+     "kind": "handoff"
+    }
+   ],
+   "layout": {
+    "order": {
+     "lanes": [
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L5",
+      "L6",
+      "L7",
+      "L8"
+     ],
+     "stages": [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5"
+     ]
+    },
+    "slot": {
+     "T1": 0,
+     "T2": 0,
+     "T3": 0,
+     "T4": 0,
+     "T5": 1,
+     "T6": 0,
+     "T7": 0,
+     "T8": 0,
+     "T9": 0
+    }
+   }
+  },
+  "after": {
+   "lanes": [
+    {
+     "id": "L1",
+     "name": "Tan",
+     "kind": "person",
+     "role": "owner"
+    },
+    {
+     "id": "L2",
+     "name": "Mei",
+     "kind": "person",
+     "role": "manager"
+    },
+    {
+     "id": "L3",
+     "name": "Raj",
+     "kind": "person",
+     "role": ""
+    },
+    {
+     "id": "L4",
+     "name": "记账员",
+     "kind": "person",
+     "role": "manager"
+    },
+    {
+     "id": "L9",
+     "name": "Data Hub",
+     "kind": "system",
+     "sys": "data-hub"
+    },
+    {
+     "id": "L10",
+     "name": "会计软件",
+     "kind": "system",
+     "sys": "outside",
+     "it_page": "[[会计软件]]"
+    },
+    {
+     "id": "L11",
+     "name": "网上银行",
+     "kind": "system",
+     "sys": "outside",
+     "it_page": "[[网上银行]]"
+    },
+    {
+     "id": "L12",
+     "name": "WhatsApp 订单群",
+     "kind": "system",
+     "sys": "channel"
+    }
+   ],
+   "stages": [
+    {
+     "id": "S6",
+     "name": "接单"
+    },
+    {
+     "id": "S7",
+     "name": "备货"
+    },
+    {
+     "id": "S8",
+     "name": "送货"
+    },
+    {
+     "id": "S9",
+     "name": "开票"
+    },
+    {
+     "id": "S10",
+     "name": "收款"
+    }
+   ],
+   "steps": [
+    {
+     "id": "T10",
+     "lane": "L2",
+     "stage": "S6",
+     "text": "看订单群 watcher 起草的订单卡, 对了就按确认",
+     "A": "Tan",
+     "C": "-",
+     "I": "-",
+     "done": "Data Hub 多一张订单: 客户、型号、数量",
+     "read_first": "[[产品型号表]]",
+     "hand": "Watcher",
+     "hand_name": "WhatsApp 订单群",
+     "batch": "每天两次",
+     "writes": [
+      {
+       "record": "R1",
+       "verb": "creates",
+       "field": "",
+       "in": ""
+      }
+     ],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T11",
+     "lane": "L2",
+     "stage": "S7",
+     "text": "排明天的送货: 在群里跟 Gate bot 说每张订单的送货日期, Tan 批了才写进去",
+     "A": "Tan",
+     "C": "-",
+     "I": "Raj",
+     "done": "那张订单有送货日期",
+     "read_first": "[[送货路线]]",
+     "hand": "Gate bot",
+     "hand_name": "",
+     "batch": "",
+     "writes": [
+      {
+       "record": "R1",
+       "verb": "changes",
+       "field": "送货日期",
+       "in": ""
+      }
+     ],
+     "reads": [],
+     "class": [
+      "approve"
+     ],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T12",
+     "lane": "L3",
+     "stage": "S7",
+     "text": "问 Gate bot 今天要送哪几单, 照单捡货装车",
+     "A": "Tan",
+     "C": "-",
+     "I": "-",
+     "done": "车上的货跟今天的单对得上",
+     "read_first": "-",
+     "hand": "Gate bot",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [
+      {
+       "record": "R1",
+       "view": "",
+       "lane": ""
+      }
+     ],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T13",
+     "lane": "L3",
+     "stage": "S8",
+     "text": "送到客户店里, 客户在送货单上签名",
+     "A": "Tan",
+     "C": "-",
+     "I": "-",
+     "done": "送货单上有客户签名",
+     "read_first": "-",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T14",
+     "lane": "L3",
+     "stage": "S8",
+     "text": "把签好的送货单拍照发给 Gate bot, 按卡确认记成这张订单的送货",
+     "A": "Tan",
+     "C": "-",
+     "I": "Tan",
+     "done": "Data Hub 里那张订单有一笔送货, 附签名照片",
+     "read_first": "-",
+     "hand": "Gate bot",
+     "hand_name": "",
+     "batch": "",
+     "writes": [
+      {
+       "record": "R2",
+       "verb": "creates",
+       "field": "",
+       "in": ""
+      }
+     ],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T15",
+     "lane": "L1",
+     "stage": "S9",
+     "text": "照订单和签收, 让 Session 在会计软件开好 invoice, 看过才按开出",
+     "A": "Tan",
+     "C": "-",
+     "I": "Mei",
+     "done": "会计软件里有这张 invoice",
+     "read_first": "-",
+     "hand": "Session",
+     "hand_name": "",
+     "batch": "",
+     "writes": [
+      {
+       "record": "R3",
+       "verb": "creates",
+       "field": "",
+       "in": ""
+      }
+     ],
+     "reads": [
+      {
+       "record": "R1",
+       "view": "",
+       "lane": ""
+      },
+      {
+       "record": "R2",
+       "view": "",
+       "lane": ""
+      }
+     ],
+     "class": [
+      "money"
+     ],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T16",
+     "lane": "L2",
+     "stage": "S9",
+     "text": "从会计软件下载 invoice PDF, 发到客户的 WhatsApp",
+     "A": "Tan",
+     "C": "-",
+     "I": "-",
+     "done": "客户的 WhatsApp 里有那份 PDF",
+     "read_first": "-",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [
+      {
+       "record": "R3",
+       "view": "",
+       "lane": ""
+      }
+     ],
+     "class": [
+      "outward"
+     ],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T17",
+     "lane": "L4",
+     "stage": "S10",
+     "text": "对银行户口, 在会计软件把收到的款记到对应的 invoice",
+     "A": "Tan",
+     "C": "-",
+     "I": "Tan",
+     "done": "会计软件里那张 invoice 显示已收",
+     "read_first": "-",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [
+      {
+       "record": "R4",
+       "verb": "creates",
+       "field": "",
+       "in": ""
+      }
+     ],
+     "reads": [
+      {
+       "record": "R5",
+       "view": "",
+       "lane": ""
+      }
+     ],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T18",
+     "lane": "L2",
+     "stage": "S10",
+     "text": "每周一问 Gate bot 哪几张 invoice 过了 30 天还没收到, 逐个 WhatsApp 催",
+     "A": "Tan",
+     "C": "-",
+     "I": "Tan",
+     "done": "每个过期的客户都收到一则催款讯息",
+     "read_first": "-",
+     "hand": "Gate bot",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [
+      {
+       "record": "R3",
+       "view": "",
+       "lane": ""
+      },
+      {
+       "record": "R4",
+       "view": "",
+       "lane": ""
+      }
+     ],
+     "class": [
+      "outward"
+     ],
+     "approve_rule": "",
+     "menu_action": ""
+    }
+   ],
+   "links": [
+    {
+     "id": "K9",
+     "from": "T10",
+     "to": "T11",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K10",
+     "from": "T11",
+     "to": "T12",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K11",
+     "from": "T12",
+     "to": "T13",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K12",
+     "from": "T13",
+     "to": "T14",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K13",
+     "from": "T14",
+     "to": "T15",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K14",
+     "from": "T15",
+     "to": "T16",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K15",
+     "from": "T16",
+     "to": "T17",
+     "via": "",
+     "kind": "handoff"
+    },
+    {
+     "id": "K16",
+     "from": "T17",
+     "to": "T18",
+     "via": "",
+     "kind": "handoff"
+    }
+   ],
+   "layout": {
+    "order": {
+     "lanes": [
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L9",
+      "L10",
+      "L11",
+      "L12"
+     ],
+     "stages": [
+      "S6",
+      "S7",
+      "S8",
+      "S9",
+      "S10"
+     ]
+    },
+    "slot": {
+     "T10": 0,
+     "T11": 0,
+     "T12": 0,
+     "T13": 0,
+     "T14": 1,
+     "T15": 0,
+     "T16": 0,
+     "T17": 0,
+     "T18": 0
+    }
+   }
+  }
+ },
+ "records": [
+  {
+   "id": "R1",
+   "name": "Order",
+   "born_in": "L9",
+   "route": "-",
+   "platform": "",
+   "unverified": false
+  },
+  {
+   "id": "R2",
+   "name": "Delivery",
+   "born_in": "L9",
+   "route": "-",
+   "platform": "",
+   "unverified": false
+  },
+  {
+   "id": "R3",
+   "name": "Invoice",
+   "born_in": "L10",
+   "route": "api",
+   "platform": "",
+   "unverified": false
+  },
+  {
+   "id": "R4",
+   "name": "Payment",
+   "born_in": "L10",
+   "route": "api",
+   "platform": "",
+   "unverified": false
+  },
+  {
+   "id": "R5",
+   "name": "Bank transaction",
+   "born_in": "L11",
+   "route": "none",
+   "platform": "",
+   "unverified": false
+  }
+ ],
+ "gaps": [],
+ "special_cases": [
+  "Raj 请假那天, Tan 自己送。"
+ ],
+ "only_owner": [
+  {
+   "step": "T6",
+   "why": "access",
+   "text": "Step 6, 开 invoice (access): 只有 Tan 有会计软件的开单权限。"
+  }
+ ],
+ "unresolved": [
+  "会计软件的 API key 开在谁的帐号下还没定 (只有 Tan 的帐号开得出)。"
+ ],
+ "hi": {
+  "L": 12,
+  "S": 10,
+  "T": 18,
+  "K": 16,
+  "R": 5,
+  "G": 0
+ },
+ "history": []
+}

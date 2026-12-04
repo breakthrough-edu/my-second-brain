@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-roster.py - print each business wing's Machinery Roster from that wing's SOPs.
+roster.py: print each business wing's Machinery Roster from that wing's SOPs.
 
 WHAT IT IS
     One page per business wing, that lists every machine its SOPs need (Pipe,
@@ -25,8 +25,12 @@ WHAT IT IS
     versions printed, for the owner to rule.
 
     When it prints, it also re-stamps the data block of every SOP's map with
-    the wing's machine numbers, so the number on a map and the `#` here are
-    one number. It touches nothing else in a map.
+    the wing's machine numbers and the built count, so the number on a map
+    and the `#` here are one number. A new page (the Studio page, with a
+    `studio-data` block) is reprinted through `sopflow.py render`, which fills
+    `printed.machines` and `printed.built`; an old map (a `sop-data` block
+    only) is stamped the old way through `sopflow.py render --restamp-old`
+    while any exist. It touches nothing else in a map.
 
     One roster per wing. A wing is a top folder of the vault
     that holds a `_SOP-Menu.md`; each wing's roster reads only that wing's
@@ -74,6 +78,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 PAYLOAD = os.path.dirname(os.path.dirname(HERE))
 sys.path.insert(0, os.path.join(PAYLOAD, "skills", "breakthrough-sop-builder", "scripts"))
 import sopflow  # noqa: E402
+import sopboard  # noqa: E402
 
 SKIP_TOP = ("00_Inbox", "98_Archive", "99_Meta")
 ROSTER_NAME = "Machinery-Roster.md"
@@ -347,6 +352,24 @@ class Roster:
     def numbers(self):
         return {k: self.machines[k]["n"] for k in self.order}
 
+    def menu_actions(self, note):
+        """{step number: factory menu action} for one SOP, read from the
+        filed board.json beside it (the only place `menu_action` lives),
+        joined to the note's steps the way render joins them.
+        No board.json, or one that does not read, gives nothing, so
+        every Gate bot writing outside software reads as waiting."""
+        bj = sopboard.board_json_for(note.path)
+        if not bj:
+            return {}
+        try:
+            board, _, errors = sopboard.board_from_note(note.path, vault=self.vault, board_json=bj)
+        except (OSError, ValueError, KeyError):
+            return {}
+        if errors:
+            return {}
+        v = sopboard.View(board, note.flow_on)
+        return {v.num[sid]: (v.steps[sid].get("menu_action") or "").strip() for sid in v.order}
+
     # ---------------------------------------------------------- words
     def steps_text(self, g):
         used = [(note, steps) for note, steps in g["uses"] if steps]
@@ -395,7 +418,8 @@ class Roster:
             layer3 = []
             for note, row, step in money:
                 who = self.confirmer(note, step)[0]
-                boss = note.owner or "the owner"
+                # the step's A presses Approve on a step with a class
+                boss = sopflow.approver(note, step)
                 if sopflow.norm(who) == sopflow.norm(boss):
                     layer3.append("%s: %s presses and approves in one, so the separate press stands in for it" % (ref(note, row["n"]), who))
                 else:
@@ -468,23 +492,26 @@ class Roster:
         return out
 
     def confirmer(self, note, step):
-        """Who presses a Watcher's Confirmation Card for one step.
-        Only someone who
-        can already add a row to the table presses: the owner, or a manager
-        given edit on it. Staff never press (the Staff role adds and changes only its own rows), so the step's
-        R never does: the step's A does (the owner when A is blank). The card
-        lives only in Lark, so A needs a Lark account; going up the chain is
-        done in the table, by writing someone higher in A, up to the owner.
-        No new column. Returns (who, why, needs_lark)."""
-        a = sopflow.approver(note, step)
-        a_on = self.on_lark().get(sopflow.norm(a))
-        if a_on:
-            return a, None, False
-        if a_on is None:
-            why = "it is not written down that %s uses Lark (ask, and write `Lark: yes` or `Lark: no` on %s's page)" % (a, a)
+        """Who presses a Watcher's Confirmation Card for one step: the
+        step's R. The step's A presses Approve, and only on a step with
+        a class. Only someone who can already add a row to the table presses:
+        the owner, or a manager given edit on it. Staff never press (the Staff role adds and changes only its own rows), so a
+        Watcher's R is the owner, a Lead or a Manager, never Staff (the
+        checker's CONFIRM-STAFF floor). The card lives only in Lark, so R
+        needs a Lark account; going up the chain is done in the table, by
+        writing someone higher in that step's R, up to the owner. No new
+        column. Returns (who, why, needs_lark)."""
+        r = sopflow.strip_link((step or {}).get("r", ""))
+        if r in sopflow.EMPTY:
+            r = note.owner or "the owner"
+        r_on = self.on_lark().get(sopflow.norm(r))
+        if r_on:
+            return r, None, False
+        if r_on is None:
+            why = "it is not written down that %s uses Lark (ask, and write `Lark: yes` or `Lark: no` on %s's page)" % (r, r)
         else:
-            why = "%s does not use Lark" % a
-        return a, why, True
+            why = "%s does not use Lark" % r
+        return r, why, True
 
     def confirmers(self, g):
         out = []
@@ -492,9 +519,9 @@ class Roster:
             if not row["writes"]:
                 continue
             who, why, need = self.confirmer(note, step)
-            line = who if not why else "%s (%s, the step's A, but %s)" % (who, ref(note, row["n"]), why)
+            line = who if not why else "%s (%s, the step's R, but %s)" % (who, ref(note, row["n"]), why)
             if need:
-                line += ". %s needs a Lark account for this, and must already be able to add these rows; without that, write someone higher in that step's A, up to %s" % (who, note.owner or "the owner")
+                line += ". %s needs a Lark account for this, and must already be able to add these rows; without that, write someone higher in that step's R, up to %s" % (who, note.owner or "the owner")
             if line not in [x[1] for x in out]:
                 out.append((who, line))
         return out
@@ -662,14 +689,27 @@ class Roster:
         for note, _, rows in self.sops:
             st = {s["n"]: s for s in note.steps}
             recs = sopflow.record_index(note)
+            menu = None
             for n, row in sorted(rows.items()):
                 for w in row["writes"]:
                     rec = recs.get(sopflow.norm(w["record"]))
-                    if rec and not sopflow.is_hub(rec) and row["hand_kind"] in ("Session", "Gate bot"):
+                    if rec and not sopflow.is_hub(rec) and row["hand_kind"] == "Session":
                         who = sopflow.strip_link(st.get(n, {}).get("r", ""))
-                        hand = "%s's Session" % who if row["hand_kind"] == "Session" else "the Gate bot"
                         a("| A way for %s to write into %s | %s is decided as \"%s %s\". The first version has no ready connection for it; until there is one, that work stays by hand as the Before says | waits for the repo |" % (
-                            cell(hand), cell(rec["born_in"]), cell(ref(note, n)), w["verb"], cell(w["record"])))
+                            cell("%s's Session" % who), cell(rec["born_in"]), cell(ref(note, n)), w["verb"], cell(w["record"])))
+                    elif rec and not sopflow.is_hub(rec) and row["hand_kind"] == "Gate bot":
+                        # a Gate bot writes into outside software through
+                        # the factory menu; until its action is named there,
+                        # the step waits on the product, not on the repo
+                        if menu is None:
+                            menu = self.menu_actions(note)
+                        act = menu.get(n, "")
+                        if act:
+                            a("| A way for the Gate bot to write into %s | %s is decided as \"%s %s\", through the factory menu action `%s` | on the menu |" % (
+                                cell(rec["born_in"]), cell(ref(note, n)), w["verb"], cell(w["record"]), cell(act)))
+                        else:
+                            a("| A way for the Gate bot to write into %s | %s is decided as \"%s %s\". The factory menu has no action for it yet; until it has one, that work stays by hand as the Before says | waiting on the product: menu action |" % (
+                                cell(rec["born_in"]), cell(ref(note, n)), w["verb"], cell(w["record"])))
         a("| Each person's permissions in the Data Hub | A Gate bot and a Watcher write as the person, so what anyone can do is set on the person, not on the bot. See the last table | set when the tables are built |")
         if recs_hub:
             names = ", ".join("%s (%s)" % (k, v) for k, v in recs_hub.items())
@@ -792,7 +832,7 @@ class Roster:
             out.append(("Never grants", NEVER["Watcher"]))
             out.append(("Card", self.batch_line(g)))
             out.append(("Confirmation Card goes to", "%s. ⬜ Backup confirmer" % "; ".join(line for _, line in conf)))
-            out.append(("Who may press", "only someone who can already add a row to %s: the owner, or a manager given edit on it. Staff never press (the Staff role adds and changes only its own rows), so a step's R does not press its card: its A does" % recs))
+            out.append(("Who may press", "only someone who can already add a row to %s: the owner, or a manager given edit on it. Staff never press (the Staff role adds and changes only its own rows), so a step's R presses its Confirmation Card and must be the owner or a manager; the step's A presses Approve, and only on a step with a class" % recs))
             out.append(("With no Backup confirmer", "a company of one: the card goes to %s alone, is reminded once at Overdue hours, and expires at 7 days with one line naming how many rows and from when. With a Backup confirmer, the card moves to them at twice the Overdue hours. Nothing is ever written without a press" % owner))
             out.append(("Further approval", self.approvals(g)))
             out.append(("Same record never written twice, by", "the message id in %s (not a file name, not a time), then `Source Ref` in the table before the write. The same order sent twice is caught by the table's own natural key and marked \"looks like one already there\" for the person to decide" % g["source"]))
@@ -897,7 +937,7 @@ class Roster:
                         continue
                     if w["verb"] == "creates" and row["hand_kind"] == "Watcher":
                         # the record is written as whoever presses the card, the
-                        # step's A, never its R (staff never press)
+                        # step's R (staff never press)
                         who = person(self.confirmer(note, st.get(n, {}))[0])
                         if who and who != owner:
                             put(who, rec["name"], "add (through the watcher's card)")
@@ -929,6 +969,10 @@ class Roster:
             qs.append("**How does %s connect?** Ask the vendor: is there an API, or can it export a file on a schedule? Until then %s cannot be built." % (s, name))
         regs = set(self.built.error_lines()) if self.built.connected else set()
         for note, _, _ in self.sops:
+            # a floor of the checker (CONFIRM-STAFF, say) blocks finalize;
+            # a filed SOP that carries one is named here, step and all
+            for f in getattr(note, "floors", []):
+                qs.append("**%s: %s**" % (sop_name(note), f))
             for w in note.warnings:
                 if w.startswith("⚠️") and w not in regs:
                     qs.append("%s: %s" % (sop_name(note), w))
@@ -1063,7 +1107,12 @@ def main(argv=None):
                     if not os.path.isfile(html):
                         print("no map beside %s (looked for %s)" % (note.name, os.path.relpath(html, vault)))
                         continue
+                    # a new page is reprinted whole by render (printed.machines,
+                    # printed.built); an old map keeps the old stamp until the
+                    # owner says yes to converting it
                     cmd = ["render", note.path, html, "--vault", vault, "--numbers", tmp, "--date", date]
+                    if sopflow.is_old_map(html):
+                        cmd.append("--restamp-old")
                     if args.built:
                         cmd += ["--built-state", args.built]
                     rc = sopflow.main(cmd)

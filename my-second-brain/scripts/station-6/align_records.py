@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-align_records.py - Station 6's closing step: make an SOP's record names the
+align_records.py: Station 6's closing step: make an SOP's record names the
 real Data Hub table names.
 
 WHY
@@ -48,9 +48,9 @@ VERBS
             no write on it keeps an `in <place>`. The step that keys it in is
             either already in the After (--step), or new: --insert-after <n>
             --row inserts it as step n+1 and moves every later After step,
-            its Data flow row, every `After step N` in the note and the After
-            board's step boxes up one. Its words are the
-            owner's and must say Lark. The Before is today: never touched.
+            its Data flow row and every `After step N` in the note up one. Its
+            words are the owner's and must say Lark. The Before is today:
+            never touched.
 
 RULES (--map)
     "Order=Orders"                 renamed: one record, one table
@@ -85,16 +85,19 @@ RULES (--map)
     The step tables (Before and After) are never touched: they are the
     owner's words for what people do, not table names.
 
-    THE MAP. The SOP's map (`<note>/flow.html` beside the note) marks each
-    record's box with `data-rec="<record>"`; the boxes are empty and the
-    render fills them from the note. So apply renames those markers too, or
-    the map would lose every box: a renamed record's boxes get the table's
-    name; for two tables the boxes get the first table's name and a MAP line
-    asks for a box for the second; for a column or a view the boxes are left
-    and a MAP line asks for them to go. The layout itself is hand-drawn:
-    apply never adds or removes a box. Run `sopflow.py render <note>
-    <note>/flow.html --built-state <file>` afterwards; it names any box still
-    missing and any box whose record is no longer in Records.
+    THE MAP. Only the filed note is edited. After the finish the note's
+    tables are the source and the `board.json` beside the map
+    (`<note>/board.json`) is layout only, so this script never touches
+    board.json and never edits the map by hand. Once the note is written,
+    apply and born-in-data-hub reprint the filed page (`<note>/flow.html`)
+    from the aligned note plus board.json through `sopflow.py render`:
+    record boxes are drawn from Records, so a renamed, split or removed
+    record needs no hand edit, and a new or renamed step is placed
+    automatically (a LAYOUT-AUTO-PLACED note names it). An old map (one with
+    no `studio-data` block) is left as it was: render says "old map: convert
+    with --convert on the owner's yes", and the owner decides at the next
+    sitting. --dry-run renders nothing. Reprint the roster afterwards, so the
+    page carries the wing's machine numbers.
 
 EXIT CODES
     0  aligned (check) or written and aligned (apply)
@@ -727,17 +730,6 @@ def insert_after_step(text, after_n, cells):
     return "\n".join(lines), moved
 
 
-def renumber_map(html, after_n):
-    """The After board's step boxes move up one after `after_n`; the new
-    step gets no box (the layout is drawn by hand: render names it)."""
-    part = sopflow.board(html, "after")
-    if part is None:
-        return html
-    i = html.find(part)
-    new = re.sub(r'data-step="(\d+)"', lambda m: 'data-step="%d"' % (int(m.group(1)) + (int(m.group(1)) > after_n)), part)
-    return html[:i] + new + html[i + len(part):]
-
-
 def born_in_data_hub(note, record, steps, flags):
     """The owner said yes to `record` being born in Lark: its Records
     row becomes `Data Hub` / `-`, the After steps in `steps` create it, any
@@ -860,30 +852,41 @@ def map_path(note_path):
     return p if os.path.exists(p) else None
 
 
-def apply_map(html, rules):
-    """Rename data-rec markers; return (new html, MAP lines for the hand)."""
-    notes = []
+def find_vault(note_path):
+    """The vault a filed note lives in: the nearest folder above it that
+    holds `99_Meta`, or None (a note outside a vault)."""
+    d = os.path.dirname(os.path.abspath(note_path))
+    while True:
+        if os.path.isdir(os.path.join(d, "99_Meta")):
+            return d
+        up = os.path.dirname(d)
+        if up == d:
+            return None
+        d = up
 
-    def sub(m):
-        rule = rules.get(norm(m.group(1)))
-        if not rule:
-            return m.group(0)
-        if rule["kind"] in ("column", "view"):
-            return m.group(0)
-        return 'data-rec="%s"' % rule["tables"][0].replace('"', "&quot;")
-    new = re.sub(r'data-rec="([^"]+)"', sub, html)
-    for rule in rules.values():
-        present = re.search(r'data-rec="%s"' % re.escape(rule["record"]), html, re.I) is not None
-        if rule["kind"] == "split" and present:
-            notes.append("MAP: draw a box for '%s' beside the '%s' box (one per row the record had)"
-                         % ("', '".join(rule["tables"][1:]), rule["tables"][0]))
-        if rule["kind"] == "column" and present:
-            notes.append("MAP: '%s' is now the column %s (%s): remove its data-rec=\"%s\" box(es) from the map by hand"
-                         % (rule["record"], rule["table"], rule["field"], rule["record"]))
-        if rule["kind"] == "view" and present:
-            notes.append("MAP: '%s' is now the view %s [%s]: remove its data-rec=\"%s\" box(es) from the map by hand"
-                         % (rule["record"], rule["table"], rule["view"], rule["record"]))
-    return new, notes
+
+def render_filed(note_path, built_state=None, vault=None):
+    """Reprint the filed page from the aligned note plus the board.json
+    beside it. board.json is read, never written.
+    An old map is left alone: render refuses it with the old-map message. Returns
+    render's exit code, or None when there is no page beside the note."""
+    mp = map_path(note_path)
+    if not mp:
+        print("no filed page beside %s (looked for %s): nothing rendered"
+              % (os.path.basename(note_path), os.path.join(os.path.splitext(note_path)[0], "flow.html")))
+        return None
+    vault = vault or find_vault(note_path)
+    cmd = ["render", note_path, mp]
+    if vault:
+        cmd += ["--vault", vault]
+    if built_state:
+        cmd += ["--built-state", built_state]
+    rc = sopflow.main(cmd)
+    if rc == 4:
+        print("the old map %s is left as it was; the owner says yes to converting it at the next sitting" % mp)
+    elif rc:
+        print("render of %s stopped (exit %d): the note is written; fix what it names, then render again" % (mp, rc))
+    return rc
 
 
 def main(argv=None):
@@ -898,17 +901,19 @@ def main(argv=None):
     a.add_argument("--map", action="append", default=[], required=True)
     a.add_argument("--field-map", action="append", default=[])
     a.add_argument("--dry-run", action="store_true")
+    a.add_argument("--vault", help="the vault, for the render (default: the folder above the note holding 99_Meta)")
     b = sub.add_parser("born-in-data-hub")
     b.add_argument("note")
     b.add_argument("--record", required=True)
     b.add_argument("--step", type=int, action="append",
                    help="the After step, already written, that now keys the record into Lark (repeat for each)")
     b.add_argument("--insert-after", type=int,
-                   help="insert a new After step after this one (0 = first), renumbering the After, the Data flow, "
-                        "the note's `After step N` and the map's After boxes")
+                   help="insert a new After step after this one (0 = first), renumbering the After, the Data flow "
+                        "and the note's `After step N`")
     b.add_argument("--row", help="the new After step's cells after the number: \"<Step> | <R> | <A> | <C> | <I> | "
                                  "<Done looks like> | <Read first>\"")
     b.add_argument("--dry-run", action="store_true")
+    b.add_argument("--vault", help="the vault, for the render (default: the folder above the note holding 99_Meta)")
     args = ap.parse_args(argv)
     if args.verb == "born-in-data-hub":
         return main_born(args)
@@ -936,33 +941,14 @@ def main(argv=None):
                 print(line)
         for line in flags:
             print(line)
-        mp = map_path(note.path)
-        if mp:
-            with open(mp, encoding="utf-8") as fh:
-                for line in apply_map(fh.read(), rules)[1]:
-                    print(line)
         print("(dry run: nothing written)")
         return 0
-    mp = map_path(note.path)
-    new_html, map_notes = (None, [])
-    if mp:
-        with open(mp, encoding="utf-8") as fh:
-            old_html = fh.read()
-        new_html, map_notes = apply_map(old_html, rules)
     with open(note.path, "w", encoding="utf-8") as fh:
         fh.write(new)
     print("wrote %s" % note.path)
-    if mp and new_html != old_html:
-        with open(mp, "w", encoding="utf-8") as fh:
-            fh.write(new_html)
-        print("renamed the record boxes in %s" % mp)
     for line in flags:
         print(line)
-    for line in map_notes:
-        print(line)
-    if mp:
-        print("Next: render the map, `sopflow.py render %s %s --built-state %s`, and delete by hand any box it "
-              "names as not in Records." % (note.path, mp, args.built_state))
+    render_filed(note.path, args.built_state, args.vault)
     return check([Note(note.path)], tables)
 
 
@@ -972,7 +958,7 @@ def main_born(args):
               "with --row (a new After step, which this script inserts and renumbers around)")
         print("Nothing was written.")
         return 2
-    moved, mp, html = [], None, None
+    moved = []
     try:
         note = Note(args.note)
         original = note
@@ -992,17 +978,12 @@ def main_born(args):
             steps = args.step
         flags = []
         new = born_in_data_hub(note, args.record, steps, flags)
-        mp = map_path(original.path)
-        if mp:
-            with open(mp, encoding="utf-8") as fh:
-                html = fh.read()
     except (OSError, ValueError) as exc:
         print("REFUSED: %s" % exc)
         print("Nothing was written.")
         return 2
     rec = next(r for r in note.records() if norm(r["name"]) == norm(args.record))
     after = after_steps(note)
-    new_html = renumber_map(html, args.insert_after) if (html is not None and args.insert_after is not None) else html
     if args.dry_run:
         old = set(original.lines)
         for line in new.split("\n"):
@@ -1013,24 +994,13 @@ def main_born(args):
     else:
         with open(original.path, "w", encoding="utf-8") as fh:
             fh.write(new)
-        if new_html is not None and new_html != html:
-            with open(mp, "w", encoding="utf-8") as fh:
-                fh.write(new_html)
         print("wrote %s: `%s` is born in the Data Hub (route `-`), created at step %s"
               % (original.path, rec["name"], " and ".join(str(s) for s in steps)))
         if args.insert_after is not None:
-            print("inserted After step %d; every later After step, its Data flow row, %d prose line(s) naming an "
-                  "After step%s moved up one" % (steps[0], len(moved),
-                                                   " and the After board's step boxes" if new_html != html else ""))
+            print("inserted After step %d; every later After step, its Data flow row and %d prose line(s) naming an "
+                  "After step moved up one" % (steps[0], len(moved)))
     for line in flags:
         print(line)
-    if html is not None:
-        if re.search(r'data-rec="%s"' % re.escape(rec["name"]), html):
-            print("MAP: on the After board, move the data-rec=\"%s\" home box into the Data Hub row: it is born "
-                  "there now (render checks the row)" % rec["name"])
-        if args.insert_after is not None:
-            print("MAP: draw a box for After step %d (data-step=\"%d\") in %s's row of the After board"
-                  % (steps[0], steps[0], after[steps[0]][1]))
     if args.insert_after is not None:
         print("Notes elsewhere in the vault that name an After step of this SOP (a Lesson's rule line) move with it: "
               "search the wing for this note's name and `After step`.")
@@ -1042,8 +1012,8 @@ def main_born(args):
     if args.dry_run:
         print("(dry run: nothing written)")
         return 0
-    print("Next: `sopflow.py check %s`, then render the map and reprint the roster (station-6.md, Step 11 item 4)."
-          % original.path)
+    render_filed(original.path, None, args.vault)
+    print("Next: `sopflow.py check %s`, then reprint the roster (station-6.md, Step 11 item 4)." % original.path)
     return 0
 
 

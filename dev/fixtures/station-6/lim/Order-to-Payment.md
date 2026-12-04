@@ -64,14 +64,12 @@ The step table above is the Before: how the work is done today, and what staff f
 
 | Step | Hand | Writes | Reads | Class |
 |---|---|---|---|---|
-| 3 | - | creates Order | - | - |
-| 4 | - | creates Order | - | - |
-| 5 | - | creates Credit or discount approval | Order | approve+money |
-| 6 | - | creates DO | Order, Credit or discount approval | - |
+| 5 | - | - | - | approve+money |
+| 6 | - | creates DO | - | - |
 | 7 | - | changes DO (黄色那联) | - | - |
 | 8 | - | changes DO (客人签名) | - | - |
 | 9 | - | changes DO (签好的照片) | - | - |
-| 10 | - | creates Invoice | DO, Credit or discount approval | money |
+| 10 | - | creates Invoice | DO | money |
 | 11 | - | changes Invoice (PDF 发给客人) | Invoice | outward+money |
 | 12 | - | changes Invoice (paid) | Payment | money |
 | 13 | - | changes Invoice (提醒过) | Invoice | outward+money |
@@ -84,8 +82,6 @@ The step table above is the Before: how the work is done today, and what staff f
 
 | Record | Born in | Reaches the Data Hub by |
 |---|---|---|
-| Order | WhatsApp ("Orders" group) | none |
-| Credit or discount approval | WhatsApp ("Orders" group) | none |
 | DO | carbon book | none |
 | Invoice | [[SQL-Account]] | unknown |
 | Payment | 银行 | none |
@@ -103,6 +99,8 @@ The step table above is the Before: how the work is done today, and what staff f
 
 ## Known unresolved
 
+- Order lives only in the "Orders" group; not a record yet.
+- Credit or discount approval lives only in the "Orders" group; not a record yet.
 - Orders Watcher (drafts the Order from the "Orders" group, one card twice a day to Mei, to Lim when Mei is not on Lark): declined. The card is pressed in Lark only and nobody here uses Lark; Mei will not learn it and Lim will not take the cards ("卡落到我这边我更不要，我已经够忙了").
 - DO Watcher and its evening list (jumped DO numbers, orders past date with no DO, DOs that match no order): Lim wants the list but not the card (Raju is not on Lark, and not to Lim). The list cannot exist without DO records, which need a pressed card. Meanwhile Raju's missed photo is found within a week by Siew Ling's Monday scan (After step 16), not the same day.
 - Approval Watcher (drafts the approval from 「OK 批」, one card a day to Lim): declined, same reason.

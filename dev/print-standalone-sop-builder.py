@@ -16,6 +16,16 @@ WHAT THIS IS
     commits, tags or pushes: the release session reviews the diff and does
     that itself.
 
+    The standalone works with no vault, so it must carry everything the
+    Studio needs on its own: `studio/` whole (the page, the server, the
+    session verbs, the Stop hook, the schema and the shipped example),
+    `scripts/sopboard.py` beside `scripts/sopflow.py`, and the references
+    the rules and the method read. A payload missing any of them is refused
+    before anything is written (REQUIRED). The old map template
+    (`references/flow-template.html`, ruling U44) is never printed, even
+    while the payload still holds it, and a standalone that has it is told
+    to remove it (RETIRED).
+
 USAGE
     python3 dev/print-standalone-sop-builder.py --target <standalone clone>
     python3 dev/print-standalone-sop-builder.py --target <standalone clone> --check
@@ -28,7 +38,8 @@ USAGE
 EXIT CODES
     0  printed, or (--check) already identical
     1  (--check) the standalone copy differs from the payload
-    2  the target is not a standalone clone, or it has uncommitted changes
+    2  the target is not a standalone clone, it has uncommitted changes, or
+       the payload is missing a REQUIRED file
 """
 
 import argparse
@@ -43,21 +54,34 @@ REPO = os.path.dirname(HERE)
 SOURCE = os.path.join(REPO, "my-second-brain", "skills", "breakthrough-sop-builder")
 NAME = "breakthrough-sop-builder"
 IGNORE = ("__pycache__", ".DS_Store")
+# What a vault-less owner's Studio cannot run without (contract 1, 8, 12.7)
+REQUIRED = (
+    "SKILL.md",
+    "scripts/sopflow.py", "scripts/sopboard.py",
+    "studio/index.html", "studio/server.py", "studio/studio.py", "studio/hooks/stop_listen.py",
+    "studio/board.schema.json", "studio/example-board.json",
+    "references/rules.json", "references/platforms.json", "references/resolve-method.md",
+)
+# Left the product: never printed, removed from the standalone (U44)
+RETIRED = ("references/flow-template.html",)
 
 
-def files_under(root):
+def files_under(root, skip=()):
     out = set()
     for dirpath, dirnames, filenames in os.walk(root):
         dirnames[:] = [d for d in dirnames if d not in IGNORE]
         for f in filenames:
             if f in IGNORE or f.endswith(".pyc"):
                 continue
-            out.add(os.path.relpath(os.path.join(dirpath, f), root))
+            rel = os.path.relpath(os.path.join(dirpath, f), root)
+            if rel.replace(os.sep, "/") in skip:
+                continue
+            out.add(rel)
     return out
 
 
 def diff(src, dst):
-    a, b = files_under(src), files_under(dst) if os.path.isdir(dst) else set()
+    a, b = files_under(src, RETIRED), files_under(dst) if os.path.isdir(dst) else set()
     added = sorted(a - b)
     removed = sorted(b - a)
     changed = sorted(f for f in a & b if not filecmp.cmp(os.path.join(src, f), os.path.join(dst, f), shallow=False))
@@ -77,6 +101,10 @@ def main(argv=None):
         return 2
     if not os.path.isfile(os.path.join(SOURCE, "SKILL.md")):
         print("no payload copy at %s" % SOURCE, file=sys.stderr)
+        return 2
+    missing = [f for f in REQUIRED if not os.path.isfile(os.path.join(SOURCE, f))]
+    if missing:
+        print("the payload is missing what the standalone needs to run with no vault: %s" % ", ".join(missing), file=sys.stderr)
         return 2
     added, changed, removed = diff(SOURCE, dst)
     for tag, items in (("add", added), ("change", changed), ("remove", removed)):
@@ -99,6 +127,9 @@ def main(argv=None):
     # whole replacement: the folder becomes the payload's, nothing kept from before
     shutil.rmtree(dst)
     shutil.copytree(SOURCE, dst, ignore=shutil.ignore_patterns(*IGNORE, "*.pyc"))
+    for f in RETIRED:
+        if os.path.isfile(os.path.join(dst, f)):
+            os.remove(os.path.join(dst, f))
     a2, c2, r2 = diff(SOURCE, dst)
     if a2 or c2 or r2:
         print("read-back failed: the printed copy still differs", file=sys.stderr)

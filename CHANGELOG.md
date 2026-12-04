@@ -2,6 +2,23 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.4.0 · 2026-12-05
+
+### What changes for you
+
+- **The SOP map is now a page you work on with Claude while the sitting runs: the SOP Studio.** From the moment today's process is mapped (beat 3), Claude starts a small page on your own computer (nothing is installed, nothing leaves the machine) and opens it in your browser. People are the rows, stages the columns, and below them a Systems band shows where each record lives. You drag cards, fix wording and type messages to Claude on the page; Claude changes the same board from the chat. The Before and After are two boards on one page with a toggle, and the Master Table is a second view of the same steps. At the finish the same page is filed beside the note as `flow.html`, read only, opening by double click with no network, with `board.json` beside it.
+- **Claude hears the page while it waits.** On Claude Code the skill carries its own listening (a Stop hook declared by the skill, armed when you invoke it): after each turn it listens for up to 15 minutes and picks up what you send from the page. To type in the chat while it listens, press Esc first. When Claude is busy, the page says your message is saved and will be read when it finishes. On Codex CLI, Claude asks once before adding two entries to your Codex hooks file and tells you every step and how to remove them; on a no, it waits for the page in short rounds instead.
+- **An optional stand-in.** A button on the page, off until you switch it on, lets a stand-in answer your page messages while no session listens. It may change wording and move a card within its row, nothing more: no locking, no finishing, no removal, no change to who does a step.
+- **The After is checked as it is drawn.** A set of plain rules reads the After board and names what does not hold: a record with no home or two homes, a step that approves its own work, a staff member asked to approve, a hand-off that leads nowhere, one person carrying too much, software the skill knows nothing verified about. Each finding says why in one line, in your language. With a 2nd Brain, a chat (a WhatsApp or Lark group) is never where a record lives: it is where a record comes from, and the step that copies it into the Data Hub names the chat. A numbered paper book (carbon book, receipt book) still counts as a record's home. An owner who approves their own bot step is told so as a note, not stopped.
+- **Who outranks whom, for the approval checks**: owner, then Super Admin and Lead at the same level, then Manager, then Staff. A Super Admin keeps the systems running; it gives no authority over a Lead.
+- **WhatsApp is described plainly**: the ordinary app's terms limit it to personal use, so a business group belongs on WhatsApp Business.
+- **Without a 2nd Brain the Studio carries no machine word at all**: no Data Hub row, no bots, no hands, only the real places your records live and the people who do the work.
+
+### What you must do after updating
+
+1. Run `npx skills update -g my-second-brain`.
+2. Nothing else. SOPs you filed earlier keep their old map exactly as it is. The next time you change one, it opens as a new sitting on the Studio, and its old map is converted only when you say yes at the finish.
+
 ## v5.3.1 · 2026-12-03
 
 ### What changes for you

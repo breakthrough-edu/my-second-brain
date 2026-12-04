@@ -599,6 +599,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "source": null,
    "writes": [],
    "reads": [],
+   "views": [],
    "classes": [],
    "gate": null,
    "machines": [],
@@ -620,6 +621,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "source": null,
    "writes": [],
    "reads": [],
+   "views": [],
    "classes": [],
    "gate": null,
    "machines": [],
@@ -634,19 +636,14 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "i": "Ah Hock, Siew Ling",
    "done": "\"Orders\" group 里有这张单",
    "read_first": [],
-   "hand": "-",
-   "hand_kind": "-",
+   "hand": null,
+   "hand_kind": null,
    "hand_machine": null,
    "hand_built": null,
    "source": null,
-   "writes": [
-    {
-     "verb": "creates",
-     "record": "Order",
-     "field": null
-    }
-   ],
+   "writes": [],
    "reads": [],
+   "views": [],
    "classes": [],
    "gate": null,
    "machines": [],
@@ -661,19 +658,14 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "i": "Ah Hock",
    "done": "\"Orders\" group 里有这张单",
    "read_first": [],
-   "hand": "-",
-   "hand_kind": "-",
+   "hand": null,
+   "hand_kind": null,
    "hand_machine": null,
    "hand_built": null,
    "source": null,
-   "writes": [
-    {
-     "verb": "creates",
-     "record": "Order",
-     "field": null
-    }
-   ],
+   "writes": [],
    "reads": [],
+   "views": [],
    "classes": [],
    "gate": null,
    "machines": [],
@@ -693,16 +685,9 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "hand_machine": null,
    "hand_built": null,
    "source": null,
-   "writes": [
-    {
-     "verb": "creates",
-     "record": "Credit or discount approval",
-     "field": null
-    }
-   ],
-   "reads": [
-    "Order"
-   ],
+   "writes": [],
+   "reads": [],
+   "views": [],
    "classes": [
     "approve",
     "money"
@@ -736,10 +721,8 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
      "field": null
     }
    ],
-   "reads": [
-    "Order",
-    "Credit or discount approval"
-   ],
+   "reads": [],
+   "views": [],
    "classes": [],
    "gate": null,
    "machines": [],
@@ -767,6 +750,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
     }
    ],
    "reads": [],
+   "views": [],
    "classes": [],
    "gate": null,
    "machines": [],
@@ -794,6 +778,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
     }
    ],
    "reads": [],
+   "views": [],
    "classes": [],
    "gate": null,
    "machines": [],
@@ -821,6 +806,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
     }
    ],
    "reads": [],
+   "views": [],
    "classes": [],
    "gate": null,
    "machines": [],
@@ -850,9 +836,9 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
     }
    ],
    "reads": [
-    "DO",
-    "Credit or discount approval"
+    "DO"
    ],
+   "views": [],
    "classes": [
     "money"
    ],
@@ -888,6 +874,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "reads": [
     "Invoice"
    ],
+   "views": [],
    "classes": [
     "outward",
     "money"
@@ -897,9 +884,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
     "label": "outward · money · by hand",
     "who": null
    },
-   "machines": [
-    1
-   ],
+   "machines": [],
    "same_as_before": 12
   },
   {
@@ -928,6 +913,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "reads": [
     "Payment"
    ],
+   "views": [],
    "classes": [
     "money"
    ],
@@ -965,6 +951,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "reads": [
     "Invoice"
    ],
+   "views": [],
    "classes": [
     "outward",
     "money"
@@ -974,9 +961,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
     "label": "outward · money · by hand",
     "who": null
    },
-   "machines": [
-    1
-   ],
+   "machines": [],
    "same_as_before": null
   },
   {
@@ -1006,6 +991,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
     "Invoice",
     "Late-payment promise"
    ],
+   "views": [],
    "classes": [
     "money",
     "outward"
@@ -1015,9 +1001,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
     "label": "money · outward · by hand",
     "who": null
    },
-   "machines": [
-    1
-   ],
+   "machines": [],
    "same_as_before": null
   },
   {
@@ -1046,6 +1030,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "reads": [
     "Overdue list"
    ],
+   "views": [],
    "classes": [
     "money"
    ],
@@ -1054,9 +1039,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
     "label": "money · by hand",
     "who": null
    },
-   "machines": [
-    1
-   ],
+   "machines": [],
    "same_as_before": null
   },
   {
@@ -1077,6 +1060,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "reads": [
     "DO"
    ],
+   "views": [],
    "classes": [],
    "gate": null,
    "machines": [],
@@ -1100,6 +1084,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "reads": [
     "Overdue list"
    ],
+   "views": [],
    "classes": [
     "approve",
     "money"
@@ -1109,25 +1094,11 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
     "label": "money · approval · Lim",
     "who": "Lim"
    },
-   "machines": [
-    1
-   ],
+   "machines": [],
    "same_as_before": null
   }
  ],
  "records": [
-  {
-   "name": "Order",
-   "born_in": "WhatsApp (\"Orders\" group)",
-   "route": "none",
-   "role": "stays in WhatsApp (\"Orders\" group), not copied"
-  },
-  {
-   "name": "Credit or discount approval",
-   "born_in": "WhatsApp (\"Orders\" group)",
-   "route": "none",
-   "role": "stays in WhatsApp (\"Orders\" group), not copied"
-  },
   {
    "name": "DO",
    "born_in": "carbon book",
@@ -1166,17 +1137,11 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "family": "resident worker",
    "name": "SQL-Account pipe",
    "status": "not built",
-   "steps": [
-    11,
-    13,
-    14,
-    15,
-    17
-   ],
+   "steps": [],
    "records": [
     "Invoice",
-    "Late-payment promise",
-    "Overdue list"
+    "Overdue list",
+    "Late-payment promise"
    ],
    "route": "unknown"
   }

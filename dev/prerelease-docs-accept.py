@@ -68,6 +68,12 @@ def d1():
     new = "Staff never press (the Staff role adds and changes only its own rows)"
     missing = [f for f in files[:4] if new not in text(f)]
     check("D1 the Watcher steps, the SOP Builder, the roster card and the schema say staff never press and why", not missing, missing)
+    # OT-005 (U42; contract 13.8): data-flow.md section 4 now says the step's R presses Confirm; the staff sentence above stays inside it
+    df = text("skills/breakthrough-sop-builder/references/data-flow.md")
+    check("D1 [OT-005, U42] the SOP Builder, the Watcher steps and the roster card say the step's R presses Confirm, A presses Approve",
+          "**Who presses its Confirm card is the step's R**" in df and "its A presses a second card, Approve" in df
+          and "The presser is the step's R" in WATCH
+          and "a step's R presses its Confirmation Card" in text("scripts/machinery-roster/roster.py"), "")
     conf = {f["name"]: f["lark"] for f in SCHEMA.get("registries", {}).get("machine", {}).get("fields", [])}.get("Confirmer", {})
     check("D1 the Machine Registry's Confirmer column says the same", new in conf.get("description", ""), conf.get("description"))
     check("D1 the Confirmer's edit step says a staff member is never given it, with the reason",

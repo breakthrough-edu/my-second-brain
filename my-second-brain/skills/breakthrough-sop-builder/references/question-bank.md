@@ -8,6 +8,7 @@ An SOP's Before records how the process happens **today**, the honest version, n
 
 - **Stage 2, mainly.** The six stems in section 1 drive the interview; the entry in section 3 supplies what to listen for and the one extra question that process needs.
 - **Stage 5 borrows section 2.** The two fresh agents run their own prompts, but these are the angles that pay.
+- **Stage 2 closes with section 2b.** The twelve gap probes, asked before the gate, because the two fresh agents cannot ask the owner anything.
 - **Stage 0 uses section 4** to decide which processes to propose into the menu's gap section.
 
 **Field rules (the stage script lives in SKILL.md; this file is only the ammunition)**
@@ -40,6 +41,39 @@ Stem 4 feeds the `## Only the owner can do` section of the finished SOP. ⛔ Do 
 - **The most-often-wrong step** is usually the least documented one. That correlation is worth saying out loud.
 
 ⛔ Name what you see, do not fix it in the same breath. A process with zero only-you steps is not a failed capture, it is the finding: this one can be handed over whole, today.
+
+---
+
+## 2b · Universal gap probes (asked of every process, at the end of stage 2)
+
+Twelve questions about today, none of them tied to a trade. They are asked here because nobody can ask them later: the two fresh agents at stage 5 propose and never question the owner, so whatever they need to know about these gaps has to stand in the Before before it locks. The same twelve, under the same numbers, are what the critic tests the proposal against ([resolve-method.md](resolve-method.md) section 5).
+
+**How to ask them**
+
+- When the structure is whole and every record has a home today, go down the list once, before the gate.
+- One question at a time, and **only where the Before does not already answer it**. A probe whose subject this process does not have is skipped without a word (no money moves in it: G1, G2 and G7 are not asked).
+- Ask about today, as a fact, with the owner's own names and nouns in the question. Never "should there be": that is a suggestion, and suggestions belong to the lower half.
+- **Where the answer lands.** Something that really happens is a step, or a record, and goes into the structure. "Nobody" is a line in the `Gaps today` table, in his words: what nobody checks, and how it is noticed today. What happens on a bad day (G8, G12) is a special case. "I would have to ask <a staff member>" follows the rule for holes only staff can fill (SKILL.md, Stage 2).
+- ⛔ Name the gap and go on. Do not fix it, and do not hint at a fix: the After is not designed in this half.
+- The numbers G1 to G12 belong to this checklist; they are not the row numbers of the `Gaps today` table.
+- The probe sentences here and in resolve-method.md section 5 are the same sentences. Change one, change the other.
+
+| # | Gap | Probe (about today) |
+|---|---|---|
+| G1 | Money in parts | Is it ever paid in more than one go: a deposit, a balance, instalments, a refund? |
+| G2 | Money before the document | Does money ever arrive before the document that asks for it exists? |
+| G3 | Document against document | When a second document answers a first (an order against a quote, a delivery against an order), who compares them, and what happens when the first is revised? |
+| G4 | Can we, before we promise | Who checks that it can be done and what it costs before the customer is told yes? |
+| G5 | The other side goes quiet | When the customer or supplier does not answer, who notices, after how long, and what do they do? |
+| G6 | What the other side sent back | Where do their confirmations, invoices and receipts go? Who else needs to see them? |
+| G7 | Proof against the source | When someone shows proof (a slip, a screenshot), what is it checked against? |
+| G8 | Cannot, cancel, undo | What happens when it cannot be done after all, or is cancelled, or was done wrong? |
+| G9 | What we sent | Is what went out to the customer kept somewhere a second person can read? |
+| G10 | Made where, approved where | Is outward content approved at the step that makes it, or only at the step that sends it? |
+| G11 | Same thing twice | What stops the same order, slip or invoice being entered twice? |
+| G12 | The person is away | For each step only one person can do: what happens on the day they are off? |
+
+G12's answer is written down as it is given. ⛔ Do not propose a stand-in for the person in this half.
 
 ---
 

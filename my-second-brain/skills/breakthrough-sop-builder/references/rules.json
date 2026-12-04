@@ -1,0 +1,473 @@
+[
+ {
+  "id": "REC-TWO-HOMES",
+  "severity": "floor",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P1",
+  "en": "record `{record}` has two homes: {a} and {b}. One kind of record, one home",
+  "zh": "记录「{record}」有两个家：{a} 和 {b}。一种记录只能有一个家",
+  "why": "If the same record is kept in two places, the two copies drift apart and nobody knows which one is true."
+ },
+ {
+  "id": "REC-NO-BIRTH",
+  "severity": "warn",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P1",
+  "en": "{place} is read from, but no record is born there. Say which record lives in {place}, or stop reading it",
+  "zh": "有步骤去 {place} 读东西，可是没有任何记录是在那里产生的。说清楚哪一种记录住在 {place}，不然就别去读它",
+  "why": "A place people read from must hold something this process writes down, or the step is reading nothing."
+ },
+ {
+  "id": "REC-MIRROR-WRITTEN",
+  "severity": "floor",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P1",
+  "en": "After step {n}: a write is made where the record is born: `{record}` is born in {born}, not {place}",
+  "zh": "新流程第 {n} 步：记录在哪里产生就在哪里写：「{record}」产生在 {born}，不是 {place}",
+  "why": "A copy is read only. Writing into a copy instead of the original means the original never hears about it.",
+  "variants": {
+   "hub": {
+    "en": "After step {n}: `{record}` is born in the Data Hub, so its write is made there; drop `in {place}`",
+    "zh": "新流程第 {n} 步：「{record}」产生在 Data Hub，所以就写在那里；把「in {place}」拿掉"
+   }
+  }
+ },
+ {
+  "id": "REC-NOWHERE",
+  "severity": "note",
+  "applies": {
+   "board": "before",
+   "mode": "both"
+  },
+  "pass": "P1",
+  "en": "Before step {n}: what {who} does lands nowhere written down",
+  "zh": "现在第 {n} 步：{who} 做的事没有记在任何地方",
+  "why": "Work that is only remembered is lost the day that person is away."
+ },
+ {
+  "id": "BORN-IN-CHANNEL",
+  "severity": "floor",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P2",
+  "en": "`{record}` is born in {place}, a chat. A chat is only where a record comes from: in the new way the record is born in the Data Hub (or the software that issues it), and the Watcher step that copies it in names the chat",
+  "zh": "「{record}」产生在 {place}，那是一个聊天群。群只是记录的来源：新做法里记录要产生在 Data Hub（或开出它的软件），由抄进去的 Watcher 那一步写明来自哪个群",
+  "why": "Only what is in the system is a record; a message in a chat is where it starts, not where it lives."
+ },
+ {
+  "id": "ROUTE-HOME-MISMATCH",
+  "severity": "floor",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P2",
+  "en": "`-` means born in the Data Hub, but `{record}` is born in {born}; write `api`, `auto-export`, `manual-export`, `unknown` or `none`",
+  "zh": "`-` 表示产生在 Data Hub，可是「{record}」产生在 {born}；请写 api、auto-export、manual-export、unknown 或 none",
+  "why": "The route says how a record reaches the Data Hub; one born there has nothing to move, one born elsewhere has to say how it comes in.",
+  "variants": {
+   "hub": {
+    "en": "`{record}` is born in the Data Hub, so its route is `-`",
+    "zh": "「{record}」产生在 Data Hub，所以路径是 `-`"
+   }
+  }
+ },
+ {
+  "id": "ROUTE-UNKNOWN",
+  "severity": "note",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P2",
+  "en": "`{record}` has to come in from {place}, and nobody has asked the vendor how yet (unverified, never a stop)",
+  "zh": "「{record}」要从 {place} 进来，但还没问过厂商怎么接（未核实，不会挡住）",
+  "why": "The design still stands; three questions go to the vendor before this part is built."
+ },
+ {
+  "id": "HAND-SESSION-STAFF",
+  "severity": "floor",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P3",
+  "en": "step {n}: hand `Session` on {who}, whose Company role is {role}. A Session is the owner's, a Lead's or the Super Admin's own",
+  "zh": "第 {n} 步：{who} 的公司角色是 {role}，不能用 Session。Session 只给老板、Lead 或 Super Admin",
+  "why": "A Session can do anything its person can do on the computer, so it is only for the people at the top."
+ },
+ {
+  "id": "HAND-GATE-OWNER",
+  "severity": "warn",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P3",
+  "en": "step {n}: R is the owner ({who}), whose own hand is Session, never Gate bot",
+  "zh": "第 {n} 步：负责人是老板（{who}），老板自己的手是 Session，不是 Gate bot",
+  "why": "The owner works through his own Session; a Gate bot is for staff talking to it in a group."
+ },
+ {
+  "id": "HAND-GATE-CHAT",
+  "severity": "warn",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P3",
+  "en": "step {n}: its words keep {who} on {apps}, but its hand is Gate bot, which moves {who} onto Lark. Prefer `Watcher @ <that chat>`; or tell the owner in plain words \"this moves {who} onto Lark\", and on his yes write the Lark group into the step's words",
+  "zh": "第 {n} 步：照字面 {who} 还在用 {apps}，可是手写成 Gate bot，等于把 {who} 搬到 Lark。比较好是用「Watcher @ 那个群」；不然就白话告诉老板「这会把 {who} 搬到 Lark」，他点头才把 Lark 群写进这一步",
+  "why": "Machines adapt to people. Quietly moving someone onto a new app is a habit change nobody agreed to."
+ },
+ {
+  "id": "GATE-EXT-NO-APPROVER",
+  "severity": "floor",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P3",
+  "en": "step {n}: a Gate bot writes into {place} for {who}, and its approver ({a}) is not above {who}. Writing into outside software needs a superior to approve every write",
+  "zh": "第 {n} 步：Gate bot 替 {who} 写进 {place}，可是批准的人（{a}）不比 {who} 高。写进外面的软件，每一笔都要上级批准",
+  "why": "Something written into outside software can reach a customer or move money, so a second, more senior person says yes first.",
+  "variants": {
+   "owner": {
+    "severity": "note",
+    "en": "step {n}: the owner ({who}) has a Gate bot write into {place} and approves it himself. That is allowed; just know that no second person sees this write",
+    "zh": "第 {n} 步：老板（{who}）叫 Gate bot 写进 {place}，自己批准。这是可以的；只是要知道，这一笔没有第二个人看"
+   },
+   "unsure": {
+    "severity": "note",
+    "en": "step {n}: a Gate bot writes into {place} for {who}; cannot tell who {a} is, so cannot tell whether {a} is above {who}",
+    "zh": "第 {n} 步：Gate bot 替 {who} 写进 {place}；看不出 {a} 是谁，所以看不出 {a} 是不是比 {who} 高"
+   }
+  }
+ },
+ {
+  "id": "GATE-EXT-NOT-ON-MENU",
+  "severity": "note",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P3",
+  "en": "step {n}: a Gate bot writes into {place}: waiting on the product: menu action",
+  "zh": "第 {n} 步：Gate bot 要写进 {place}：等产品补上这个菜单动作",
+  "why": "The bot only does what its factory menu holds; this action is not on the menu yet, so the step is drawn and waits."
+ },
+ {
+  "id": "HAND-WATCHER-CHANGES",
+  "severity": "warn",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P3",
+  "en": "step {n}: {hand} {verb} `{record}`, but a Watcher only adds rows, never changes one. A change is a person's, or a Gate bot's",
+  "zh": "第 {n} 步：{hand} 要改「{record}」，可是 Watcher 只会新增，不会改。改东西是人的事，或 Gate bot 的事",
+  "why": "A Watcher drafts new records from what it reads; changing an existing record needs someone who knows which one."
+ },
+ {
+  "id": "WATCHER-CREATES-OUTSIDE",
+  "severity": "warn",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P3",
+  "en": "step {n}: {hand} creates `{record}`, which is born in {born}, not in the Data Hub. A Watcher only adds rows to tables born in the Data Hub (a copy of {born} is that software's to write), and its install is refused otherwise. Make the step write into {born} by hand or through the software, or keep the record in the Data Hub",
+  "zh": "第 {n} 步：{hand} 要新增「{record}」，但它产生在 {born}，不在 Data Hub。Watcher 只会往 Data Hub 里产生的表新增（{born} 的副本归那个软件写），不然装的时候会被拒。改成由人在 {born} 里写、或经那个软件写，或让这种记录住在 Data Hub",
+  "why": "A Watcher only adds rows to tables born in the Data Hub; the original of anything born in other software is that software's to write."
+ },
+ {
+  "id": "CONFIRM-STAFF",
+  "severity": "floor",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P4",
+  "en": "step {n}: the Watcher's card goes to {who}, who is Staff (or has no Company role written). The one who presses Confirm must already be allowed to add that row: the owner, a Lead or a Manager",
+  "zh": "第 {n} 步：Watcher 的确认卡给 {who}，但 {who} 是 Staff（或没写公司角色）。按确认的人本来就要有权新增这一行：老板、Lead 或 Manager",
+  "why": "Pressing Confirm writes the record in that person's name, and Staff can only touch their own rows."
+ },
+ {
+  "id": "APPROVE-SELF",
+  "severity": "floor",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P4",
+  "en": "step {n}: a machine does {classes} work for {who}, and the approver is {a}. Someone other than {who} approves it, unless {who} is the owner",
+  "zh": "第 {n} 步：机器替 {who} 做 {classes} 的事，批准的人是 {a}。要由 {who} 以外的人批准，除非 {who} 是老板",
+  "why": "Money, things that leave the company and outside software need a second person before a machine acts.",
+  "variants": {
+   "rank": {
+    "en": "step {n}: a machine does {classes} work for {who}, and the approver {a} is not above {who}. The one who presses Approve is above the one who presses Confirm",
+    "zh": "第 {n} 步：机器替 {who} 做 {classes} 的事，可是批准的 {a} 不比 {who} 高。按批准的人要比按确认的人高"
+   }
+  }
+ },
+ {
+  "id": "APPROVE-SELF-BY-HAND",
+  "severity": "warn",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P4",
+  "en": "step {n}: {classes} by hand, and {who} answers for it alone: only {who} sees this; nobody else checks it",
+  "zh": "第 {n} 步：{classes} 是手做的，而且只有 {who} 自己负责：只有 {who} 看得到，没有别人检查",
+  "why": "Said once so the owner knows; a person doing it by hand is his call to leave as it is."
+ },
+ {
+  "id": "APPROVE-STAFF",
+  "severity": "floor",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P4",
+  "en": "step {n}: {a} approves {classes} work but is Staff (or has no Company role written). An approver is the owner, a Lead or a Manager",
+  "zh": "第 {n} 步：{a} 负责批准 {classes}，但 {a} 是 Staff（或没写公司角色）。批准的人要是老板、Lead 或 Manager",
+  "why": "The approver sees and changes every row of that table; Staff only see their own."
+ },
+ {
+  "id": "SPEAKER-NONE",
+  "severity": "floor",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P4",
+  "en": "step {n}: the Gate bot speaks for {who}, but everything that leads here comes from a Watcher {who} does not confirm (step {src}). Make {who} that card's confirmer, or make this step the Watcher's",
+  "zh": "第 {n} 步：Gate bot 代 {who} 说话，可是前面接过来的全是 {who} 没有确认过的 Watcher（第 {src} 步）。让 {who} 当那张卡的确认人，或把这一步交给那个 Watcher",
+  "why": "A bot writes in a person's name only when that person told it to; a machine cannot start another machine on its own."
+ },
+ {
+  "id": "FLOOR-LOOSER",
+  "severity": "warn",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P4",
+  "en": "⚠️ step {n} {verb} {record}{field} without `approve`, but the Table Registry requires approval ({approver}{when}) for it; a step may be stricter than the registry, never looser. Owner to rule.",
+  "zh": "⚠️ 第 {n} 步 {verb} {record}{field} 没写 approve，但 Table Registry 规定这要批准（{approver}{when}）；一步可以比登记簿严，不能比它松。请老板定",
+  "why": "The company's own rule for this table already asks for approval; one SOP cannot quietly skip it."
+ },
+ {
+  "id": "LINK-NO-VIA",
+  "severity": "note",
+  "applies": {
+   "board": "both",
+   "mode": "both"
+  },
+  "pass": "P5",
+  "en": "{bd} step {a} to step {b}: how does it get from {src} to {dst}? Write the channel",
+  "zh": "{bd} 第 {a} 步到第 {b} 步：从 {src} 到 {dst} 是怎么传的？写上管道",
+  "why": "Most dropped work is dropped between two people; knowing the channel shows where."
+ },
+ {
+  "id": "LINK-DEAD-END",
+  "severity": "warn",
+  "applies": {
+   "board": "both",
+   "mode": "both"
+  },
+  "pass": "P5",
+  "en": "{bd} step {n} leads nowhere, and it is not the last step",
+  "zh": "{bd} 第 {n} 步之后没有下一步，但它不是最后一步",
+  "why": "A step with no way out means the work stops there without anyone noticing."
+ },
+ {
+  "id": "LINK-ORPHAN",
+  "severity": "warn",
+  "applies": {
+   "board": "both",
+   "mode": "both"
+  },
+  "pass": "P5",
+  "en": "{bd} step {n}: nothing leads to it, and it is not the first step",
+  "zh": "{bd} 第 {n} 步：没有任何一步通到它，但它不是第一步",
+  "why": "If nothing starts a step, nobody knows when to do it."
+ },
+ {
+  "id": "LINK-RELAY",
+  "severity": "note",
+  "applies": {
+   "board": "before",
+   "mode": "both"
+  },
+  "pass": "P5",
+  "en": "Before step {n}: {who} only passes something on",
+  "zh": "现在第 {n} 步：{who} 只是把东西转给下一个人",
+  "why": "A person who only forwards adds a wait and a chance to drop it; often the hand-off can go direct.",
+  "words": [
+   "forward",
+   "forwards",
+   "forwarded",
+   "pass on",
+   "passes on",
+   "pass it on",
+   "passes it on",
+   "relay",
+   "relays",
+   "hand over",
+   "hands over",
+   "hand it over",
+   "转发",
+   "转交",
+   "转给",
+   "传给",
+   "交给"
+  ]
+ },
+ {
+  "id": "LOAD-CARDS",
+  "severity": "note",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P7",
+  "en": "{who}: about {count} Confirmation Cards a day, from {what}",
+  "zh": "{who}：一天大约 {count} 张确认卡，来自 {what}",
+  "why": "Every card is a press someone has to make; the owner hears the cost before he says yes.",
+  "variants": {
+   "unsure": {
+    "en": "{who}: cannot count the Confirmation Cards a day, from {what}",
+    "zh": "{who}：算不出一天几张确认卡，来自 {what}"
+   }
+  }
+ },
+ {
+  "id": "LOAD-ONLY-OWNER",
+  "severity": "note",
+  "applies": {
+   "board": "both",
+   "mode": "both"
+  },
+  "pass": "P7",
+  "en": "{count} step(s) only the owner can do: step {steps}",
+  "zh": "有 {count} 步只有老板能做：第 {steps} 步",
+  "why": "Every step only the owner can do waits whenever he is away."
+ },
+ {
+  "id": "LOAD-BOTTLENECK",
+  "severity": "note",
+  "applies": {
+   "board": "both",
+   "mode": "both"
+  },
+  "pass": "P7",
+  "en": "{who} receives hand-offs from {count} other rows ({lanes})",
+  "zh": "{who} 要接 {count} 个人传来的东西（{lanes}）",
+  "why": "When many people hand work to one person, everything waits on that person."
+ },
+ {
+  "id": "PLAT-NEVER",
+  "severity": "floor",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P8",
+  "en": "{what} on {software} is not allowed: {hears}",
+  "zh": "{software} 上不能用 {what}：{hears}",
+  "why": "What the software allows is its own rule; a machine drawn against it would be switched off or banned."
+ },
+ {
+  "id": "PLAT-UNVERIFIED",
+  "severity": "note",
+  "applies": {
+   "board": "after",
+   "mode": "vault"
+  },
+  "pass": "P8",
+  "en": "{software}: not checked yet (unverified, never a stop)",
+  "zh": "{software}：还没核实（未核实，不会挡住）",
+  "why": "Nothing is guessed about software we have not checked; the vendor is asked before it is built."
+ },
+ {
+  "id": "CHANGE-COUNT",
+  "severity": "note",
+  "applies": {
+   "board": "after",
+   "mode": "both"
+  },
+  "pass": "P9",
+  "en": "{changed} of {total} After steps change from today; people moved to a new tool: {people}",
+  "zh": "新流程 {total} 步里有 {changed} 步跟现在不一样；要换新工具的人：{people}",
+  "why": "Every changed habit is something people must learn; fewer changes land sooner."
+ },
+ {
+  "id": "NOVAULT-MACHINE-WORD",
+  "severity": "floor",
+  "applies": {
+   "board": "both",
+   "mode": "no-vault"
+  },
+  "pass": "P3",
+  "en": "without a second brain there are no machines: {what}",
+  "zh": "没有第二大脑就没有机器：{what}",
+  "why": "Without a second brain the new way changes steps and people only."
+ },
+ {
+  "id": "LAYOUT-AUTO-PLACED",
+  "severity": "note",
+  "applies": {
+   "board": "both",
+   "mode": "both"
+  },
+  "pass": "layout",
+  "en": "{bd} step {n} had no place on the filed map, so it was placed automatically",
+  "zh": "{bd} 第 {n} 步在存档的图上没有位置，已自动放上",
+  "why": "The note is the source after the finish; the map follows it and says where it had to guess.",
+  "variants": {
+   "record": {
+    "en": "record `{record}` is new on the filed map, so its boxes were placed automatically",
+    "zh": "记录「{record}」在存档的图上是新的，已自动放上"
+   }
+  }
+ },
+ {
+  "id": "LAYOUT-STALE-DROPPED",
+  "severity": "note",
+  "applies": {
+   "board": "both",
+   "mode": "both"
+  },
+  "pass": "layout",
+  "en": "{text} is on the filed map but no longer in the note, so it was dropped from the map",
+  "zh": "{text} 在存档的图上，但笔记里已经没有了，已从图上拿掉",
+  "why": "The note is the source after the finish; nothing stays on the map that the note no longer says.",
+  "variants": {
+   "step": {
+    "en": "step `{text}` is on the filed map but no longer in the note, so it was dropped from the map",
+    "zh": "步骤「{text}」在存档的图上，但笔记里已经没有了，已从图上拿掉"
+   },
+   "record": {
+    "en": "record `{text}` is on the filed map but no longer in the note, so it was dropped from the map",
+    "zh": "记录「{text}」在存档的图上，但笔记里已经没有了，已从图上拿掉"
+   },
+   "fields": {
+    "en": "step `{text}` is on the filed map but no longer in the note, so it was dropped from the map; its {fields} could not be carried over: write it again on the step that replaces it",
+    "zh": "步骤「{text}」在存档的图上，但笔记里已经没有了，已从图上拿掉；它的 {fields} 没办法带过去：请在取代它的那一步重新写上"
+   }
+  }
+ }
+]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-sopflow.py - read an SOP note's three tables, check them, count what they need,
-and stamp the result into the map beside the note.
+sopflow.py: read an SOP note's tables, check them, count what they need, and
+print the filed map beside the note: the Studio page with the board inside.
 
 WHAT IT READS
     One SOP note (markdown). Its tables, found by their headings and headers:
@@ -39,27 +39,47 @@ WHAT IT DOES
     check   Validate the closed vocabularies and cross references, then print
             the checklist: knowledge pages missing, the kinds of record the
             Data Hub needs at least, and the machines (with build status).
-    render  Same reading, then replace ONLY the data block inside the map
-            (`<script type="application/json" id="sop-data">`). The map's
-            layout (rows, columns, step boxes, record boxes) is drawn by hand
-            during the interview and is never touched here; everything in
-            colour on the map, the machinery strip, the built count, and the
-            whole Master Table are drawn by the map's own script from this
-            block. Nobody types into the block. The map holds two boards,
-            Before and After, and a toggle between them.
+            The rules of references/rules.json come from sopboard.lint on the
+            board the tables make: floor and warn findings count as
+            warnings, note findings print in their own Notes list.
+    render  Same reading, then write the filed map: the Studio page
+            (studio/index.html) copied whole, its live-only parts cut out
+            (and its vault-only parts too without a vault), with one
+            `<script type="application/json" id="studio-data">` block holding
+            the board and everything printed for it (findings, machines and
+            the built count, landed marks and count, the Master Table). The
+            board is rebuilt from the note's tables; the filed board.json
+            beside the map gives what the tables do not carry (lane order,
+            columns, slots, each hand-off's Via). A step with no place there
+            is placed automatically and named in a note. The page opens by
+            double click, offline, read only. A map already there without a
+            studio-data block is an old map: it is left alone unless
+            --convert is given (the old one is kept as flow.old.html), and
+            --restamp-old stamps an old map's own data block the old way.
 
 USAGE
     python3 sopflow.py check  <note.md> [--vault DIR] [--built-state FILE] [--json]
     python3 sopflow.py render <note.md> <flow.html> [--vault DIR] [--built-state FILE]
-                              [--numbers FILE]
+                              [--numbers FILE] [--convert | --restamp-old]
+
+    render writes the Studio page (studio/index.html with its studio-data
+    block filled from the note plus the filed board.json beside the map).
+    An old map (any map with no studio-data block) is left alone and exit
+    4 says "old map: convert with --convert on the owner's yes"; --convert
+    writes the new page and keeps the old as flow.old.html; --restamp-old
+    stamps an old map's data block the old way (the roster, while old maps
+    exist).
 
     --numbers is passed by the roster printer: the wing's machine numbers,
     so the number on a map and the `#` in the Machinery Roster are one number.
 
 EXIT CODES
     0  read and (for render) written; warnings may still be printed
-    1  the note breaks a rule (vocabulary, a reference that does not resolve)
+    1  the note breaks a rule (vocabulary, a reference that does not resolve),
+       or (check) a `floor` finding of sopboard.lint stands
     2  the files could not be read, or the map has no data block to replace
+    3  check --final: a GAP stands
+    4  render: the target is an old map (see above)
 
 Standard library only. No network.
 """
@@ -70,6 +90,9 @@ import json
 import os
 import re
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import sopboard  # noqa: E402  the rules live there (references/rules.json); this file reads the note
 
 GENERATOR = "sopflow 2"
 BUILT_STATE_VERSION = 1
@@ -348,6 +371,10 @@ class Note:
                     self.errors.append("Records line %d: `%s` has two rows; one kind of record, one row, one home" % (lineno, name))
                     continue
                 seen.add(key)
+                # a record whose software is not checked yet: `<Born in> · unverified`
+                unv = re.search(r"\s*·\s*unverified\s*$", born_raw)
+                if unv:
+                    born_raw = born_raw[:unv.start()].rstrip()
                 born = strip_link(born_raw)
                 if born in EMPTY:
                     self.errors.append("Records line %d: `%s` has no `Born in`" % (lineno, name))
@@ -356,12 +383,9 @@ class Note:
                         self.errors.append("Records line %d: route `%s` was renamed `%s`; the words are %s" % (lineno, route, OLD_ROUTES[route], " · ".join("`%s`" % r for r in ROUTES)))
                     elif route not in ROUTES:
                         self.errors.append("Records line %d: route %r is not one of %s" % (lineno, route, " · ".join("`%s`" % r for r in ROUTES)))
-                    elif norm(born) == norm(DATA_HUB) and route != "-":
-                        self.errors.append("Records line %d: `%s` is born in the Data Hub, so its route is `-`" % (lineno, name))
-                    elif norm(born) != norm(DATA_HUB) and route == "-":
-                        self.errors.append("Records line %d: `-` means born in the Data Hub, but `%s` is born in %s; write `api`, `auto-export`, `manual-export`, `unknown` or `none`" % (lineno, name, born))
+                    # a route that disagrees with Born in: ROUTE-HOME-MISMATCH in sopboard.lint
                 out.append({"name": name, "key": key, "born_in": born, "born_raw": born_raw,
-                            "route": route, "line": lineno})
+                            "route": route, "line": lineno, "unverified": bool(unv)})
             break
         if not found:
             self.records_have_route = False
@@ -427,7 +451,13 @@ class Note:
                     row["reads"].append(rec)
                     if view:
                         row["views"].append({"record": rec, "view": view})
-                for word in re.split(r"[+,·/\s]+", get("class")):
+                # the owner's own condition rides on approve: `approve (<his words>)`
+                cls = get("class")
+                am = re.search(r"\bapprove\s*\(((?:[^()]|\([^()]*\))*)\)", cls)
+                if am:
+                    row["approve_rule"] = am.group(1).strip()
+                    cls = cls[:am.start()] + "approve" + cls[am.end():]
+                for word in re.split(r"[+,·/\s]+", cls):
                     if not word or word in EMPTY:
                         continue
                     if word not in CLASSES:
@@ -592,12 +622,7 @@ def cross_check(note):
         for w in row["writes"]:
             if norm(w["record"]) not in recs:
                 note.errors.append("Data flow line %d: `%s` is not in Records" % (row["line"], w["record"]))
-            elif w.get("in"):
-                rec = recs[norm(w["record"])]
-                if is_hub(rec):
-                    note.errors.append("Data flow line %d: `%s` is born in the Data Hub, so its write is made there; drop `in %s`" % (row["line"], w["record"], w["in"]))
-                elif norm(strip_link(w["in"])) != norm(rec["born_in"]):
-                    note.errors.append("Data flow line %d: a write is made where the record is born: `%s` is born in %s, not %s" % (row["line"], w["record"], rec["born_in"], strip_link(w["in"])))
+            # where a write is made (REC-MIRROR-WRITTEN) is sopboard.lint's
             touched.add(norm(w["record"]))
         for r in row["reads"]:
             if norm(r) not in recs:
@@ -617,15 +642,11 @@ def cross_check(note):
                 note.warnings.append("step %d: %s reads `%s`, which stays in %s and is never copied into the Data Hub, so the AI cannot read it" % (row["n"], row["hand"], rec["name"], rec["born_in"]))
         for w in row["writes"]:
             rec = recs.get(norm(w["record"]))
-            if rec and not is_hub(rec) and row["hand_kind"] == "Gate bot":
-                note.warnings.append("step %d: a Gate bot cannot write into %s in the first version (its factory menu has no such action); this step waits for a new repo version" % (row["n"], rec["born_in"]))
-            # A Watcher only adds rows to tables born in the Data Hub
-            # (Source tables), with +record-batch-create; register-machine refuses
-            # anything else on install day, so stage 6 hears it first
-            if rec and row["hand_kind"] == "Watcher" and w["verb"] == "creates" and not is_hub(rec):
-                note.warnings.append("step %d: %s creates `%s`, which is born in %s, not in the Data Hub. A Watcher only adds rows to tables born in the Data Hub (a copy of %s is that software's to write), and its install is refused otherwise. Make the step write into %s by hand or through the software, or keep the record in the Data Hub" % (row["n"], row["hand"], rec["name"], rec["born_in"], rec["born_in"], rec["born_in"]))
-            if rec and row["hand_kind"] == "Watcher" and w["verb"] != "creates":
-                note.warnings.append("step %d: %s %s `%s`, but a Watcher only adds rows, never changes one. A change is a person's, or a Gate bot's" % (row["n"], row["hand"], w["verb"], rec["name"]))
+            # a Gate bot writing outside software: GATE-EXT-NO-APPROVER and
+            # GATE-EXT-NOT-ON-MENU in sopboard.lint
+            # a Watcher creating a record born outside the Data Hub:
+            # WATCHER-CREATES-OUTSIDE in sopboard.lint
+            # a Watcher that changes a row: HAND-WATCHER-CHANGES in sopboard.lint
     if note.flow and not note.records:
         note.errors.append("Data flow has rows but Records is empty")
     if note.flow_has_hand:
@@ -681,34 +702,9 @@ LARK_SOURCE_RE = re.compile(r"support bot|lark|飞书", re.I)
 CHAT_APPS = ("WhatsApp", "Telegram", "WeChat", "微信", "LINE", "Messenger", "Signal", "Viber", "iMessage", "SMS", "短信")
 
 
-def chat_hand_check(note):
-    """Machines adapt to people. A Gate bot lives in a Lark
-    group, so giving it a step whose words keep the person on WhatsApp (or any
-    chat app they already use) quietly moves that person onto Lark. Warn,
-    unless the step's own words already name the Gate bot or Lark, which is
-    what they say once the owner has heard it and said yes. The owner's own
-    hand is Session, never Gate bot."""
-    steps = {s["n"]: s for s in note.steps}
-    sources = [r["source"] for r in note.flow if r["hand_kind"] == "Watcher" and r.get("source")]
-    owner = norm(strip_link(note.owner or ""))
-    for row in note.flow:
-        if row["hand_kind"] != "Gate bot":
-            continue
-        s = steps.get(row["n"])
-        if not s:
-            continue
-        who = strip_link(s["r"]) or "the person"
-        if owner and norm(who) == owner:
-            note.warnings.append("step %d: R is the owner (%s), whose own hand is Session, never Gate bot" % (row["n"], who))
-            continue
-        text = s["text"]
-        if re.search(r"gate bot|lark|飞书", text, re.I):
-            continue
-        named = [a for a in CHAT_APPS if (re.search(r"\b%s\b" % re.escape(a), text) if a.isascii() else a in text)]
-        named += [src for src in sources if src and src in text and src not in named]
-        if named:
-            note.warnings.append("step %d: its words keep %s on %s, but its hand is Gate bot, which moves %s onto Lark. Prefer `Watcher @ <that chat>`; or tell the owner in plain words \"this moves %s onto Lark\", and on his yes write the Lark group into the step's words" % (
-                row["n"], who, " and ".join(named), who, who))
+# The Gate bot on the owner's step (HAND-GATE-OWNER) and the Gate bot on a
+# step whose words keep someone on a chat app (HAND-GATE-CHAT) are
+# sopboard.lint's, with their words unchanged.
 
 
 def approver(note, step):
@@ -739,7 +735,7 @@ def classify(note):
             if row["hand_kind"] == "Session":
                 if classes:
                     gate = {"kind": "yes_first", "label": "%s · %s says yes first" % (" · ".join(classes), who_r), "who": who_r}
-                if wants_yes:
+                if wants_yes or (classes and norm(who_a) != norm(who_r)):
                     g2 = {"kind": "approval", "label": "approval · %s" % who_a, "who": who_a}
                     gate = g2 if gate is None else {"kind": "approval", "label": gate["label"] + " · approval · " + who_a, "who": who_a}
             else:
@@ -841,7 +837,7 @@ def machine_keys(note):
 class BuiltState:
     """What the registry says is built. The registry itself belongs to the
     registry script (payload `scripts/registry/`); this side only reads a
-    built-state file that script writes. The contract is in
+    built-state file that script writes. Its shape is in
     references/built-state.md. No file means not connected: every machine
     reads as not built."""
 
@@ -1084,7 +1080,6 @@ def analyse(note_path, vault=None, built_path=None, numbers=None):
         row["hand_machine"] = by_key[hand_key]["n"] if hand_key in by_key else None
         row["hand_built"] = (by_key[hand_key]["status"].startswith("built")) if hand_key in by_key else None
     note.landing = settle_landing(note, landing(note), by_key)
-    chat_hand_check(note)
     # A machine installed after the SOP was last walked
     if note.last_verified:
         for m in machines:
@@ -1103,16 +1098,7 @@ def analyse(note_path, vault=None, built_path=None, numbers=None):
                 t = built.table(rec["name"])
                 if not t:
                     continue
-                for ap in t.get("approvals", []) or []:
-                    if ap.get("action") != w["verb"]:
-                        continue
-                    f = ap.get("field")
-                    if f and w["field"] and norm(f) != norm(w["field"]):
-                        continue
-                    if "approve" not in row["classes"]:
-                        note.warnings.append("⚠️ step %d %s %s%s without `approve`, but the Table Registry requires approval (%s%s) for it; a step may be stricter than the registry, never looser. Owner to rule." % (
-                            row["n"], w["verb"], rec["name"], " (%s)" % w["field"] if w["field"] else "", ap.get("approver") or "approver not named",
-                            ", when %s is true" % ap["when"] if ap.get("when") else ""))
+                # a step looser than the registry: FLOOR-LOOSER in sopboard.lint
                 # A condition must be a formula checkbox of that table; read
                 # again here, so a built-state written by hand or by an older
                 # registry script cannot pass one that gates nothing
@@ -1137,8 +1123,31 @@ def analyse(note_path, vault=None, built_path=None, numbers=None):
             if line not in seen:
                 seen.append(line)
                 note.warnings.append(line)
+    lint_note(note, vault, built)
     pages = pages_check(note, vault)
     return note, built, machines, pages, baseline_checked
+
+
+def lint_note(note, vault, built):
+    """sopboard.lint on the board the note's tables make:
+    floor findings in note.floors, warn findings in note.warnings, note
+    findings in note.notes. Nothing runs while the note has errors."""
+    note.findings, note.floors, note.notes = [], [], []
+    if note.errors:
+        return
+    board, layout, errors = sopboard.board_from_note(note.path, vault=vault,
+                                                     board_json=sopboard.board_json_for(note.path))
+    if errors:
+        return
+    fs = sopboard.lint(board, board["meta"]["mode"], {"built": built, "from_note": True}) + layout
+    note.findings = sopboard.sort_findings(fs)
+    for f in note.findings:
+        if f["severity"] == "floor":
+            note.floors.append(f["en"])
+        elif f["severity"] == "warn":
+            note.warnings.append(f["en"])
+        else:
+            note.notes.append(f["en"])
 
 
 def record_roles(note):
@@ -1298,9 +1307,15 @@ def print_check(note, built, machines, pages, baseline_checked):
     p("")
     for e in note.errors:
         p("ERROR  " + e)
+    for f in getattr(note, "floors", []):
+        p("FLOOR  " + f)
     for w in note.warnings:
         p("WARN   " + w)
-    p("result: %d errors, %d warnings" % (len(note.errors), len(note.warnings)))
+    if getattr(note, "notes", []):
+        p("Notes (information, never counted):")
+        for n in note.notes:
+            p("NOTE   " + n)
+    p("result: %d errors, %d warnings" % (len(note.errors), len(note.warnings) + len(getattr(note, "floors", []))))
 
 
 def render_into(html_path, data):
@@ -1430,6 +1445,42 @@ def map_check(html, note, data):
     return probs
 
 
+def is_old_map(path):
+    """Any existing map without a studio-data block is an old map (the old
+    template's, or one drawn by hand): never overwritten without --convert."""
+    if not os.path.isfile(path):
+        return False
+    return 'id="studio-data"' not in read_text(path)
+
+
+def render_new(args, note, built, numbers):
+    """The filed page: studio/index.html with its data block filled from the
+    note's tables plus the filed board.json."""
+    try:
+        html, findings, errors = sopboard.render_page(args.note, args.html, vault=args.vault, built=built,
+                                                      numbers=numbers, date=getattr(args, "date", None))
+    except (OSError, ValueError) as exc:
+        print("cannot read: %s" % exc, file=sys.stderr)
+        return 2
+    if errors:
+        for e in errors:
+            print("ERROR  " + e)
+        print("not rendered: fix the note first")
+        return 1
+    os.makedirs(os.path.dirname(os.path.abspath(args.html)), exist_ok=True)
+    with open(args.html, "w", encoding="utf-8") as fh:
+        fh.write(html)
+    print("rendered %s: %d Before steps, %d After steps, %d records" % (
+        os.path.basename(args.html), len(note.before), len(note.after or []), len(note.records)))
+    for w in getattr(note, "floors", []):
+        print("FLOOR  " + w)
+    for w in note.warnings:
+        print("WARN   " + w)
+    for n in getattr(note, "notes", []):
+        print("NOTE   " + n)
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Check an SOP note's three tables, or stamp them into its map.")
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -1440,6 +1491,10 @@ def main(argv=None):
             sp.add_argument("html")
             sp.add_argument("--numbers", help="JSON {machine key: number} from the roster printer")
             sp.add_argument("--date", help="date to stamp (default today)")
+            sp.add_argument("--convert", action="store_true",
+                            help="an old map: write the new page, keep the old one as flow.old.html (on the owner's yes)")
+            sp.add_argument("--restamp-old", dest="restamp_old", action="store_true",
+                            help="an old map: stamp its sop-data block the old way and nothing else (the roster)")
         sp.add_argument("--vault")
         sp.add_argument("--built-state", dest="built")
         sp.add_argument("--json", action="store_true")
@@ -1457,11 +1512,12 @@ def main(argv=None):
     data = payload(note, built, machines, pages, getattr(args, "date", None))
     if args.cmd == "check":
         if args.json:
-            data["errors"], data["warnings"] = note.errors, note.warnings
+            data["errors"], data["warnings"] = note.errors, getattr(note, "floors", []) + note.warnings
+            data["findings"] = getattr(note, "findings", [])
             print(json.dumps(data, ensure_ascii=False, indent=1))
         else:
             print_check(note, built, machines, pages, bchk)
-        if note.errors:
+        if note.errors or getattr(note, "floors", []):
             return 1
         gaps = [w for w in note.warnings if w.startswith("GAP")]
         if args.final and gaps:
@@ -1474,6 +1530,21 @@ def main(argv=None):
             print("ERROR  " + e)
         print("not rendered: fix the note first")
         return 1
+    if not is_old_map(args.html):
+        return render_new(args, note, built, numbers)
+    if getattr(args, "convert", False):
+        # on the owner's yes the old map is kept beside the new page
+        old = os.path.join(os.path.dirname(os.path.abspath(args.html)), "flow.old.html")
+        os.replace(args.html, old)
+        rc = render_new(args, note, built, numbers)
+        if rc:
+            os.replace(old, args.html)
+        else:
+            print("the old map is kept as %s" % os.path.basename(old))
+        return rc
+    if not getattr(args, "restamp_old", False):
+        print("old map: convert with --convert on the owner's yes")
+        return 4
     try:
         new, problem = render_into(args.html, data)
     except OSError as exc:
@@ -1484,8 +1555,8 @@ def main(argv=None):
         return 2
     if data["shape"] == "record-only":
         new = strip_vault(new)
-    for prob in map_check(new, note, data):
-        print("MAP    " + prob)
+    # an unconverted old map is never edited by hand: its data block is
+    # stamped (machine numbers, built count) and no MAP line is printed
     with open(args.html, "w", encoding="utf-8") as fh:
         fh.write(new)
     if "built" in data:

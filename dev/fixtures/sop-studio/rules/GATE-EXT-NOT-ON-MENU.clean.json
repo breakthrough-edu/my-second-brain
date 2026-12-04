@@ -1,0 +1,281 @@
+{
+ "schema": 1,
+ "rev": 0,
+ "meta": {
+  "process": "Order-Desk",
+  "title": "订单当天排好送货",
+  "trigger": "客户在订单群发来型号和数量",
+  "finished_when": "订单簿那一行有送货日期",
+  "mode": "vault",
+  "owner_lane": "L1",
+  "stage": 5,
+  "locked": {
+   "before": true,
+   "after": false
+  }
+ },
+ "boards": {
+  "before": {
+   "lanes": [
+    {
+     "id": "L1",
+     "name": "Tan",
+     "kind": "person",
+     "role": "owner"
+    },
+    {
+     "id": "L2",
+     "name": "Mei",
+     "kind": "person",
+     "role": "manager"
+    },
+    {
+     "id": "L3",
+     "name": "Ali",
+     "kind": "person",
+     "role": "staff"
+    },
+    {
+     "id": "L4",
+     "name": "Raj",
+     "kind": "person",
+     "role": "manager"
+    },
+    {
+     "id": "L5",
+     "name": "Excel 订单簿",
+     "kind": "system",
+     "sys": "today"
+    }
+   ],
+   "stages": [
+    {
+     "id": "S1",
+     "name": "接单"
+    },
+    {
+     "id": "S2",
+     "name": "送货"
+    }
+   ],
+   "steps": [
+    {
+     "id": "T1",
+     "lane": "L2",
+     "stage": "S1",
+     "text": "把型号和数量打进 Excel 订单簿",
+     "A": "Tan",
+     "C": "-",
+     "I": "-",
+     "done": "订单簿多一行: 客户、型号、数量",
+     "read_first": "-",
+     "system": "Excel 订单簿",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    },
+    {
+     "id": "T2",
+     "lane": "L1",
+     "stage": "S2",
+     "text": "看订单簿, 排明天的送货日期",
+     "A": "Tan",
+     "C": "-",
+     "I": "Mei",
+     "done": "订单簿那一行有送货日期",
+     "read_first": "-",
+     "system": "Excel 订单簿",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    }
+   ],
+   "links": [
+    {
+     "id": "K1",
+     "from": "T1",
+     "to": "T2",
+     "via": "公司群",
+     "kind": "handoff"
+    }
+   ],
+   "layout": {
+    "order": {
+     "lanes": [
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L5"
+     ],
+     "stages": [
+      "S1",
+      "S2"
+     ]
+    },
+    "slot": {
+     "T1": 0,
+     "T2": 0
+    }
+   }
+  },
+  "after": {
+   "lanes": [
+    {
+     "id": "L1",
+     "name": "Tan",
+     "kind": "person",
+     "role": "owner"
+    },
+    {
+     "id": "L2",
+     "name": "Mei",
+     "kind": "person",
+     "role": "manager"
+    },
+    {
+     "id": "L3",
+     "name": "Ali",
+     "kind": "person",
+     "role": "staff"
+    },
+    {
+     "id": "L4",
+     "name": "Raj",
+     "kind": "person",
+     "role": "manager"
+    },
+    {
+     "id": "L6",
+     "name": "Data Hub",
+     "kind": "system",
+     "sys": "data-hub"
+    },
+    {
+     "id": "L7",
+     "name": "会计软件",
+     "kind": "system",
+     "sys": "outside"
+    }
+   ],
+   "stages": [
+    {
+     "id": "S3",
+     "name": "接单"
+    },
+    {
+     "id": "S4",
+     "name": "送货"
+    }
+   ],
+   "steps": [
+    {
+     "id": "T3",
+     "lane": "L2",
+     "stage": "S3",
+     "text": "把型号和数量打进 Excel 订单簿",
+     "A": "Tan",
+     "C": "-",
+     "I": "-",
+     "done": "订单簿多一行: 客户、型号、数量",
+     "read_first": "-",
+     "hand": "Gate bot",
+     "hand_name": "",
+     "batch": "",
+     "writes": [
+      {
+       "record": "R1",
+       "verb": "creates",
+       "field": "",
+       "in": ""
+      }
+     ],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": "accounting.create-invoice"
+    },
+    {
+     "id": "T4",
+     "lane": "L1",
+     "stage": "S4",
+     "text": "看订单簿, 排明天的送货日期",
+     "A": "Tan",
+     "C": "-",
+     "I": "Mei",
+     "done": "订单簿那一行有送货日期",
+     "read_first": "-",
+     "hand": "-",
+     "hand_name": "",
+     "batch": "",
+     "writes": [],
+     "reads": [],
+     "class": [],
+     "approve_rule": "",
+     "menu_action": ""
+    }
+   ],
+   "links": [
+    {
+     "id": "K2",
+     "from": "T3",
+     "to": "T4",
+     "via": "Lark 群",
+     "kind": "handoff"
+    }
+   ],
+   "layout": {
+    "order": {
+     "lanes": [
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L6",
+      "L7"
+     ],
+     "stages": [
+      "S3",
+      "S4"
+     ]
+    },
+    "slot": {
+     "T3": 0,
+     "T4": 0
+    }
+   }
+  }
+ },
+ "records": [
+  {
+   "id": "R1",
+   "name": "Invoice",
+   "born_in": "L7",
+   "route": "api",
+   "platform": "",
+   "unverified": false
+  }
+ ],
+ "gaps": [],
+ "special_cases": [],
+ "only_owner": [],
+ "unresolved": [],
+ "hi": {
+  "L": 7,
+  "S": 4,
+  "T": 4,
+  "K": 2,
+  "R": 1,
+  "G": 0
+ }
+}

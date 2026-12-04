@@ -1,0 +1,646 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "breakthrough-sop-builder/studio/board.schema.json",
+  "title": "SOP Studio board",
+  "description": "One file holds the Before and After boards of one SOP. The fields and what each means are described in references/swimlane.md. Cross-field rules (mode, hands, lanes) are checked by scripts/sopboard.py; this schema fixes the shape and the closed values.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema",
+    "rev",
+    "meta",
+    "boards",
+    "records",
+    "gaps",
+    "special_cases",
+    "only_owner",
+    "unresolved",
+    "hi"
+  ],
+  "properties": {
+    "schema": {
+      "const": 1
+    },
+    "rev": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "meta": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "process",
+        "title",
+        "trigger",
+        "finished_when",
+        "mode",
+        "owner_lane",
+        "stage",
+        "locked"
+      ],
+      "properties": {
+        "process": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "finished_when": {
+          "type": "string"
+        },
+        "mode": {
+          "enum": [
+            "vault",
+            "no-vault"
+          ]
+        },
+        "owner_lane": {
+          "$ref": "#/$defs/laneId"
+        },
+        "stage": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 7
+        },
+        "locked": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "before",
+            "after"
+          ],
+          "properties": {
+            "before": {
+              "type": "boolean"
+            },
+            "after": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "boards": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "before",
+        "after"
+      ],
+      "properties": {
+        "before": {
+          "$ref": "#/$defs/board"
+        },
+        "after": {
+          "$ref": "#/$defs/board"
+        }
+      }
+    },
+    "records": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/record"
+      }
+    },
+    "gaps": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "id",
+          "what",
+          "noticed"
+        ],
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^G[0-9]+$"
+          },
+          "what": {
+            "type": "string"
+          },
+          "noticed": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "special_cases": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "only_owner": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "step",
+          "why",
+          "text"
+        ],
+        "properties": {
+          "step": {
+            "$ref": "#/$defs/stepId"
+          },
+          "why": {
+            "enum": [
+              "authority",
+              "skill",
+              "access"
+            ]
+          },
+          "text": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "unresolved": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "hi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "L",
+        "S",
+        "T",
+        "K",
+        "R",
+        "G"
+      ],
+      "properties": {
+        "L": {
+          "type": "integer"
+        },
+        "S": {
+          "type": "integer"
+        },
+        "T": {
+          "type": "integer"
+        },
+        "K": {
+          "type": "integer"
+        },
+        "R": {
+          "type": "integer"
+        },
+        "G": {
+          "type": "integer"
+        }
+      }
+    },
+    "history": {
+      "type": "array",
+      "description": "Per-field change history used to merge edits: the last 500 accepted changes, oldest first, written together with the board.",
+      "maxItems": 500,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "rev",
+          "actor",
+          "fields"
+        ],
+        "properties": {
+          "rev": {
+            "type": "integer"
+          },
+          "actor": {
+            "enum": [
+              "owner",
+              "session",
+              "standin"
+            ]
+          },
+          "fields": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "laneId": {
+      "type": "string",
+      "pattern": "^L[0-9]+$"
+    },
+    "stageId": {
+      "type": "string",
+      "pattern": "^S[0-9]+$"
+    },
+    "stepId": {
+      "type": "string",
+      "pattern": "^T[0-9]+$"
+    },
+    "linkId": {
+      "type": "string",
+      "pattern": "^K[0-9]+$"
+    },
+    "recordId": {
+      "type": "string",
+      "pattern": "^R[0-9]+$"
+    },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "lanes",
+        "stages",
+        "steps",
+        "links",
+        "layout"
+      ],
+      "properties": {
+        "lanes": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/lane"
+          }
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "id",
+              "name"
+            ],
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/stageId"
+              },
+              "name": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "steps": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/step"
+          }
+        },
+        "links": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/link"
+          }
+        },
+        "layout": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "order",
+            "slot"
+          ],
+          "properties": {
+            "order": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "lanes",
+                "stages"
+              ],
+              "properties": {
+                "lanes": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/laneId"
+                  }
+                },
+                "stages": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/stageId"
+                  }
+                }
+              }
+            },
+            "slot": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 0
+              }
+            }
+          }
+        }
+      }
+    },
+    "lane": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/laneId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "enum": [
+            "person",
+            "system"
+          ]
+        },
+        "sys": {
+          "enum": [
+            "data-hub",
+            "outside",
+            "channel",
+            "intake",
+            "today"
+          ]
+        },
+        "role": {
+          "enum": [
+            "owner",
+            "super-admin",
+            "lead",
+            "manager",
+            "staff",
+            ""
+          ]
+        },
+        "it_page": {
+          "type": "string"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "system"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "sys"
+            ],
+            "not": {
+              "required": [
+                "role"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "person"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "sys"
+                  ]
+                },
+                {
+                  "required": [
+                    "it_page"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "step": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "lane",
+        "stage",
+        "text",
+        "A",
+        "C",
+        "I",
+        "done",
+        "read_first",
+        "hand",
+        "writes",
+        "reads",
+        "class"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/stepId"
+        },
+        "lane": {
+          "$ref": "#/$defs/laneId"
+        },
+        "stage": {
+          "$ref": "#/$defs/stageId"
+        },
+        "text": {
+          "type": "string"
+        },
+        "A": {
+          "type": "string"
+        },
+        "C": {
+          "type": "string"
+        },
+        "I": {
+          "type": "string"
+        },
+        "done": {
+          "type": "string"
+        },
+        "read_first": {
+          "type": "string"
+        },
+        "system": {
+          "type": "string"
+        },
+        "hand": {
+          "enum": [
+            "-",
+            "Session",
+            "Gate bot",
+            "Watcher"
+          ]
+        },
+        "hand_name": {
+          "type": "string"
+        },
+        "batch": {
+          "type": "string"
+        },
+        "writes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "record",
+              "verb",
+              "field",
+              "in"
+            ],
+            "properties": {
+              "record": {
+                "$ref": "#/$defs/recordId"
+              },
+              "verb": {
+                "enum": [
+                  "creates",
+                  "changes"
+                ]
+              },
+              "field": {
+                "type": "string"
+              },
+              "in": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "reads": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "record",
+              "view",
+              "lane"
+            ],
+            "properties": {
+              "record": {
+                "$ref": "#/$defs/recordId"
+              },
+              "view": {
+                "type": "string"
+              },
+              "lane": {
+                "type": "string",
+                "pattern": "^(L[0-9]+)?$"
+              }
+            }
+          }
+        },
+        "class": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "money",
+              "outward",
+              "approve"
+            ]
+          }
+        },
+        "approve_rule": {
+          "type": "string"
+        },
+        "menu_action": {
+          "type": "string"
+        }
+      }
+    },
+    "link": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "from",
+        "to",
+        "via",
+        "kind"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/linkId"
+        },
+        "from": {
+          "$ref": "#/$defs/stepId"
+        },
+        "to": {
+          "$ref": "#/$defs/stepId"
+        },
+        "via": {
+          "type": "string"
+        },
+        "kind": {
+          "enum": [
+            "handoff",
+            "rework"
+          ]
+        }
+      }
+    },
+    "record": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "name",
+        "born_in",
+        "route",
+        "platform",
+        "unverified"
+      ],
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/recordId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "born_in": {
+          "$ref": "#/$defs/laneId"
+        },
+        "route": {
+          "enum": [
+            "-",
+            "api",
+            "auto-export",
+            "manual-export",
+            "unknown",
+            "none"
+          ]
+        },
+        "platform": {
+          "type": "string"
+        },
+        "unverified": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

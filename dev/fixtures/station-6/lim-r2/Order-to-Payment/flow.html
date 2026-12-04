@@ -376,8 +376,8 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
  "rendered": "2026-11-13",
  "shape": "vault",
  "registry": {
-  "connected": true,
-  "read_at": "2026-11-13"
+  "connected": false,
+  "read_at": null
  },
  "flow_on": "after",
  "landing": {
@@ -636,18 +636,12 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "i": "Ah Hock, Siew Ling",
    "done": "\"Orders\" group 里有这张单",
    "read_first": [],
-   "hand": "-",
-   "hand_kind": "-",
+   "hand": null,
+   "hand_kind": null,
    "hand_machine": null,
    "hand_built": null,
    "source": null,
-   "writes": [
-    {
-     "verb": "creates",
-     "record": "Order",
-     "field": null
-    }
-   ],
+   "writes": [],
    "reads": [],
    "views": [],
    "classes": [],
@@ -664,18 +658,12 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "i": "Ah Hock",
    "done": "\"Orders\" group 里有这张单",
    "read_first": [],
-   "hand": "-",
-   "hand_kind": "-",
+   "hand": null,
+   "hand_kind": null,
    "hand_machine": null,
    "hand_built": null,
    "source": null,
-   "writes": [
-    {
-     "verb": "creates",
-     "record": "Order",
-     "field": null
-    }
-   ],
+   "writes": [],
    "reads": [],
    "views": [],
    "classes": [],
@@ -697,16 +685,8 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
    "hand_machine": null,
    "hand_built": null,
    "source": null,
-   "writes": [
-    {
-     "verb": "creates",
-     "record": "Credit or discount approval",
-     "field": null
-    }
-   ],
-   "reads": [
-    "Order"
-   ],
+   "writes": [],
+   "reads": [],
    "views": [],
    "classes": [
     "approve",
@@ -741,10 +721,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
      "field": null
     }
    ],
-   "reads": [
-    "Order",
-    "Credit or discount approval"
-   ],
+   "reads": [],
    "views": [],
    "classes": [],
    "gate": null,
@@ -860,8 +837,7 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
     }
    ],
    "reads": [
-    "DO",
-    "Credit or discount approval"
+    "DO"
    ],
    "views": [],
    "classes": [
@@ -1131,18 +1107,6 @@ svg.wires text{font:11px system-ui,sans-serif;fill:var(--sync);stroke:var(--sys)
   }
  ],
  "records": [
-  {
-   "name": "Order",
-   "born_in": "WhatsApp (\"Orders\" group)",
-   "route": "none",
-   "role": "stays in WhatsApp (\"Orders\" group), not copied"
-  },
-  {
-   "name": "Credit or discount approval",
-   "born_in": "WhatsApp (\"Orders\" group)",
-   "route": "none",
-   "role": "stays in WhatsApp (\"Orders\" group), not copied"
-  },
   {
    "name": "DO",
    "born_in": "carbon book",
