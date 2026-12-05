@@ -338,6 +338,18 @@
                 "type": "integer",
                 "minimum": 0
               }
+            },
+            "width": {
+              "type": "object",
+              "description": "Optional: a stage's sub-column width on the page, in px. A stage with no entry has the default, 244. Never read by a printer.",
+              "propertyNames": {
+                "$ref": "#/$defs/stageId"
+              },
+              "additionalProperties": {
+                "type": "integer",
+                "minimum": 244,
+                "maximum": 640
+              }
             }
           }
         }

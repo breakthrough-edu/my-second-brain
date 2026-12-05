@@ -60,7 +60,7 @@ REQUIRED = (
     "scripts/sopflow.py", "scripts/sopboard.py",
     "studio/index.html", "studio/server.py", "studio/studio.py", "studio/hooks/stop_listen.py",
     "studio/board.schema.json", "studio/example-board.json",
-    "references/rules.json", "references/platforms.json", "references/resolve-method.md",
+    "references/rules.json", "references/duty-labels.json", "references/platforms.json", "references/resolve-method.md",
 )
 # Left the product: never printed, removed from the standalone (U44)
 RETIRED = ("references/flow-template.html",)

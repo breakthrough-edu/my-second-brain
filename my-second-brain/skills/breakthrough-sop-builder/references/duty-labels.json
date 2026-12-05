@@ -1,0 +1,17 @@
+{
+ "r": {
+  "-": {"en": "does it", "zh": "亲手做"},
+  "Session": {"en": "runs own Session", "zh": "用自己的 Session 跑"},
+  "Gate bot": {"en": "asks bot · confirms", "zh": "叫 bot 做 · 再确认"},
+  "Watcher": {"en": "confirms card", "zh": "按确认卡"}
+ },
+ "a": {
+  "money": {"en": "approves · money", "zh": "批准 · 钱"},
+  "outward": {"en": "approves · outward", "zh": "批准 · 对外"},
+  "approve": {"en": "approves", "zh": "批准"},
+  "external": {"en": "approves · outside software", "zh": "批准 · 外部软件"},
+  "none": {"en": "answers for it", "zh": "负责结果"}
+ },
+ "c": {"en": "asked first", "zh": "事先问"},
+ "i": {"en": "told after", "zh": "事后告知"}
+}

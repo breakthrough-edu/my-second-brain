@@ -181,7 +181,7 @@ class Studio:
         raise ValueError("no JSON object in the stand-in's final message")
 
     def standin_filter(self, board, ops):
-        """The stand-in's limits, enforced here as well as in apply_ops: set on text fields, move in the own lane, reply."""
+        """The stand-in's limits, enforced here as well as in apply_ops: set on text fields (never a lane's or a record's name), move in the own lane, reply."""
         allowed, refused, said = [], [], []
         meta = board.get("meta") or {}
         if meta.get("stage") == 5:
@@ -200,7 +200,7 @@ class Studio:
             if kind == "set":
                 oid = str(op.get("id", ""))
                 ok = (op.get("field") in st.TEXT_FIELDS and isinstance(op.get("value"), str)
-                      and not (oid.startswith("L") and op.get("field") == "name"))
+                      and not (oid.startswith(("L", "R")) and op.get("field") == "name"))
             elif kind == "move":
                 _, k, it = st.find_item(board, str(op.get("id", "")))
                 ok = k == "steps" and bool(it) and op.get("lane", it["lane"]) == it["lane"]
@@ -455,6 +455,7 @@ def make_handler(app):
                                         "findings": st.findings(board),
                                         "pending_press": st.pending_press(f),
                                         "printed": st.printed(board),
+                                        "record_edit": st.record_edit(board),
                                         "standin": app.standin_on(),
                                         "listening": app.listening()})
             if u.path == "/api/inbox":

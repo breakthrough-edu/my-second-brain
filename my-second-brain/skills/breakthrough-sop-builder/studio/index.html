@@ -6,142 +6,291 @@
 <title>SOP Studio</title>
 <style>
 /* One page, two modes. Live: served by studio/server.py during the sitting. Read-only: the filed map, opened from file://.
-   Every colour is a custom property on :root, redefined for dark. Nothing here loads from the network. */
+   Every colour is a custom property on :root, redefined for dark. Glass, washes and icons are CSS and inline SVG:
+   nothing here loads from the network, no font file, no image. */
 :root{
   color-scheme: light dark;
-  --bg:#eef0f5; --ink:#1d1d1f; --ink2:rgba(60,60,67,.76); --ink3:rgba(60,60,67,.5);
-  --hair:rgba(60,60,67,.14); --hair2:rgba(60,60,67,.07);
+  --bg:#eceef4;
+  --wash-a:rgba(88,150,255,.30); --wash-b:rgba(190,140,255,.22); --wash-c:rgba(90,210,200,.20);
+  --ink:#1d1d1f; --ink2:rgba(60,60,67,.74); --ink3:rgba(60,60,67,.5);
+  --hair:rgba(60,60,67,.13); --hair2:rgba(60,60,67,.07);
   --fill:rgba(120,120,128,.10); --fill2:rgba(120,120,128,.18);
-  --panel:rgba(255,255,255,.82); --sheet:#f8f9fb; --sys:rgba(100,116,150,.08); --band:rgba(100,116,150,.14);
-  --card:#ffffff; --card-b:rgba(0,0,0,.09);
-  --accent:#007aff; --accent-ink:#0062cc; --accent-soft:rgba(0,122,255,.11); --accent-ring:rgba(0,122,255,.28);
-  --wire:#6e6e73; --rec:#0a8f8f; --rec-soft:rgba(0,160,160,.11); --sync:#7c5cd6; --sync-soft:rgba(124,92,214,.12);
-  --floor:#d1271d; --floor-soft:rgba(255,59,48,.11); --warn:#b5651d; --warn-soft:rgba(217,130,43,.14);
+  --accent:#007aff; --accent-ink:#0068d9; --accent-soft:rgba(0,122,255,.11); --accent-ring:rgba(0,122,255,.26);
+  --glass:rgba(255,255,255,.64); --glass-strong:rgba(255,255,255,.78); --glass-b:rgba(255,255,255,.75); --glass-solid:#f7f8fb;
+  --glass-shadow:0 0 0 1px rgba(0,0,0,.05), 0 10px 34px rgba(30,40,70,.13);
+  --sheet:rgba(255,255,255,.66); --sheet-b:rgba(255,255,255,.8); --halo:#f6f7fa; --sys:rgba(100,116,150,.085); --band:rgba(100,116,150,.13);
+  --card:#ffffff; --card-b:rgba(0,0,0,.075);
+  --wire:#6e6e73; --rec:#0a8f8f; --rec-soft:rgba(0,160,160,.12); --sync:#8a5ce0; --sync-line:#9b6bf0; --sync-soft:rgba(155,107,240,.13);
+  --floor:#d1271d; --floor-soft:rgba(255,59,48,.10); --warn:#b5651d; --warn-soft:rgba(217,130,43,.14);
   --note:#5f6b7a; --note-soft:rgba(111,127,150,.13); --tag:#8a6a00; --tag-soft:rgba(255,204,0,.22);
   --same:#2f7d3a; --same-soft:rgba(52,199,89,.13); --chg:#9a5b00; --chg-soft:rgba(255,159,10,.14);
-  --fade:rgba(238,240,245,0); --fade2:rgba(238,240,245,.96);
-  --sh-card:0 0 0 1px var(--card-b), 0 2px 8px rgba(20,30,60,.06);
-  --sh-lift:0 0 0 1px var(--card-b), 0 14px 34px rgba(20,30,60,.24);
+  --fade:rgba(236,238,244,0); --fade2:rgba(236,238,244,.92);
+  --sh-card:0 0 0 1px var(--card-b), 0 1px 1px rgba(0,0,0,.03), 0 3px 9px rgba(20,30,60,.06);
+  --sh-card-hover:0 0 0 1px var(--card-b), 0 2px 4px rgba(0,0,0,.05), 0 10px 24px rgba(20,30,60,.11);
+  --sh-lift:0 0 0 1px var(--card-b), 0 6px 12px rgba(0,0,0,.08), 0 24px 48px rgba(20,30,60,.24);
+  --bubble:rgba(120,120,128,.13); --thumb:#fff;
+  --blur:blur(28px) saturate(180%);
+  --ease:cubic-bezier(.25,.8,.25,1);
   --mono:ui-monospace,"SF Mono",Menlo,monospace;
+  --mach-soft:rgba(155,107,240,.07); --role-a:#b86a00; --role-c:#c23a6c;
+  --top-h:60px; --strip-h:0px; --bottom-h:76px; --dock-h:0px; --side-w:384px; --lane-w:176px; --col-w:244px;
 }
 @media (prefers-color-scheme: dark){
   :root{
-    --bg:#111114; --ink:#f2f2f6; --ink2:rgba(235,235,245,.72); --ink3:rgba(235,235,245,.46);
-    --hair:rgba(255,255,255,.13); --hair2:rgba(255,255,255,.06);
+    --bg:#0c0c10;
+    --wash-a:rgba(40,90,220,.34); --wash-b:rgba(130,70,210,.24); --wash-c:rgba(20,130,130,.22);
+    --ink:#f5f5f7; --ink2:rgba(235,235,245,.7); --ink3:rgba(235,235,245,.46);
+    --hair:rgba(255,255,255,.11); --hair2:rgba(255,255,255,.06);
     --fill:rgba(120,120,128,.22); --fill2:rgba(120,120,128,.34);
-    --panel:rgba(30,30,36,.9); --sheet:#1a1a1f; --sys:rgba(120,150,210,.08); --band:rgba(120,150,210,.16);
-    --card:#2a2a30; --card-b:rgba(255,255,255,.1);
-    --accent:#0a84ff; --accent-ink:#5aaeff; --accent-soft:rgba(10,132,255,.2); --accent-ring:rgba(10,132,255,.42);
-    --wire:#a1a1a8; --rec:#4fd1d1; --rec-soft:rgba(64,200,200,.14); --sync:#b49cff; --sync-soft:rgba(180,156,255,.16);
+    --accent:#0a84ff; --accent-ink:#4aa3ff; --accent-soft:rgba(10,132,255,.20); --accent-ring:rgba(10,132,255,.38);
+    --glass:rgba(34,34,40,.62); --glass-strong:rgba(40,40,46,.80); --glass-b:rgba(255,255,255,.10); --glass-solid:#26262c;
+    --glass-shadow:0 0 0 1px rgba(0,0,0,.5), 0 12px 40px rgba(0,0,0,.5);
+    --sheet:rgba(30,30,36,.66); --sheet-b:rgba(255,255,255,.07); --halo:#1d1d22; --sys:rgba(120,150,210,.085); --band:rgba(120,150,210,.15);
+    --card:#2c2c31; --card-b:rgba(255,255,255,.09);
+    --wire:#a1a1a8; --rec:#4fd1d1; --rec-soft:rgba(64,200,200,.16); --sync:#b99cff; --sync-line:#a985ff; --sync-soft:rgba(155,107,240,.2);
     --floor:#ff6b61; --floor-soft:rgba(255,69,58,.18); --warn:#f0a35a; --warn-soft:rgba(240,163,90,.18);
     --note:#aab4c3; --note-soft:rgba(170,180,195,.16); --tag:#ffd95a; --tag-soft:rgba(255,214,10,.16);
     --same:#6fd67f; --same-soft:rgba(48,209,88,.16); --chg:#ffb347; --chg-soft:rgba(255,159,10,.18);
-    --fade:rgba(17,17,20,0); --fade2:rgba(17,17,20,.96);
-    --sh-card:0 0 0 1px var(--card-b), 0 2px 8px rgba(0,0,0,.3);
-    --sh-lift:0 0 0 1px rgba(255,255,255,.2), 0 16px 40px rgba(0,0,0,.6);
+    --fade:rgba(12,12,16,0); --fade2:rgba(12,12,16,.9);
+    --sh-card:0 0 0 1px var(--card-b), 0 1px 2px rgba(0,0,0,.3), 0 4px 10px rgba(0,0,0,.25);
+    --sh-card-hover:0 0 0 1px rgba(255,255,255,.16), 0 2px 4px rgba(0,0,0,.3), 0 10px 24px rgba(0,0,0,.4);
+    --sh-lift:0 0 0 1px rgba(255,255,255,.18), 0 8px 16px rgba(0,0,0,.4), 0 28px 56px rgba(0,0,0,.6);
+    --bubble:rgba(120,120,128,.26); --thumb:rgba(130,130,140,.55);
+    --blur:blur(28px) saturate(170%);
+    --mach-soft:rgba(155,107,240,.10); --role-a:#f0a640; --role-c:#f07aa6;
   }
 }
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
-  font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;-webkit-font-smoothing:antialiased}
-button{font:inherit;font-weight:500;cursor:pointer;border:0;background:var(--fill);color:var(--ink);border-radius:8px;padding:5px 11px;white-space:nowrap}
+html,body{margin:0;height:100%;overflow:hidden;color:var(--ink);
+  font:13px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text","PingFang SC","Helvetica Neue","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+  background:
+    radial-gradient(900px 620px at 8% -8%, var(--wash-a), transparent 62%),
+    radial-gradient(820px 640px at 96% 4%, var(--wash-b), transparent 60%),
+    radial-gradient(900px 700px at 62% 108%, var(--wash-c), transparent 60%),
+    var(--bg);
+  background-attachment:fixed}
+svg.ic{width:15px;height:15px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+/* controls */
+button{font:inherit;font-weight:500;cursor:pointer;border:0;background:var(--fill);color:var(--ink);border-radius:9px;padding:6px 12px;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap;
+  transition:background .18s var(--ease), color .18s var(--ease), transform .12s var(--ease), opacity .18s}
 button:hover{background:var(--fill2)}
-button:disabled{opacity:.4;cursor:default}
-button:focus-visible,select:focus-visible,input:focus-visible,textarea:focus-visible{outline:0;box-shadow:0 0 0 3px var(--accent-ring)}
+button:active{transform:scale(.97)}
+button:disabled{opacity:.32;cursor:default}
+button:focus-visible,select:focus-visible{outline:0;box-shadow:0 0 0 3px var(--accent-ring)}
 button.primary{background:var(--accent);color:#fff}
+button.primary:hover{filter:brightness(1.07)}
+button.tint{background:var(--accent-soft);color:var(--accent-ink)}
 button.danger{color:var(--floor)}
-input,textarea,select{font:inherit;color:var(--ink);background:var(--fill);border:0;border-radius:8px;padding:6px 9px;width:100%}
+button.danger:hover{background:var(--floor-soft)}
+input,textarea,select{font:inherit;color:var(--ink);background:var(--fill);border:0;border-radius:9px;padding:7px 10px;width:100%;outline:0;
+  transition:box-shadow .18s var(--ease), background .18s var(--ease)}
+input:focus,textarea:focus,select:focus{box-shadow:0 0 0 3px var(--accent-ring)}
 textarea{resize:vertical;line-height:1.4}
 [hidden]{display:none!important}
+.seg{display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;position:relative;background:var(--fill);border-radius:10px;padding:2px}
+.seg button{background:transparent;border-radius:8px;padding:5px 14px;color:var(--ink2);position:relative;z-index:1}
+.seg button:hover{background:transparent;color:var(--ink)}
+.seg button[aria-pressed="true"]{color:var(--ink)}
+.seg:not(.slide) button[aria-pressed="true"]{background:var(--thumb);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 6px rgba(0,0,0,.12)}
+.seg.slide::before{content:"";position:absolute;top:2px;bottom:2px;left:2px;width:calc(50% - 2px);border-radius:8px;
+  background:var(--thumb);box-shadow:0 0 0 .5px rgba(0,0,0,.06),0 2px 6px rgba(0,0,0,.14)}
+.ready .seg.slide::before{transition:transform .26s var(--ease)}
+.seg.slide[data-v="after"]::before{transform:translateX(100%)}
+.glass{background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
 
-/* frame */
-#app{display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100%}
-#top{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 16px;border-bottom:1px solid var(--hair);background:var(--panel)}
-#top .title{display:flex;flex-direction:column;min-width:200px;flex:1}
-#top .title b{font-size:15px;font-weight:600}
-#top .title span{color:var(--ink2);font-size:12px}
-.seg{display:inline-flex;background:var(--fill);border-radius:9px;padding:2px;gap:2px}
-.seg button{background:transparent;color:var(--ink2);border-radius:7px;padding:4px 12px}
-.seg button[aria-pressed="true"]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px rgba(0,0,0,.14)}
-.counts{display:flex;gap:10px;color:var(--ink2);font-size:12px}
+/* frame: the board scrolls under a floating top bar, side panel and legend. The scroller's scroll-padding keeps the
+   frozen heads and scrollIntoView clear of the floating bars */
+#app{position:relative;display:grid;grid-template-rows:auto auto minmax(0,1fr);height:100%;overflow:hidden}
+#top{position:absolute;z-index:30;left:0;right:0;top:0;min-height:60px;display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:9px 16px;
+  border-bottom:1px solid var(--hair);box-shadow:0 1px 0 var(--glass-b) inset}
+#top .title{display:flex;flex-direction:column;min-width:200px;flex:1;gap:0}
+#top .title b{font-size:15px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#top .title span{color:var(--ink2);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.counts{display:flex;flex-direction:column;gap:0;color:var(--ink2);font-size:11px;line-height:1.35;font-variant-numeric:tabular-nums;white-space:nowrap}
+#top{flex-wrap:nowrap}
+#top .title{min-width:110px;flex:1 1 0;overflow:hidden}
+#top .seg button{padding:5px 11px;white-space:nowrap}
+#top [data-ic]{display:inline-flex;align-items:center;gap:5px}
+#top [data-ic] .ic{width:14px;height:14px;flex:none}
+#top #undo-cap button{padding:5px 8px}
+@media (max-width:1180px){ #add-capsule button{font-size:0;gap:0} #add-capsule button .ic{font-size:13px} }
+@media (max-width:900px){ #top{flex-wrap:wrap} }
 .counts span:empty{display:none}
-#flow-status{font:600 11.5px/1 var(--mono);letter-spacing:.02em;padding:6px 9px;border-radius:7px;background:var(--fill);color:var(--ink2)}
-#rev{color:var(--ink3);font-size:11.5px}
-#main{grid-row:3;display:grid;grid-template-columns:minmax(0,1fr) auto;min-height:0} /* pinned to the 1fr row: a hidden machine strip takes no track */
+#flow-status{font:600 11px/1 var(--mono);letter-spacing:.02em;padding:6px 9px;border-radius:8px;background:var(--fill);color:var(--ink2);white-space:nowrap}
+#rev{color:var(--ink3);font-size:11.5px;display:flex;align-items:center;gap:6px}
+#rev:not(:empty)::before{content:"";width:6px;height:6px;border-radius:50%;background:#34c759}
+#main{grid-row:3;display:grid;grid-template-columns:minmax(0,1fr);min-height:0;position:relative} /* pinned to the 1fr row: the floating bars take no track */
 #stagearea{position:relative;min-width:0;min-height:0;display:flex;flex-direction:column}
 #boardbox{position:relative;flex:1;min-height:0}
-#board-scroll{position:absolute;inset:0;overflow:auto;padding:16px}
-#board-fade{position:absolute;top:0;right:0;bottom:0;width:56px;pointer-events:none;background:linear-gradient(90deg,var(--fade),var(--fade2));opacity:0;transition:opacity .2s}
+#board-scroll,#master-table{position:absolute;inset:0;bottom:var(--dock-h);overflow:auto;
+  padding:var(--top-h) calc(var(--side-w) + 36px) var(--bottom-h) 0;
+  scroll-padding:var(--top-h) calc(var(--side-w) + 36px) var(--bottom-h) 0}
+#master-table{padding-top:calc(var(--top-h) + 14px);padding-left:20px}
+#board-fade{position:absolute;top:0;right:calc(var(--side-w) + 24px);bottom:0;width:56px;pointer-events:none;background:linear-gradient(90deg,var(--fade),var(--fade2));opacity:0;transition:opacity .2s var(--ease)}
 #board-fade[data-visible="yes"]{opacity:1}
-#master-table{position:absolute;inset:0;overflow:auto;padding:16px 20px}
-#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 14px;border-radius:10px;font-size:12.5px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:300;max-width:80vw}
-#toast.on{opacity:.94}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  color:var(--ink);box-shadow:var(--glass-shadow);border:1px solid var(--glass-b);padding:9px 16px;border-radius:99px;font-size:12.5px;opacity:0;pointer-events:none;
+  transition:opacity .2s var(--ease), transform .26s var(--ease);z-index:300;max-width:80vw}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(-4px)}
+#legend{position:absolute;z-index:20;left:16px;bottom:16px;border-radius:99px;padding:7px 15px;font-size:11.5px;color:var(--ink2);
+  display:flex;gap:16px;align-items:center;box-shadow:var(--glass-shadow);border:1px solid var(--glass-b)}
+#legend span{display:flex;align-items:center;gap:7px;white-space:nowrap}
+#legend i{display:inline-block;width:24px;height:0;border-top:1.6px solid var(--wire)}
+#legend i.lg-rw{border-top-style:dashed}
+#legend i.lg-wr{border-top:1.6px dashed var(--rec)}
+#app[data-view="before"] #legend .lg-after{display:none}
+#app[data-kind="table"] #legend{display:none}
 /*live*/
-#press-bar{margin:10px 16px 0;padding:9px 12px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:12.5px;display:flex;flex-direction:column;gap:6px}
+#press-bar{position:absolute;z-index:26;top:calc(var(--top-h) + 8px);left:50%;transform:translateX(-50%);width:min(640px,calc(100% - var(--side-w) - 80px));
+  padding:10px 14px;border-radius:14px;background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  box-shadow:0 0 0 1.5px var(--warn-soft), var(--glass-shadow);color:var(--warn);font-size:12.5px;display:flex;flex-direction:column;gap:6px}
 #press-bar div{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pop{position:fixed;z-index:250;width:300px;padding:14px;border-radius:16px;background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+  border:1px solid var(--glass-b);box-shadow:0 0 0 1px rgba(0,0,0,.06), 0 24px 60px rgba(0,0,0,.26);display:flex;flex-direction:column;gap:10px;animation:mpop .22s var(--ease) both}
+.pop b{font-size:13px;font-weight:600}
+.pop .opts{display:flex;flex-wrap:wrap;gap:6px}
+.pop .opts button[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-ink);box-shadow:0 0 0 1.5px var(--accent-ring)}
+.pop .foot{display:flex;gap:8px;justify-content:flex-end}
+@keyframes mpop{from{opacity:0;transform:scale(.96) translateY(6px)}}
 /*/live*/
-#nolive{padding:40px;max-width:640px;color:var(--ink2);font-size:14px;line-height:1.6}
+#nolive{margin:calc(var(--top-h) + 22px) 24px 0;padding:30px;max-width:560px;border-radius:20px;background:var(--sheet);
+  box-shadow:0 0 0 1px var(--hair2), 0 1px 0 var(--sheet-b) inset, 0 14px 40px rgba(30,40,70,.07);color:var(--ink2);font-size:13.5px;line-height:1.6}
 
-/* the board */
-.boardwrap{display:inline-block;min-width:100%;vertical-align:top}
-.canvas{position:relative}
-.grid{display:grid;background:var(--sheet);border-radius:14px;box-shadow:0 0 0 1px var(--hair2);overflow:hidden}
-.corner,.shead{position:sticky;top:0;z-index:5;background:var(--sheet);border-bottom:1px solid var(--hair);padding:9px 10px;font-weight:600;font-size:12px;color:var(--ink2)}
-.shead{text-align:center;border-left:1px solid var(--hair2);cursor:default}
-.lane{padding:10px 12px;border-top:1px solid var(--hair);display:flex;flex-direction:column;gap:2px;justify-content:center;min-height:96px;background:var(--sheet)}
-.lane b{font-size:13px;overflow-wrap:anywhere}
-.lane small{color:var(--ink3);font-size:11px}
-.lane.sys{background:var(--sys);min-height:66px}
-.band{padding:6px 12px;font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--ink2);background:var(--band);border-top:1px solid var(--hair)}
-.cell{border-top:1px solid var(--hair);border-left:1px solid var(--hair2);padding:8px;display:flex;flex-direction:column;gap:8px;min-height:96px;position:relative}
-.cell.sc{background:var(--sys);min-height:66px;justify-content:center}
-.empty-board{padding:28px;color:var(--ink3)}
-.card{position:relative;background:var(--card);border-radius:11px;box-shadow:var(--sh-card);padding:8px 10px;display:flex;flex-direction:column;gap:5px;outline:0}
-.card .ctop{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.card .num{font:700 10px/1 var(--mono);letter-spacing:.04em;color:var(--ink3)}
-.card .txt{font-size:13px;line-height:1.38;overflow-wrap:anywhere;white-space:pre-wrap}
-.card .lands{font-size:11px;color:var(--ink3)}
+/* the board: every box is placed by the geometry in the script (absolute positions, measured heights) */
+.boardwrap{display:inline-block;min-width:100%;vertical-align:top;padding:14px 40px 0 20px}
+.canvas{position:relative;z-index:0;user-select:none;-webkit-user-select:none}
+#measure{position:absolute;left:-10000px;top:0;visibility:hidden;pointer-events:none}
+#measure .mwrap{position:relative}
+#measure .mwrap > *{position:relative!important;left:auto!important;top:auto!important;width:100%!important;height:auto!important}
+.sheet{position:absolute;border-radius:18px;background:var(--sheet);overflow:hidden;
+  box-shadow:0 0 0 1px var(--hair2), 0 1px 0 var(--sheet-b) inset, 0 14px 40px rgba(30,40,70,.07)}
+.lane-bg{position:absolute;left:0;right:0}
+.lane-bg + .lane-bg{border-top:1px solid var(--hair)}
+.lane-bg.system{background:var(--sys)}
+.lane-bg.machine{background:var(--mach-soft)}
+.lane-bg.band{background:var(--band);display:flex;align-items:center;padding-left:14px;font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--ink2)}
+.vline{position:absolute;top:0;bottom:0;width:1px;background:var(--hair2)}
+.vline.head{background:var(--hair)}
+.vline.sub{background:none;border-left:1px dashed var(--hair)}
+.cell{position:absolute;z-index:1}
+.cell::before{content:"";position:absolute;inset:5px;border-radius:13px;border:1.5px dashed transparent;pointer-events:none;transition:background .15s var(--ease), border-color .15s var(--ease)}
+.cell[data-hot="yes"]::before{background:var(--accent-soft);border-color:var(--accent-ring)}
+.stage-x{display:none}
+.sbar{position:absolute;left:0;right:0;top:0;height:46px;z-index:5;pointer-events:none;opacity:0;transition:opacity .2s var(--ease)}
+.sbar.frozen{opacity:1;background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:0 1px 0 var(--hair), 0 10px 18px -14px rgba(20,30,60,.28)}
+.corner{position:absolute;left:0;top:0;width:176px;height:46px;z-index:8;pointer-events:none;opacity:0}
+.corner.frozen{opacity:1;background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur)}
+.shead{position:absolute;top:2px;height:34px;z-index:6;display:flex;align-items:center;justify-content:center;gap:7px;border-radius:10px;padding:0 26px;
+  font-size:12px;font-weight:600;color:var(--ink2);letter-spacing:.01em;cursor:default;transition:background .18s var(--ease), color .18s var(--ease)}
+.shead .ix{font-style:normal;font-size:10.5px;font-weight:600;color:var(--ink3);font-variant-numeric:tabular-nums}
+.shead .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lanecol{position:-webkit-sticky;position:sticky;left:0;width:0;height:0;z-index:7}
+.bandhead{position:absolute;left:0;width:260px;display:flex;align-items:center;padding-left:14px;font-size:11px;font-weight:600;letter-spacing:.03em;color:var(--ink2);white-space:nowrap;pointer-events:none}
+#lang-toggle button{padding:5px 10px;white-space:nowrap}
+.grip{position:absolute;width:14px;margin-left:-7px;cursor:col-resize;z-index:4;touch-action:none}
+.grip::after{content:"";position:absolute;left:6px;top:0;bottom:0;width:2px;border-radius:1px;background:var(--accent);opacity:0;transition:opacity .15s var(--ease)}
+.grip:hover::after,.grip[data-active="yes"]::after{opacity:.85}
+body[data-resizing="yes"],body[data-resizing="yes"] *{cursor:col-resize!important;-webkit-user-select:none;user-select:none}
+body[data-resizing="yes"] .card{transition:none!important}
+.shead,.lane,.grip,.card,.pill{-webkit-user-select:none;user-select:none}
+.card[data-lens="dim"]{opacity:.28}
+.card[data-lens="on"]{box-shadow:0 0 0 2px var(--accent), 0 0 0 6px var(--accent-ring), var(--sh-card)}
+.lane[data-lens="yes"] b{color:var(--accent-ink)}
+[data-edit="lane-name"]{cursor:pointer}
+.inplace{font:inherit;color:var(--ink);background:var(--card);border:0;outline:0;border-radius:6px;box-shadow:0 0 0 2px var(--accent-ring);padding:1px 6px;margin:-1px 0;width:100%;min-width:90px;letter-spacing:inherit}
+.lane{position:absolute;left:0;width:176px;z-index:7;display:flex;align-items:center;gap:10px;padding:8px 12px 8px 14px;border-radius:12px;
+  transition:box-shadow .2s var(--ease), background .2s var(--ease)}
+.lane.frozen{border-radius:0;background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:1px 0 0 var(--hair), 10px 0 18px -10px rgba(20,30,60,.28)}
+.lane .av{width:30px;height:30px;border-radius:50%;flex:none;display:grid;place-items:center;background:var(--fill);color:var(--ink2)}
+.lane.sys .av{background:var(--rec-soft);color:var(--rec);border-radius:9px}
+.lane .who{min-width:0;display:flex;flex-direction:column;gap:1px;flex:1}
+.lane b{font-size:13px;font-weight:600;line-height:1.25;overflow-wrap:anywhere}
+.lane small{color:var(--ink3);font-size:11px;line-height:1.3}
+.lane .own{display:inline-block;margin-right:5px;padding:0 6px;border-radius:7px;background:var(--accent-soft);color:var(--accent-ink);font-weight:600}
+.lane b .fmark{margin-left:5px;vertical-align:1px}
+.empty-board{padding:30px;max-width:520px;border-radius:20px;background:var(--sheet);color:var(--ink2);font-size:13.5px;
+  box-shadow:0 0 0 1px var(--hair2), 0 1px 0 var(--sheet-b) inset, 0 14px 40px rgba(30,40,70,.07)}
+.card{position:absolute;z-index:3;background:var(--card);border-radius:13px;box-shadow:var(--sh-card);padding:10px 11px 9px;display:flex;flex-direction:column;gap:5px;outline:0;
+  transition:transform .36s var(--ease), box-shadow .2s var(--ease), opacity .2s var(--ease)}
+.card:hover{box-shadow:var(--sh-card-hover)}
+.card:focus-visible{box-shadow:0 0 0 3px var(--accent-ring), var(--sh-card)}
+.card .ctop{display:flex;align-items:flex-start;gap:8px;min-height:0}
+.card .num{flex:none;min-width:19px;height:19px;padding:0 6px;border-radius:10px;background:var(--fill);color:var(--ink2);
+  font-size:10.5px;font-weight:600;font-variant-numeric:tabular-nums;display:inline-grid;place-items:center;transition:background .2s,color .2s}
+.card .marks{position:absolute;top:-7px;right:-5px;z-index:2;display:inline-flex;gap:3px}
+.card .txt{flex:1;min-width:0;font-size:13px;line-height:1.35;overflow-wrap:anywhere;white-space:pre-wrap}
+.card .lands{font-size:11px;color:var(--ink2)}
 .card .foot{display:flex;flex-wrap:wrap;gap:4px}
-.touch{font-size:10.5px;padding:1px 7px;border-radius:9px;background:var(--rec-soft);color:var(--rec)}
-.touch.read{background:var(--fill);color:var(--ink2)}
-.ctag{font-size:10.5px;padding:1px 7px;border-radius:9px;background:var(--tag-soft);color:var(--tag);font-weight:600}
-.mark{font-size:10.5px;padding:1px 7px;border-radius:9px;background:var(--chg-soft);color:var(--chg);font-weight:600}
+.card[data-flash="yes"]::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;animation:flash 2.4s var(--ease) both}
+@keyframes flash{
+  0%{background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent), 0 0 0 4px var(--accent-ring)}
+  25%{background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent), 0 0 0 9px var(--accent-ring)}
+  100%{background:transparent;box-shadow:0 0 0 1px transparent, 0 0 0 14px transparent}}
+.card.born{animation:born .26s var(--ease) both}
+@keyframes born{from{opacity:0;transform:scale(.96)}}
+.ctag,.mark{font-size:10.5px;line-height:18px;padding:0 7px;border-radius:9px;overflow-wrap:anywhere;max-width:100%}
+.ctag{background:var(--tag-soft);color:var(--tag);font-weight:600}
+.duty{font-size:10.5px;line-height:18px;padding:0 7px;border-radius:9px;background:var(--accent-soft);color:var(--accent-ink);font-weight:500;overflow-wrap:anywhere;max-width:100%}
+.duty b{font-weight:700;margin-right:4px;opacity:.75}
+.mark{background:var(--chg-soft);color:var(--chg);font-weight:600}
 .mark.same{background:var(--same-soft);color:var(--same)}
-.chips{display:flex;flex-direction:column;gap:3px}
-.fchip{display:block;font-size:11px;line-height:1.35;padding:3px 7px;border-radius:7px;background:var(--note-soft);color:var(--note);cursor:default}
+.fmark{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:50%;font:700 10.5px/1 -apple-system,BlinkMacSystemFont,sans-serif;font-style:normal;color:#fff;background:var(--warn);cursor:help;flex:none}
+.fmark.sev-floor{background:var(--floor)}
+.fchip{display:block;font-size:11px;line-height:1.35;padding:3px 8px;border-radius:9px;background:var(--note-soft);color:var(--note);cursor:default}
 .fchip.sev-floor{background:var(--floor-soft);color:var(--floor);font-weight:600}
-.fchip.sev-warn{background:var(--warn-soft);color:var(--warn)}
-.lane .chips{margin-top:4px}
-.rbox{border:1.3px dashed var(--rec);background:var(--rec-soft);border-radius:9px;padding:5px 9px;display:flex;flex-direction:column;gap:1px;font-size:12px}
+.fchip.sev-warn{background:var(--warn-soft);color:var(--warn);font-weight:600}
+/* R, A, C, I pills: in each named person's own lane, under the step's sub-column */
+.pill{position:absolute;z-index:3;display:flex;align-items:center;gap:5px;padding:0 10px 0 5px;border-radius:99px;
+  font-size:11.5px;font-weight:600;border:1.3px solid;transition:box-shadow .15s var(--ease),opacity .2s}
+.pill .rw{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pill small{flex:none;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--fill);color:var(--ink2);font-size:10.5px;font-weight:600;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.pill .rb{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;color:#fff;font-style:normal;font-size:10.5px;font-weight:700}
+.pill .rb + .rb{margin-left:-9px;box-shadow:0 0 0 1.5px var(--card)}
+.rb-R{background:var(--accent)}.rb-A{background:#e08a00}.rb-C{background:#d6457a}.rb-I{background:#6f7f96}
+.role-R{border-color:var(--accent-ring);background:var(--accent-soft);color:var(--accent-ink)}
+.role-A{border-color:rgba(224,138,0,.55);background:rgba(224,138,0,.11);color:var(--role-a)}
+.role-C{border-color:rgba(214,69,122,.5);background:rgba(214,69,122,.10);color:var(--role-c)}
+.role-I{border-color:rgba(111,127,150,.5);background:rgba(111,127,150,.12);color:var(--ink2)}
+.pill.sel{box-shadow:0 0 0 3px var(--accent-ring)}
+.rbox{position:absolute;z-index:3;border:1.2px dashed var(--rec);background:var(--rec-soft);border-radius:11px;padding:7px 12px;display:flex;flex-direction:column;justify-content:center;gap:1px;
+  font-size:12.5px;font-weight:600;line-height:1.3;color:var(--ink)}
 .rbox b{font-weight:600;overflow-wrap:anywhere}
-.rbox [data-record-label]{font-size:10.5px;color:var(--rec)}
+.rbox b .fmark{margin-left:5px;vertical-align:1px}
+.rbox [data-record-label]{font-size:10.5px;font-weight:500;color:var(--rec);overflow-wrap:anywhere;line-height:14px}
 .rbox.chg{border-style:solid}
 .rbox.today{border-color:var(--hair);background:var(--fill);color:var(--ink2)}
 .rbox.today [data-record-label]{color:var(--ink3)}
-.rbox .flag{align-self:flex-start;font-size:9.5px;font-weight:700;letter-spacing:.04em;padding:0 5px;border-radius:5px;background:var(--warn-soft);color:var(--warn)}
-.chan{border:1.3px dotted var(--wire);border-radius:9px;padding:5px 9px;font-size:11px;color:var(--ink2);background:var(--card)}
-.gaps{margin:10px 4px 0;padding:10px 12px;border-radius:10px;background:var(--fill);font-size:12.5px;color:var(--ink2)}
+.rbox .flag{align-self:flex-start;font-size:9.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:0 5px;border-radius:5px;background:var(--warn-soft);color:var(--warn)}
+.gaps{margin:14px 0 0;padding:12px 14px;border-radius:14px;background:var(--sheet);box-shadow:0 0 0 1px var(--hair2);font-size:12.5px;color:var(--ink2);max-width:760px}
 .gaps b{color:var(--ink)}
 .gaps div{margin-top:3px}
-svg.wires,svg.tmpwire{position:absolute;left:0;top:0;overflow:visible;pointer-events:none}
-svg.wires path{fill:none}
-svg.wires .ho{stroke:var(--wire);stroke-width:1.5}
+svg.wires,svg.tmpwire{position:absolute;left:0;top:0;overflow:visible;pointer-events:none;z-index:2}
+svg.tmpwire{z-index:9}
+svg.wires path{fill:none;stroke-linecap:round}
+svg.wires .ho{stroke:var(--wire);stroke-width:1.6}
 svg.wires .ho.rw{stroke-dasharray:5 4}
 svg.wires .ho.sel{stroke:var(--accent);stroke-width:2.6}
-svg.wires .wr{stroke:var(--rec);stroke-width:1.5}
-svg.wires .hit{stroke:transparent;stroke-width:14;pointer-events:stroke;cursor:pointer}
-svg.wires text{font-size:10.5px;fill:var(--ink2);paint-order:stroke;stroke:var(--sheet);stroke-width:4px;stroke-linejoin:round}
-svg.tmpwire path{fill:none;stroke:var(--accent);stroke-width:2}
+svg.wires .rflow{stroke-width:1.4;stroke-dasharray:1.5 4;stroke-linecap:round;opacity:.75}
+svg.wires .rf-A{stroke:#e08a00} svg.wires .rf-C{stroke:#d6457a} svg.wires .rf-I{stroke:#6f7f96}
+svg.wires .wr{stroke:var(--rec);stroke-width:1.4;stroke-dasharray:5 4;opacity:.9}
+svg.wires .hit{stroke:transparent;stroke-width:16;pointer-events:stroke;cursor:pointer}
+svg.wires .hit:hover + path,svg.wires path.ho:hover{stroke-width:2.6}
+svg.wires text{font-size:10.5px;font-weight:500;fill:var(--ink2);paint-order:stroke;stroke:var(--halo);stroke-width:5px;stroke-linejoin:round}
+svg.tmpwire path{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:round}
 
 /* Master Table */
-.tview .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:8px;font-size:12px;color:var(--ink2)}
+.tview .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:10px;padding:8px 10px;border-radius:14px;background:var(--sheet);box-shadow:0 0 0 1px var(--hair2);font-size:12px;color:var(--ink2)}
 .tview .bar label{display:flex;align-items:center;gap:6px}
-.tview .bar select{width:auto;padding:4px 8px}
-.tview .bar input[type=checkbox]{width:auto}
-.tview .tnote{font-size:12px;color:var(--ink3);margin:0 0 10px}
-.tview table{border-collapse:separate;border-spacing:0;width:100%;background:var(--sheet);border-radius:12px;box-shadow:0 0 0 1px var(--hair2)}
-.tview th{text-align:left;font-size:11.5px;color:var(--ink2);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--hair)}
-.tview td{padding:8px 10px;border-top:1px solid var(--hair2);vertical-align:top;font-size:12.5px}
+.tview .bar select{width:auto;padding:5px 9px}
+.tview .bar input[type=checkbox]{width:auto;accent-color:var(--accent)}
+.tview .tnote{font-size:12px;color:var(--ink2);margin:0 2px 10px}
+.tview table{border-collapse:separate;border-spacing:0;width:100%;background:var(--sheet);border-radius:18px;overflow:clip;
+  box-shadow:0 0 0 1px var(--hair2), 0 1px 0 var(--sheet-b) inset, 0 14px 40px rgba(30,40,70,.07)}
+.tview th{text-align:left;font-size:11.5px;color:var(--ink2);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--hair)}
+.tview td{padding:9px 12px;border-top:1px solid var(--hair2);vertical-align:top;font-size:12.5px;transition:background .15s var(--ease)}
 .tview tr[data-row]{cursor:pointer}
 .tview tr[data-row]:hover td{background:var(--fill)}
 .tview tr[data-row][data-open] td{background:var(--accent-soft)}
@@ -151,97 +300,172 @@ svg.tmpwire path{fill:none;stroke:var(--accent);stroke-width:2}
 .tview dd{margin:0;overflow-wrap:anywhere}
 .tview .none{padding:16px;color:var(--ink3)}
 
-/* side panel: findings */
-#side{width:360px;border-left:1px solid var(--hair);background:var(--panel);display:flex;flex-direction:column;min-height:0}
-#side .sh{font-size:11.5px;font-weight:600;color:var(--ink2);letter-spacing:.02em;margin-bottom:6px}
+/* side panel: inspector, findings, chat */
+#side{position:absolute;z-index:25;top:calc(var(--top-h) + 12px);right:12px;bottom:12px;width:var(--side-w);border-radius:20px;overflow:hidden;
+  display:flex;flex-direction:column;min-height:0;border:1px solid var(--glass-b);box-shadow:var(--glass-shadow)}
+#side .sh{font-size:12px;font-weight:600;color:var(--ink2);letter-spacing:.01em;margin-bottom:8px}
 /*live*/
-#insp{padding:14px;border-bottom:1px solid var(--hair);max-height:46vh;overflow:auto}
-#insp .row{display:grid;grid-template-columns:92px 1fr;gap:6px;align-items:start;margin-bottom:6px}
-#insp label{font-size:12px;color:var(--ink2);padding-top:6px}
-#insp .ro{font-size:12px;padding-top:6px;color:var(--ink2);overflow-wrap:anywhere}
-#insp .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
-#insp .hint{font-size:11.5px;color:var(--ink3);margin-top:8px;line-height:1.5}
-#insp .lockpill{display:inline-block;font-size:11px;font-weight:600;padding:2px 8px;border-radius:8px;background:var(--warn-soft);color:var(--warn);margin-bottom:8px}
+#insp{padding:16px 16px 14px;border-bottom:1px solid var(--hair);max-height:46vh;overflow:auto;flex:none}
+#side[data-chat="empty"] #insp{max-height:none;flex:0 1 auto;min-height:0}
+#side[data-chat="empty"] #chat-box{flex:1 0 auto}
+#side[data-chat="empty"] #chat-log{min-height:0}
+#insp .names{display:flex;flex-wrap:wrap;gap:5px;padding-top:3px}
+#insp .names button{font-size:11.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--hair);background:transparent;color:var(--ink2)}
+#insp .names button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
+#insp .sh{font-size:14px;color:var(--ink);letter-spacing:-.005em;margin-bottom:12px}
+#insp .row{display:grid;grid-template-columns:98px 1fr;gap:8px;align-items:start;margin-bottom:6px}
+#insp label{font-size:12px;color:var(--ink2);padding-top:7px}
+#insp .ro{font-size:12px;padding-top:7px;color:var(--ink2);overflow-wrap:anywhere}
+#insp .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+#insp .hint{font-size:11.5px;color:var(--ink3);margin-top:10px;line-height:1.5}
+#insp .frows{display:flex;flex-direction:column;gap:4px;margin:-4px 0 10px}
+#insp .lockpill{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--warn-soft);color:var(--warn);margin-bottom:10px}
 /*/live*/
-#findings-box{padding:12px 14px;border-bottom:1px solid var(--hair);max-height:30vh;overflow:auto}
-#findings-box .fchip{margin-bottom:4px;cursor:pointer}
+#findings-box{padding:12px 16px;border-bottom:1px solid var(--hair);max-height:30vh;overflow:auto;flex:none}
+.ro #findings-box{max-height:none;flex:1;border-bottom:0}
+#side:not(:has(> :not([hidden]))){display:none}
+.ro #side{bottom:auto;max-height:calc(100% - var(--top-h) - 24px);display:flex}
+.ro #findings-box{max-height:none;border-bottom:0}
+.ro #findings-head{cursor:pointer;margin-bottom:0;display:flex;align-items:center;gap:6px}
+.ro #findings-head::after{content:"";width:6px;height:6px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:rotate(45deg);margin:-3px 0 0 4px;transition:transform .2s var(--ease)}
+.ro #findings-box[data-folded="yes"] #findings-head::after{transform:rotate(-45deg);margin-top:0}
+.ro #findings-box[data-folded="no"] #findings-head{margin-bottom:8px}
+.ro #findings-box[data-folded="yes"] #findings-list{display:none}
+.ro #side{width:auto;max-width:var(--side-w)}
+.ro #board-scroll{padding-right:24px;scroll-padding-right:24px}
+.ro #board-fade{right:0}
+#findings-box .fchip{margin-bottom:5px;cursor:pointer;transition:box-shadow .15s var(--ease)}
+#findings-box .fchip:hover{box-shadow:0 0 0 2px var(--accent-ring)}
 /*live*/
 #chat-box{display:flex;flex-direction:column;min-height:0;flex:1}
-#chat-head{display:flex;align-items:center;gap:8px;padding:10px 14px 6px;flex-wrap:wrap}
-#chat-head b{font-size:12.5px}
-#listen-pill{font-size:11px;padding:1px 8px;border-radius:8px;background:var(--fill);color:var(--ink3)}
+#chat-head{display:flex;align-items:center;gap:8px;padding:12px 16px 4px;flex-wrap:wrap}
+#chat-head b{font-size:12.5px;font-weight:600;color:var(--ink2)}
+#listen-pill{font-size:11px;padding:1px 9px;border-radius:99px;background:var(--fill);color:var(--ink3);display:inline-flex;align-items:center;gap:5px}
+#listen-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
 #listen-pill[data-on="yes"]{background:var(--same-soft);color:var(--same)}
-#standin-toggle{margin-left:auto;font-size:11.5px;padding:3px 9px}
+#standin-toggle{margin-left:auto;font-size:11.5px;padding:3px 10px;border-radius:99px}
 #standin-toggle[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-ink)}
-#chat-log{flex:1;min-height:80px;overflow:auto;padding:6px 14px;display:flex;flex-direction:column;gap:8px}
-.msg{display:flex;flex-direction:column;gap:4px}
-.bub{padding:7px 11px;border-radius:14px;max-width:92%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.42}
-.bub.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
-.bub.them{align-self:flex-start;background:var(--fill);border-bottom-left-radius:4px}
+#chat-log{flex:1;min-height:80px;overflow:auto;padding:8px 14px 12px;display:flex;flex-direction:column;gap:8px}
+.msg{display:flex;flex-direction:column;gap:4px;animation:msgIn .24s var(--ease) both}
+@keyframes msgIn{from{opacity:0;transform:translateY(5px)}}
+.bub{padding:8px 12px;border-radius:17px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.45}
+.bub.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:5px}
+.bub.them{align-self:flex-start;background:var(--bubble);border-bottom-left-radius:5px}
 .bub.them small{display:block;font-size:10.5px;color:var(--ink3);margin-bottom:2px}
-.mstate{align-self:flex-end;font-size:11px;color:var(--ink3);max-width:92%;text-align:right}
+.mstate{align-self:flex-end;font-size:11px;color:var(--ink3);max-width:88%;text-align:right}
 .mstate.stopped{color:var(--warn)}
 .mstate.failed{color:var(--floor)}
-#chat-notice{margin:0 14px 6px;padding:8px 10px;border-radius:10px;background:var(--warn-soft);color:var(--warn);font-size:12px;line-height:1.45}
+#chat-notice{margin:0 14px 8px;padding:9px 12px;border-radius:14px;background:var(--warn-soft);color:var(--warn);font-size:12px;line-height:1.45}
 #chat-notice button{margin-top:6px;font-size:11.5px}
-#composer{padding:8px 14px 12px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;border-top:1px solid var(--hair)}
-#chat-input{min-height:36px;max-height:160px;resize:none;border-radius:16px;padding:8px 12px}
-#chat-hint{grid-column:1 / -1;font-size:11px;color:var(--ink3)}
+#composer{padding:8px 12px 6px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;border-top:1px solid var(--hair)}
+#chat-input{min-height:36px;height:36px;max-height:160px;resize:none;border-radius:18px;padding:8px 14px}
+#chat-input::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#chat-send{width:32px;height:32px;padding:0;border-radius:50%;margin-bottom:2px}
+#chat-send svg{stroke-width:2;width:16px;height:16px}
+#chat-hint{grid-column:1 / -1;font-size:10.5px;color:var(--ink3);padding:0 6px 4px}
 
 /* live editing */
-.live .card{cursor:grab}
-.live .card.sel{box-shadow:0 0 0 2px var(--accent),0 0 0 6px var(--accent-ring)}
-.live .card.lifted{opacity:.35}
-.live .card .dot{position:absolute;right:-7px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--accent);border:3px solid var(--card);opacity:0;cursor:crosshair}
-.live .card:hover .dot,.live .card.sel .dot{opacity:1}
-.live .cell.pc.hot{background:var(--accent-soft)}
-.live .lane.sel,.live .shead.sel{box-shadow:inset 3px 0 0 var(--accent)}
+.live .card{cursor:grab;touch-action:none}
+.live .card.sel{box-shadow:0 0 0 2px var(--accent), 0 0 0 6px var(--accent-ring), 0 8px 22px rgba(20,30,60,.12);animation:selIn .2s var(--ease)}
+@keyframes selIn{from{box-shadow:0 0 0 1px var(--accent), 0 0 0 1px var(--accent-ring), 0 3px 9px rgba(20,30,60,.06)}}
+.live .card.sel .num{background:var(--accent);color:#fff}
+.live .card.lifted{opacity:.3}
+.live .card .dot{position:absolute;right:-8px;top:50%;width:16px;height:16px;margin-top:-8px;border-radius:50%;
+  background:var(--accent);border:3px solid var(--card);box-shadow:0 0 0 1px var(--accent-ring), 0 2px 6px rgba(0,0,0,.18);
+  opacity:0;transform:scale(.5);cursor:crosshair;transition:opacity .16s var(--ease), transform .2s var(--ease)}
+.live .card:hover .dot,.live .card.sel .dot{opacity:1;transform:scale(1)}
+.live .card .dot:hover{transform:scale(1.25)}
+.live .cell[data-vacant="yes"]::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-weight:300;color:var(--ink3);opacity:0;pointer-events:none;transition:opacity .18s var(--ease)}
+.live .cell[data-vacant="yes"]:hover::after{opacity:.8}
+.live .cell[data-vacant="yes"]:hover::before{border-color:var(--hair)}
+.live .cell[data-hot="yes"]::after{opacity:0!important}
+.live .pill[data-pill="R"]{cursor:grab}
+.live .card[data-dragging="yes"]{opacity:.3}
+.live .lane.sel{box-shadow:inset 3px 0 0 var(--accent), 1px 0 0 var(--hair)}
+.live .lane.sel b{color:var(--accent-ink)}
+.live .shead.sel{background:var(--accent-soft);color:var(--accent-ink)}
 .live .lane,.live .shead{cursor:pointer}
+.live .rbox[data-record]{cursor:pointer}
+.live .rbox.sel{box-shadow:0 0 0 2px var(--rec), 0 0 0 6px var(--rec-soft)}
+#insp .recs{display:flex;flex-direction:column;gap:4px;margin:2px 0 8px}
+#insp .rrow{display:grid;grid-template-columns:1fr auto auto;align-items:center;gap:8px;font-size:12.5px}
+#insp .rrow select{width:auto;padding:3px 6px}
+#insp .rrow label{display:inline-flex;align-items:center;gap:4px;padding:0;font-size:12px;color:var(--ink2)}
+#insp .rrow label input{width:auto}
+#insp .rrow small{grid-column:1 / -1;color:var(--ink3);font-size:11px;margin-top:-3px}
+#insp .used{display:flex;flex-direction:column;gap:3px}
+#insp .used [data-goto]{cursor:pointer;color:var(--accent-ink);font-size:12.5px}
+#insp .used [data-goto]:hover{text-decoration:underline}
+.live .shead,.live .lane[data-lane],.live .pill[data-pill="R"]{touch-action:none}
+.shead[data-dragging="yes"],.lane[data-dragging="yes"]{opacity:.3}
+.ghost.shead,.ghost.lane{background:var(--glass-strong);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border-radius:10px}
+.card.draft{z-index:20;padding:8px;cursor:text}
+.lane.draft,.shead.draft{z-index:20;background:var(--card);box-shadow:0 0 0 2px var(--accent-ring), var(--sh-card)}
+.card.draft .editbox{min-height:52px;resize:none;border:0;outline:0;padding:4px 6px;font:inherit;color:var(--ink)}
+#app[data-view="before"] #add-capsule [data-add="record"]{display:none}
+#add-capsule button{padding:5px 9px;white-space:nowrap}
+#undo-cap button{display:grid;place-items:center}
+#undo-cap button:disabled{opacity:.35;cursor:default}
+.live .shead:hover{color:var(--ink)}
 .live .locked .card{cursor:default}
 .live .locked .card .dot{display:none}
-.ghost{position:fixed;z-index:200;pointer-events:none;box-shadow:var(--sh-lift);transform:rotate(1deg)}
-.editbox{width:100%;min-height:60px;font-size:13px;line-height:1.38;background:var(--card);box-shadow:0 0 0 2px var(--accent)}
+.ghost{position:fixed;z-index:200;pointer-events:none;box-shadow:var(--sh-lift);transform:rotate(1deg) scale(1.02);opacity:.97}
+.editbox{width:100%;min-height:60px;font-size:13px;line-height:1.35;background:var(--card);border-radius:10px;box-shadow:0 0 0 2px var(--accent), 0 0 0 6px var(--accent-ring)}
 .lockbar{margin:0 0 8px;font-size:12px;color:var(--warn)}
 /*/live*/
 
 /*vault*/
-#machine-strip{padding:8px 16px;border-bottom:1px solid var(--hair);background:var(--panel);font-size:12px}
-#machine-strip .mh{color:var(--ink2);font-weight:600;margin-bottom:6px}
-#machine-strip .mrow{display:flex;flex-wrap:wrap;gap:6px}
-#machine-strip .mi{display:flex;align-items:center;gap:7px;padding:4px 10px;border-radius:9px;border:1.3px dashed var(--sync);background:var(--sync-soft);font-size:12px}
+#machine-strip{position:absolute;z-index:22;bottom:58px;left:12px;max-width:calc(100% - var(--side-w) - 48px);padding:6px 12px 6px 8px;border-radius:14px;
+  border:1px solid var(--glass-b);box-shadow:var(--glass-shadow);font-size:12px;display:flex;align-items:center;gap:10px;overflow:hidden}
+#machine-strip .mh{color:var(--ink2);font-weight:600;font-size:11.5px;white-space:nowrap;flex:none;cursor:pointer;display:flex;align-items:center;gap:6px;
+  border-radius:8px;padding:3px 6px;transition:background .18s var(--ease)}
+#machine-strip .mh:hover{background:var(--fill)}
+#machine-strip .mh::before{content:"";width:5px;height:5px;border-right:1.5px solid var(--ink3);border-bottom:1.5px solid var(--ink3);transform:rotate(-45deg);transition:transform .2s var(--ease)}
+#machine-strip[data-folded="no"] .mh::before{transform:rotate(45deg)}
+#machine-strip[data-folded="yes"] .mrow{display:none}
+#machine-strip .mrow{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+#machine-strip .mi{display:flex;align-items:center;gap:7px;padding:3px 10px 3px 4px;border-radius:99px;border:1.2px dashed var(--sync-line);background:var(--sync-soft);font-size:12px}
 #machine-strip .mi[data-built="yes"]{border-style:solid}
+#machine-strip .mi b{font-weight:600}
 #machine-strip .mi span{color:var(--ink3);font-size:11px}
-.mnum{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--sync);color:#fff;font:700 10.5px/1 var(--mono);font-style:normal}
-.hb{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:1px 7px 1px 2px;border-radius:9px;border:1.2px dashed var(--sync);color:var(--sync);background:var(--sync-soft)}
+.mnum{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--sync-line);color:#fff;font:700 10.5px/1 var(--mono);font-style:normal}
+.hb{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;line-height:16px;font-weight:600;padding:0 7px 0 1px;border-radius:9px;border:1.2px dashed var(--sync-line);color:var(--sync);background:var(--sync-soft)}
 .hb[data-built="yes"]{border-style:solid}
 .hb.plain{padding-left:7px}
 svg.wires .fd{stroke:var(--rec);stroke-width:1.6;stroke-dasharray:1.5 4;stroke-linecap:round}
-svg.wires .cp{stroke:var(--sync);stroke-width:3;stroke-dasharray:6 4}
+svg.wires .cp{stroke:var(--sync-line);stroke-width:2.4;stroke-dasharray:6 4}
+#legend i.lg-cp{border-top:2.4px dashed var(--sync-line)}
+#legend i.lg-fd{border-top:2px dotted var(--rec)}
 .rbox.copy{border-style:dotted;background:var(--fill)}
-.pipe{align-self:flex-start;margin-top:3px;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:1px 7px 1px 2px;border-radius:9px;border:1.2px dashed var(--sync);color:var(--sync)}
+.pipe{align-self:flex-start;margin-top:4px;display:inline-flex;align-items:center;gap:4px;font-size:10.5px;line-height:16px;font-weight:600;padding:0 7px 0 1px;border-radius:9px;border:1.2px dashed var(--sync-line);color:var(--sync)}
 .pipe[data-built="yes"]{border-style:solid}
+.pipecard{position:absolute;z-index:3;display:flex;align-items:center}
+.pipecard .pipe{margin:0}
+.lane.mach .av{color:var(--sync);background:var(--sync-soft)}
+.lane.mach .av .mnum{min-width:20px;height:20px}
+.lane .rtag{display:inline-block;padding:0 6px;border-radius:7px;background:var(--fill);color:var(--ink2)}
+svg.wires .du{stroke:var(--sync-line);stroke-width:1.4;stroke-dasharray:2 4;stroke-linecap:round;opacity:.9}
 /*/vault*/
 
-@media (max-width:980px){ #main{grid-template-columns:1fr} #side{width:auto;border-left:0;border-top:1px solid var(--hair);max-height:48vh} }
-@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+@media (max-width:900px){
+  :root{--side-w:0px}
+  #side{top:auto;left:8px;right:8px;bottom:8px;width:auto;height:46vh}
+  #insp{max-height:16vh}
+  #board-scroll,#master-table{padding-right:24px;padding-bottom:calc(46vh + 30px);scroll-padding-bottom:calc(46vh + 30px)}
+  #machine-strip{max-width:calc(100% - 24px);bottom:calc(46vh + 16px)}
+  #board-fade{right:0}
+  #legend{display:none}
+}
+@media (prefers-reduced-motion: reduce){ *,*::before,*::after{animation-duration:.01s!important;transition-duration:.01s!important} }
+@media (prefers-reduced-transparency: reduce){
+  html,body{background:var(--bg)}
+  .glass,.lane.frozen,.corner.frozen,.sbar.frozen,.ghost,#toast,.pop,#press-bar{background:var(--glass-solid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+  .sheet,.tview table,.tview .bar,.gaps,#nolive,.empty-board{background:var(--glass-solid)}
+}
 </style>
 </head>
 <body>
 <div id="app">
-  <header id="top">
-    <div class="title"><b id="t-title">SOP Studio</b><span id="t-sub"></span></div>
-    <div class="seg" id="view-toggle" role="group" aria-label="Board">
-      <button type="button" data-v="before" aria-pressed="true">Before · today</button>
-      <button type="button" data-v="after" aria-pressed="false">After · decided</button>
-    </div>
-    <div class="seg" id="kind-toggle" role="group" aria-label="View">
-      <button type="button" data-k="map" aria-pressed="true">Map</button>
-      <button type="button" data-k="table" aria-pressed="false">Master Table</button>
-    </div>
-    <div class="counts"><span id="landed-count"></span><span id="built-count" data-shape="vault"></span><span id="rev"></span></div>
-    <span id="flow-status"></span>
-  </header>
-  <div id="machine-strip" data-shape="vault" hidden></div>
   <div id="main">
     <section id="stagearea">
       <div id="press-bar" data-shape="live" hidden></div>
@@ -254,13 +478,39 @@ svg.wires .cp{stroke:var(--sync);stroke-width:3;stroke-dasharray:6 4}
         <div id="master-table" hidden></div>
       </div>
     </section>
-    <aside id="side">
+    <aside id="side" class="glass">
       <div id="insp" data-shape="live"></div>
-      <div id="findings-box" hidden><div class="sh" id="findings-head">Findings</div><div id="findings-list"></div></div>
+      <div id="findings-box" hidden><div class="sh" id="findings-head" data-t="Findings">Findings</div><div id="findings-list"></div></div>
       <div id="chat-box" data-shape="live"></div>
     </aside>
   </div>
+  <header id="top" class="glass">
+    <div class="title"><b id="t-title">SOP Studio</b><span id="t-sub"></span></div>
+    <div class="seg slide" id="view-toggle" role="group" aria-label="Board" data-v="before">
+      <button type="button" data-v="before" aria-pressed="true" data-t="Before · today">Before · today</button>
+      <button type="button" data-v="after" aria-pressed="false" data-t="After · decided">After · decided</button>
+    </div>
+    <div class="seg" id="kind-toggle" role="group" aria-label="View">
+      <button type="button" data-k="map" aria-pressed="true" data-t="Map">Map</button>
+      <button type="button" data-k="table" aria-pressed="false" data-t="Master Table">Master Table</button>
+    </div>
+    <div class="seg" id="add-capsule" data-shape="live" role="group" aria-label="Add"><button type="button" data-add="person" data-ic="person" data-t="+ Person">+ Person</button><button type="button" data-add="system" data-ic="system" data-t="+ System">+ System</button><button type="button" data-add="stage" data-ic="stage" data-t="+ Stage">+ Stage</button><button type="button" data-add="record" data-ic="record" data-t="+ Record">+ Record</button></div>
+    <div class="seg" id="undo-cap" data-shape="live" role="group" aria-label="Undo and redo"><button type="button" id="undo-btn" disabled aria-label="Undo"></button><button type="button" id="redo-btn" disabled aria-label="Redo"></button></div>
+    <div class="counts"><span id="landed-count"></span><span id="built-count" data-shape="vault"></span><span id="rev"></span></div>
+    <button type="button" id="raci-toggle" class="tint" aria-pressed="true" data-t-title="Show who is R, A, C and I on each step" title="Show who is R, A, C and I on each step" data-ic="person">RACI</button>
+    <div class="seg" id="lang-toggle" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="zh" aria-pressed="false">中文</button></div>
+    <span id="flow-status"></span>
+  </header>
+  <div id="machine-strip" class="glass" data-shape="vault" hidden></div>
+  <div id="legend" class="glass" aria-label="Lines on the board">
+    <span data-t="hand-off"><i class="lg-ho"></i>hand-off</span>
+    <span data-t="rework"><i class="lg-rw"></i>rework</span>
+    <span class="lg-after" data-t="writes a record"><i class="lg-wr"></i>writes a record</span>
+    <span class="lg-after" data-shape="vault" data-t="Pipe copy"><i class="lg-cp"></i>Pipe copy</span>
+    <span class="lg-after" data-shape="vault" data-t="Watcher feed"><i class="lg-fd"></i>Watcher feed</span>
+  </div>
   <div id="toast" role="status"></div>
+  <div id="measure" class="canvas" aria-hidden="true"></div>
 </div>
 <script id="studio-page">
 (function(){
@@ -278,13 +528,112 @@ function norm(s){ return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase
 function arr(x){ return Array.isArray(x) ? x : []; }
 function obj(x){ return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
 function idNum(id){ var m = String(id || '').match(/\d+/); return m ? +m[0] : 0; }
-function toast(t){ var e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove('on'); }, 3600); }
+function toast(t){ var e = $('toast'); e.textContent = tr(t); e.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(function(){ e.classList.remove('on'); }, 3600); }
+/* line icons, inline SVG (no image file) */
+var ICONS = {
+  person: '<circle cx="8" cy="5.2" r="2.7"/><path d="M2.8 13.8c.5-2.7 2.6-4.1 5.2-4.1s4.7 1.4 5.2 4.1"/>',
+  system: '<ellipse cx="8" cy="4" rx="5" ry="2.2"/><path d="M3 4v8c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2V4M3 8c0 1.2 2.2 2.2 5 2.2s5-1 5-2.2"/>',
+  send: '<path d="M8 13V3.6M4 7.4l4-4 4 4"/>',
+  spark: '<path d="M8 1.6l1.6 4.4 4.6 1.6-4.6 1.6L8 13.6 6.4 9.2 1.8 7.6l4.6-1.6z"/>',
+  record: '<rect x="2.5" y="2" width="11" height="12" rx="2.4"/><path d="M5.2 5.6h5.6M5.2 8.2h5.6M5.2 10.8h3.4"/>',
+  undo: '<path d="M5.5 3.5l-3 3 3 3"/><path d="M2.5 6.5h7a3.5 3.5 0 010 7H7"/>',
+  redo: '<path d="M10.5 3.5l3 3-3 3"/><path d="M13.5 6.5h-7a3.5 3.5 0 000 7H9"/>'
+};
+function ic(n){ return '<svg class="ic" viewBox="0 0 16 16" aria-hidden="true">' + (ICONS[n] || '') + '</svg>'; }
+/* the floating bars cover the top of the scroller: their height is kept in --top-h and --strip-h */
+function frame(){
+  var r = document.documentElement.style, top = $('top'), ms = $('machine-strip');
+  if (top) r.setProperty('--top-h', Math.ceil(top.offsetTop + top.offsetHeight) + 'px');
+  r.setProperty('--strip-h', ms && !ms.hidden ? Math.ceil(ms.offsetHeight + 8) + 'px' : '0px');
+  /* the legend and the machine strip float over the bottom: the scroller ends above the higher of the two, plus a gap */
+  var app = $('app'), lowest = app ? app.getBoundingClientRect().bottom : innerHeight, hi = lowest;
+  ['legend', 'machine-strip'].forEach(function(id){ var e = $(id); if (e && !e.hidden && e.offsetHeight){ var t = e.getBoundingClientRect().top; if (t < hi) hi = t; } });
+  var msOn = ms && !ms.hidden && ms.offsetHeight && S.kind === 'map';
+  r.setProperty('--dock-h', msOn ? Math.ceil(lowest - hi + 8) + 'px' : '0px');
+  r.setProperty('--bottom-h', msOn ? '24px' : Math.ceil(Math.max(24, lowest - hi + 18)) + 'px');
+}
 
 var RAW = {};
 try { RAW = JSON.parse((($('studio-data') || {}).textContent) || '{}'); } catch (e) { RAW = {}; }
 var RO = RAW.mode === 'read-only';
 
 var S = {board: null, rev: 0, findings: [], printed: null, view: 'before', kind: 'map', sel: null};
+/* the page's language (the filed map opens in Chinese, the working page in English) and the RACI pills, kept per browser */
+S.lang = RO ? 'zh' : 'en'; S.raci = true; S.lens = null; S.wover = {before: {}, after: {}};
+try {
+  var keptLang = localStorage.getItem('sop-studio-lang'); if (keptLang === 'en' || keptLang === 'zh') S.lang = keptLang;
+  S.raci = localStorage.getItem('sop-studio-raci') !== '0';
+} catch (e) {}
+/* the page's own words in two languages; words that name a machine live in V.DICT, inside the vault part */
+var DICT = {
+  'Before · today': '之前 · 现在的做法', 'After · decided': '之后 · 定好的新做法', 'Map': '流程图', 'Master Table': '总表',
+  '+ Person': '+ 人员', '+ System': '+ 系统', '+ Stage': '+ 阶段', '+ Record': '+ 记录',
+  'Show who is R, A, C and I on each step': '显示每一步谁是 R、A、C、I',
+  'hand-off': '交接', 'rework': '退回重做', 'writes a record': '写入记录', 'Findings': '检查结果',
+  'Findings on the {0} ({1})': '{0}的检查结果 ({1})', 'After': '之后', 'Before': '之前',
+  'Systems · where records live': '系统 · 记录放在哪里', 'Nobody checks today:': '现在没有人核对:', '{0} (noticed only when {1})': '{0} (要等到{1}才发现)',
+  'owner': '老板', 'same as today': '和现在一样', 'changes in the After': '之后会改', 'lands in: {0}': '落在: {0}', 'waiting': '等待中',
+  'outside software': '外部软件', 'channel': '沟通渠道', 'intake table': '收件表', 'where it lands today': '现在落在哪里',
+  'starts when: {0}': '开始于: {0}', 'finished when: {0}': '完成于: {0}', 'landed {0} After steps': '新做法已落地 {0} 步',
+  'Before reads as the After: everything has landed': '之前已和之后一样: 全部落地',
+  'The After is drawn at stage 5.': '之后的做法在第 5 站才画。', 'Nothing drawn yet.': '还没有画任何东西。',
+  'This map has no board in it yet. Render the SOP into it again.': '这份流程图里还没有内容, 请重新把 SOP 渲染进来。',
+  'Person': '人员', 'everyone': '所有人', 'Record': '记录', 'any record': '任何记录', 'Expand all': '全部展开', 'Collapse all': '全部收起',
+  'only steps not landed yet': '只看还没落地的步骤', 'only steps that change': '只看会改的步骤',
+  'No step matches.': '没有符合的步骤。', 'No steps on this board yet.': '这一版还没有步骤。',
+  'The After: the decided new way.': '之后: 定好的新做法。', 'The Before: how the work is done today, and what staff follow until something lands.': '之前: 现在实际怎么做, 新做法落地前员工照这个做。',
+  'Who': '谁', 'The new way': '新做法', 'Tag': '标签', 'Today': '现在', 'In the After': '之后',
+  'Step': '步骤', 'Done looks like': '做完的样子', 'Read first': '先读', 'Lands in': '落在', 'Class': '类别', 'Approve when': '什么情况下批准',
+  'Writes': '写入', 'Reads': '读取', 'Name': '名称', 'Kind': '种类', 'Role': '角色', 'From': '从', 'To': '到', 'Via': '经由', 'Title': '标题', 'Board': '整张图',
+  'Step {0}': '步骤 {0}', 'Person lane {0}': '人员泳道 {0}', 'System lane {0}': '系统泳道 {0}', 'Stage {0}': '阶段 {0}', 'Hand-off {0}': '交接 {0}', 'Hand-off {0} (rework)': '交接 {0} (退回重做)',
+  'The After is locked': '之后已锁定', 'The Before is locked': '之前已锁定', 'from the Company role line': '取自公司角色那一行',
+  'Remove step': '删除这一步', 'Remove lane': '删除这条泳道', 'Remove stage': '删除这个阶段', 'Remove link': '删除这条线', 'Remove': '删除', 'Cancel': '取消', 'Add': '加入', 'OK': '好',
+  'Remove this step?': '删除这一步?', 'Remove this lane?': '删除这条泳道?', 'Remove this stage?': '删除这个阶段?',
+  "The stage's name, as the owner says it out loud": '阶段名称, 用老板平常的叫法', 'stage name': '阶段名称',
+  "Who? (a person's name or role)": '谁? (人名或职位)', 'Where do records live?': '记录放在哪里?', 'name or role': '人名或职位', "the place's name": '地方名称',
+  'That change is not one the page may make.': '这个改动不能在页面上做。',
+  'That is too long to send in one go.': '太长了, 一次送不出去。',
+  'Removing more than one step waits for your press: confirm it above the board.': '一次删除多步要你按确认: 请在图上方确认。',
+  "A lane's name holds on both boards, and the Before is locked.": '泳道名称两张图共用, 而之前已锁定。',
+  'Confirm removal': '确认删除',
+  'listening': '在听', 'busy': '忙碌中', 'not listening': '没在听', 'Stand-in: on': '代班: 开', 'Stand-in: off': '代班: 关',
+  'Enter to send · Shift+Enter for a new line': 'Enter 发送 · Shift+Enter 换行',
+  "Double click an empty cell in a person's row to add a step there. Double click a name to rename it. Click a card, a lane name, a stage name or a line to change it.": '双击某人那一行的空格, 在那里加一步。双击名称可以改名。点卡片、泳道名、阶段名或连线可以修改。',
+  "Drag the lane's name up or down to move it. Click the name to light this person's cards.": '上下拖泳道名可以移动。点名称会亮出这个人的卡片。',
+  "Drag the stage's name left or right to move it; drag its right edge to widen it.": '左右拖阶段名可以移动; 拖它的右边可以加宽。',
+  'Double click the words on the card to edit them in place. Drag the card to move it; drag its blue dot onto another card to link them.': '双击卡片上的字可以直接改。拖卡片可以移动; 把蓝点拖到另一张卡上就连起来。',
+  'Record {0}': '记录 {0}', 'Accountable (A)': '最终负责 (A)', 'Consulted (C)': '事先请教 (C)', 'Informed (I)': '事后通知 (I)', 'New step': '新步骤', 'New record': '新记录', 'Lives in': '放在哪里', 'Used by': '用到它的步骤', 'Records': '记录', 'Remove record': '删除这笔记录',
+  'none': '不写', 'creates': '新建', 'changes': '修改', 'reads': '读取', 'unverified': '未核实', 'Software': '软件', 'no step uses it yet': '还没有步骤用到',
+  'record name': '记录名称', 'Type the name, pick where it lives, then press Enter.': '输入名称, 选好放在哪里, 再按 Enter。',
+  'There is no place on the After for a record to live yet.': '之后的做法里还没有可以放记录的地方。',
+  'The change was not made:': '没有改成:', 'This removal waits for your press: confirm it above the board.': '这个删除要你按确认: 请在图上方确认。',
+  'Remove the record "{0}"? {1} steps write or read it.': '删除记录 "{0}"? 有 {1} 步写入或读取它。'
+};
+function tr(s, a){
+  var d = S.lang === 'zh' ? (DICT[s] || (V.DICT && V.DICT[s]) || (L.DICT && L.DICT[s])) : null, out = d || s;
+  arr(a).forEach(function(x, i){ out = out.split('{' + i + '}').join(x); });
+  return out;
+}
+/* the words written in the page's markup carry their English in data-t; the switch rewrites them */
+function paintStatic(){
+  document.querySelectorAll('[data-t]').forEach(function(e){
+    var s = tr(e.getAttribute('data-t')), n = [].slice.call(e.childNodes).filter(function(x){ return x.nodeType === 3 && x.nodeValue.trim(); }).pop();
+    if (n) n.nodeValue = s; else e.appendChild(document.createTextNode(s));
+  });
+  document.querySelectorAll('[data-t-title]').forEach(function(e){ e.title = tr(e.getAttribute('data-t-title')); });
+  document.querySelectorAll('[data-t-ph]').forEach(function(e){ e.placeholder = tr(e.getAttribute('data-t-ph')); });
+  document.querySelectorAll('#lang-toggle [data-l]').forEach(function(b){ b.setAttribute('aria-pressed', String(b.getAttribute('data-l') === S.lang)); });
+}
+function setLang(l){
+  S.lang = l;
+  try { localStorage.setItem('sop-studio-lang', l); } catch (e) {}
+  document.documentElement.setAttribute('data-lang', l);
+  document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-Hans' : 'en');
+  paintStatic();
+  if (S.board){ render(); if (L.paintChat) L.paintChat(); }
+}
+document.documentElement.setAttribute('data-lang', S.lang);
+document.documentElement.setAttribute('lang', S.lang === 'zh' ? 'zh-Hans' : 'en');
 
 function full(){ return !!(V.on && V.on()); }
 function meta(){ return obj(S.board && S.board.meta); }
@@ -330,9 +679,6 @@ function numbers(which){
 }
 function findings(){ return RO ? arr(P().findings) : arr(S.findings); }
 function findingsOn(which){ return findings().filter(function(f){ return !f.board || f.board === which || f.board === 'both'; }); }
-function chip(f){
-  return '<span class="fchip sev-' + esc(f.severity) + '" data-finding="' + esc(f.rule) + '" data-target="' + esc(f.target || '') + '" title="' + esc(f.zh || '') + '">' + esc(f.en || f.rule) + '</span>';
-}
 /* landed marks, from printed.landed (keyed by step id; ids are unique across both boards) */
 function landedOf(id){
   var v = String(obj(P().landed)[id] || '');
@@ -341,9 +687,9 @@ function landedOf(id){
   if (m){ var w = m[1].trim(); if (V.normWait) w = V.normWait(w); return {kind: 'waiting', waiting: w}; }
   return {kind: v === 'same' ? 'same' : 'changes'};
 }
-function waitLabel(w){ return V.waitLabel ? V.waitLabel(w) : 'waiting'; }
+function waitLabel(w){ return V.waitLabel ? V.waitLabel(w) : tr('waiting'); }
 
-/* record boxes, derived from born_in (never authored) */
+/* record boxes, derived from born_in (never authored); `at` is the step a box sits under */
 function boxesFor(which){
   var b = B(which), out = [];
   if (which === 'before'){
@@ -354,7 +700,7 @@ function boxesFor(which){
     byPlace(b).forEach(function(t){
       var lid = places[norm(t.system)]; if (!lid) return;
       var k = lid + '|' + t.stage;
-      if (!seen[k]){ seen[k] = {kind: 'today', lane: lid, stage: t.stage, steps: []}; out.push(seen[k]); }
+      if (!seen[k]){ seen[k] = {kind: 'today', lane: lid, stage: t.stage, steps: [], at: t.id}; out.push(seen[k]); }
       seen[k].steps.push(t.id);
     });
     out.forEach(function(x){ x.label = 'lands here from step ' + x.steps.map(function(id){ return nums[id] || id; }).join(', '); });
@@ -369,9 +715,9 @@ function boxesFor(which){
     var at = creators[0] || changers[0] || readers[0];
     var stage = at ? at.stage : (first ? first.id : '');
     if (!stage) return;
-    out.push({kind: 'home', rec: r, lane: r.born_in, stage: stage});
+    out.push({kind: 'home', rec: r, lane: r.born_in, stage: stage, at: at ? at.id : null});
     var used = {}; used[stage] = 1;
-    changers.forEach(function(t){ if (!used[t.stage]){ used[t.stage] = 1; out.push({kind: 'chg', rec: r, lane: r.born_in, stage: t.stage}); } });
+    changers.forEach(function(t){ if (!used[t.stage]){ used[t.stage] = 1; out.push({kind: 'chg', rec: r, lane: r.born_in, stage: t.stage, at: t.id}); } });
   });
   if (V.extraBoxes) out = out.concat(V.extraBoxes(b, out));
   return out;
@@ -383,96 +729,258 @@ function recLabel(x){
   if (x.kind === 'copy') return 'copy · read only';
   return x.rec.route === 'none' ? 'born here · stays here, not copied' : 'born here';
 }
-function boxHTML(x){
+function boxHTML(x, mk){
   if (x.kind === 'today') return '<div class="rbox today" data-box="today"><span data-record-label>' + esc(x.label) + '</span></div>';
-  if (x.kind === 'chan') return V.chanHTML ? V.chanHTML(x) : '';
+  if (V.boxHTML){ var vb = V.boxHTML(x); if (vb != null) return vb; }
   var r = x.rec;
-  return '<div class="rbox ' + x.kind + '" data-record="' + esc(r.id) + '" data-box="' + x.kind + '"><b>' + esc(r.name) + '</b><span data-record-label>' + esc(recLabel(x)) + '</span>' +
-    (r.unverified ? '<span class="flag">unverified</span>' : '') + (V.pipeHTML ? V.pipeHTML(x) : '') + '</div>';
+  return '<div class="rbox ' + x.kind + '" data-record="' + esc(r.id) + '" data-box="' + x.kind + '"><b><span data-edit="record-name">' + esc(r.name) + '</span>' + (mk || '') + '</b><span data-record-label>' + esc(recLabel(x)) + '</span>' +
+    (r.unverified ? '<span class="flag" data-flag="unverified">unverified</span>' : '') + '</div>';
+}
+
+/* findings: a floor or warn is a mark on its card, lane head or record box; the sentence is in the panel (and the mark's title) */
+function fText(f){ return f[S.lang] || f.en || f.rule; }
+function say(pair){ pair = obj(pair); return pair[S.lang] || pair.en || ''; }
+function marksOn(which){
+  var b = B(which), out = {};
+  findingsOn(which).forEach(function(f){
+    if (f.severity !== 'floor' && f.severity !== 'warn') return;
+    var tg = f.target || '', at = tg;
+    if (/^K/.test(tg)) at = linkFrom(b, tg) || tg;
+    (out[at] = out[at] || []).push(f);
+  });
+  return out;
+}
+function markHTML(list){
+  return arr(list).map(function(f){
+    return '<i class="fmark sev-' + esc(f.severity) + '" data-finding="' + esc(f.rule) + '" data-target="' + esc(f.target || '') + '" data-severity="' + esc(f.severity) + '" title="' + esc(fText(f)) + '">!</i>';
+  }).join('');
 }
 
 /* cards */
-function cardHTML(b, which, t, nums, F){
+function cardHTML(b, which, t, nums, marks){
   var lm = landedOf(t.id), attrs = '', foot = [];
   if (which === 'before'){
     if (lm && lm.kind !== 'same'){
       attrs += ' data-changes="yes" data-landed="' + lm.kind + '"' + (lm.waiting ? ' data-waiting="' + esc(lm.waiting) + '"' : '');
-      foot.push('<span class="mark" data-landed-label>' + esc(lm.kind === 'waiting' ? waitLabel(lm.waiting) : 'changes in the After') + '</span>');
+      foot.push('<span class="mark" data-landed-label>' + esc(lm.kind === 'waiting' ? waitLabel(lm.waiting) : tr('changes in the After')) + '</span>');
     } else if (lm) attrs += ' data-changes="no" data-landed="same"';
   } else if (lm){
     attrs += ' data-landed="' + lm.kind + '"' + (lm.waiting ? ' data-waiting="' + esc(lm.waiting) + '"' : '');
-    if (lm.kind === 'same') foot.push('<span class="mark same" data-landed-label>same as today</span>');
+    if (lm.kind === 'same') foot.push('<span class="mark same" data-landed-label>' + esc(tr('same as today')) + '</span>');
     if (lm.kind === 'waiting') foot.push('<span class="mark" data-landed-label>' + esc(waitLabel(lm.waiting)) + '</span>');
   }
   if (which === 'after'){
-    arr(t.reads).forEach(function(x){ var r = recById(x.record); foot.unshift('<span class="touch read">reads ' + esc(r ? r.name : x.record) + (x.view ? ' [' + esc(x.view) + ']' : '') + '</span>'); });
-    arr(t.writes).forEach(function(w){ var r = recById(w.record); foot.unshift('<span class="touch">' + esc(w.verb) + ' ' + esc(r ? r.name : w.record) + (w.field ? ' (' + esc(w.field) + ')' : '') + '</span>'); });
+    /* what a step writes is drawn once, as its line into the record box; the class tag stays */
     var row = rowFor('after', t.id), tg = row && row.tag ? row.tag : arr(t['class']).join(' · ');
     if (tg) foot.push('<span class="ctag">' + esc(tg) + '</span>');
   }
   var n = nums[t.id];
-  var head = '<div class="ctop"><span class="num">' + (n ? 'STEP ' + esc(n) : esc(t.id)) + '</span>' + (which === 'after' && V.badge ? V.badge(t) : '') + '</div>';
-  var lands = which === 'before' && t.system ? '<div class="lands">lands in: ' + esc(t.system) + '</div>' : '';
-  var mine = F.filter(function(f){ return f.target === t.id || linkFrom(b, f.target) === t.id; });
-  return '<div class="card" data-step="' + esc(t.id) + '"' + attrs + ' tabindex="0">' + head + '<div class="txt">' + esc(t.text) + '</div>' + lands +
-    (foot.length ? '<div class="foot">' + foot.join('') + '</div>' : '') +
-    (mine.length ? '<div class="chips">' + mine.map(chip).join('') + '</div>' : '') + (L.dot || '') + '</div>';
+  var badge = which === 'after' && V.badge ? V.badge(t) : '';
+  if (badge) foot.unshift(badge);
+  var rw = drawnLane(which, t) === t.lane ? say(obj(obj(P().duty)[t.id]).r) : '';
+  if (rw) foot.unshift('<span class="duty" data-duty="R"><b>R</b>' + esc(rw) + '</span>');
+  var head = (marks && marks[t.id] ? '<span class="marks">' + markHTML(marks[t.id]) + '</span>' : '') +
+    '<div class="ctop"><span class="num" title="' + (n ? 'Step ' + esc(n) : esc(t.id)) + '">' + (n ? esc(n) : esc(t.id)) + '</span><div class="txt" data-edit="step-text">' + esc(t.text) + '</div></div>';
+  var lands = which === 'before' && t.system ? '<div class="lands">' + esc(tr('lands in: {0}', [t.system])) + '</div>' : '';
+  if (L.flashing && L.flashing(t.id)) attrs += ' data-flash="yes"';
+  return '<div class="card" data-step="' + esc(t.id) + '"' + attrs + ' tabindex="0">' + head + lands +
+    (foot.length ? '<div class="foot">' + foot.join('') + '</div>' : '') + (L.dot || '') + '</div>';
 }
 function linkFrom(b, id){ var k = arr(b.links).filter(function(x){ return x.id === id; })[0]; return k ? k.from : null; }
 function rowFor(which, id){ return arr(obj(P().master_table)[which]).filter(function(r){ return r.step === id; })[0] || null; }
 function sysLabel(l){
   if (V.sysLabel && V.sysLabel(l)) return V.sysLabel(l);
-  return ({outside: 'outside software', channel: 'channel', intake: 'intake table', today: 'where it lands today'})[l.sys] || '';
+  return tr(({outside: 'outside software', channel: 'channel', intake: 'intake table', today: 'where it lands today'})[l.sys] || '');
 }
 
-function gridHTML(which){
-  var b = B(which), lanes = lanesOf(b), stages = stagesOf(b), nums = numbers(which), F = findingsOn(which);
-  if (!lanes.length && !stages.length) return '<div class="empty-board">' + (which === 'after' ? 'The After is drawn at stage 5.' : 'Nothing drawn yet.') + '</div>';
-  var cols = Math.max(stages.length, 1), boxes = boxesFor(which), at = {};
-  boxes.forEach(function(x){ var k = x.lane + '|' + x.stage; (at[k] = at[k] || []).push(x); });
-  var h = '<div class="grid" style="grid-template-columns:170px repeat(' + cols + ',minmax(232px,1fr))"><div class="corner"></div>';
-  stages.forEach(function(s){ h += '<div class="shead" data-stage="' + esc(s.id) + '">' + esc(s.name) + '</div>'; });
-  if (!stages.length) h += '<div class="shead">no stage yet</div>';
-  var person = lanes.filter(function(l){ return l.kind !== 'system'; }), sys = lanes.filter(function(l){ return l.kind === 'system'; });
-  function head(l){
-    var mine = F.filter(function(f){ return f.target === l.id; });
-    var sub = l.kind === 'system' ? sysLabel(l) + (l.it_page ? ' · ' + l.it_page : '') : (l.role || '');
-    return '<div class="lane' + (l.kind === 'system' ? ' sys' : '') + '" data-lane="' + esc(l.id) + '"><b>' + esc(l.name) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') +
-      (mine.length ? '<div class="chips">' + mine.map(chip).join('') + '</div>' : '') + '</div>';
-  }
-  person.forEach(function(l){
-    h += head(l);
-    (stages.length ? stages : [{id: ''}]).forEach(function(s){
-      h += '<div class="cell pc" data-cl="' + esc(l.id) + '" data-cs="' + esc(s.id) + '">' + stepsIn(b, l.id, s.id).map(function(t){ return cardHTML(b, which, t, nums, F); }).join('') + '</div>';
+/* ---------- geometry: every place on the board is worked out here, from the board, printed and the findings ----------
+   A stage is a master column split into sub-columns: a step sits right of the step before it in its cell and right of
+   any step of the same stage that hands to it, so steps never stack. Heights come from measuring the real boxes. */
+var GEO = {HW: 176, CW: 244, CWMIN: 244, CWMAX: 640, SH: 46, PAD: 14, GAP: 10, ROLEH: 30, BAND: 30, MINP: 60, MINM: 60, MINS: 60};
+var LAYOUT = {};
+function stageW(b, id){ var o = S.wover[b === B('after') ? 'after' : 'before'], w = typeof o[id] === 'number' ? o[id] : obj(obj(b.layout).width)[id]; return typeof w === 'number' ? Math.max(GEO.CWMIN, Math.min(GEO.CWMAX, w)) : GEO.CW; }
+/* the rows the board draws: people, then (with a vault, on the After) the machine lanes, then the Systems band */
+function viewLanes(which){
+  var b = B(which), all = lanesOf(b);
+  var out = all.filter(function(l){ return l.kind !== 'system'; }).map(function(l){ return {key: l.id, kind: 'person', lane: l, name: l.name, which: which}; });
+  if (V.machineLanes) out = out.concat(V.machineLanes(which));
+  var sys = all.filter(function(l){ return l.kind === 'system'; });
+  if (sys.length) out.push({key: '#band', kind: 'band'});
+  return out.concat(sys.map(function(l){ return {key: l.id, kind: 'system', lane: l, name: l.name, which: which}; }));
+}
+function drawnLane(which, t){ return V.drawnLane ? V.drawnLane(which, t) : t.lane; }
+function flowOrder(which){
+  var b = B(which), nums = numbers(which);
+  return byPlace(b).slice().sort(function(x, y){ return (nums[x.id] || 1e6) - (nums[y.id] || 1e6); });
+}
+function roleNames(v){ return String(v || '').split(/[,，、;；]/).map(norm).filter(function(x){ return x && x !== '-'; }); }
+function pillHTML(p, nums){
+  var d = obj(obj(P().duty)[p.step]), k = p.roles[0], lab = say(d[k.toLowerCase()]);
+  return '<div class="pill role-' + k + (p.machine ? ' mach' : '') + '" data-pill="' + k + '" data-pill-step="' + esc(p.step) + '" data-pill-lane="' + esc(p.lane) + '" title="' + esc(p.roles.join(' · ') + ' · ' + lab) + '">' +
+    p.roles.map(function(x){ return '<i class="rb rb-' + x + '">' + x + '</i>'; }).join('') + '<span class="rw" data-pill-label>' + esc(lab) + '</span><small>' + esc(nums[p.step] || '') + '</small></div>';
+}
+function plain(s){ return String(s == null ? '' : s).replace(/\[\[([^\]|]*)\|?([^\]]*)\]\]/g, function(m, a, b){ return b || a; }); }
+function headHTML(row, marks){
+  if (row.kind === 'machine') return V.machineHead ? V.machineHead(row) : '';
+  var l = row.lane, sys = l.kind === 'system', own = !sys && l.id === meta().owner_lane;
+  var sub = sys ? sysLabel(l) + (l.it_page ? ' · ' + plain(l.it_page) : '') : '';
+  var tag = !sys && V.roleTag ? V.roleTag(l) : '';
+  return '<div class="lane' + (sys ? ' sys' : '') + '" data-lane="' + esc(l.id) + '"' + (own ? ' data-owner="yes"' : '') + (V.headAttrs ? V.headAttrs(row) : '') + '>' +
+    '<div class="av">' + ic(sys ? 'system' : 'person') + '</div><div class="who"><b><span data-edit="lane-name">' + esc(plain(l.name)) + '</span>' + (marks && marks[l.id] ? markHTML(marks[l.id]) : '') + '</b>' +
+    (sub ? '<small>' + esc(sub) + '</small>' : '') + (own || tag ? '<small>' + (own && !tag ? '<span class="own">' + esc(tr('owner')) + '</span>' : '') + tag + '</small>' : '') + '</div></div>';
+}
+/* measure the real boxes once, off screen, at the width they will have */
+function measure(items){
+  var m = $('measure');
+  m.innerHTML = items.map(function(x, i){ return '<div class="mwrap" data-mi="' + i + '" style="width:' + x.w + 'px">' + x.html + '</div>'; }).join('');
+  var hs = items.map(function(x, i){ var e = m.querySelector('[data-mi="' + i + '"]'); return e ? Math.ceil(e.firstElementChild ? e.firstElementChild.offsetHeight : e.offsetHeight) : 0; });
+  m.innerHTML = '';
+  return hs;
+}
+function layoutBoard(which){
+  var b = B(which), stages = stagesOf(b), rows = viewLanes(which), nums = numbers(which), marks = marksOn(which);
+  var M = {which: which, rows: rows, st: {}, stages: stages, col: {}, dl: {}, cards: {}, roles: {}, pills: [], boxes: [], cells: [], items: [], W: GEO.HW, H: GEO.SH};
+  var rowBy = {}; rows.forEach(function(r){ rowBy[r.key] = r; });
+  var stIn = {}; stages.forEach(function(s){ stIn[s.id] = 1; });
+  var byId = {}, preds = {}, next = {}, ncol = {};
+  arr(b.steps).forEach(function(t){ byId[t.id] = t; });
+  arr(b.links).forEach(function(k){ (preds[k.to] = preds[k.to] || []).push(k.from); });
+  flowOrder(which).forEach(function(t){
+    var dl = drawnLane(which, t); if (!rowBy[dl] || !stIn[t.stage]) return;
+    M.dl[t.id] = dl;
+    var cell = dl + '|' + t.stage, c = next[cell] || 0, sl = obj(obj(b.layout).slot)[t.id];
+    if (typeof sl === 'number') c = Math.max(c, sl);
+    arr(preds[t.id]).forEach(function(f){ var p = byId[f]; if (p && p.stage === t.stage && M.col[f] != null) c = Math.max(c, M.col[f] + 1); });
+    M.col[t.id] = c; next[cell] = c + 1; ncol[t.stage] = Math.max(ncol[t.stage] || 1, c + 1);
+  });
+  /* role pills: one per (step, person lane named R, A, C or I) */
+  var nameTo = {};
+  rows.forEach(function(r){ if (r.kind === 'person') nameTo[norm(r.name)] = r.key; });
+  arr(b.steps).forEach(function(t){
+    if (M.col[t.id] == null) return;
+    var per = {}, order = [];
+    function add(lk, role){ if (!lk) return; if (!per[lk]){ per[lk] = []; order.push(lk); } if (per[lk].indexOf(role) < 0) per[lk].push(role); }
+    if (rowBy[t.lane] && rowBy[t.lane].kind === 'person') add(t.lane, 'R');
+    roleNames(t.A).forEach(function(n){ add(nameTo[n], 'A'); });
+    roleNames(t.C).forEach(function(n){ add(nameTo[n], 'C'); });
+    roleNames(t.I).forEach(function(n){ add(nameTo[n], 'I'); });
+    order.forEach(function(lk){
+      var roles = per[lk].sort(function(x, y){ return 'RACI'.indexOf(x) - 'RACI'.indexOf(y); });
+      var machine = roles[0] === 'R' && M.dl[t.id] !== t.lane;
+      (M.roles[t.id] = M.roles[t.id] || {})[lk] = 1;
+      /* the card's own lane already says who is R: its duty words sit in the card's foot */
+      if (lk === M.dl[t.id]) roles = roles.filter(function(x){ return x !== 'R'; });
+      if (!roles.length) return;
+      if (!S.raci && !machine) return;
+      M.pills.push({step: t.id, lane: lk, stage: t.stage, col: M.col[t.id], roles: S.raci ? roles : ['R'], machine: machine});
     });
   });
-  if (sys.length){
-    h += '<div class="band" style="grid-column:1 / -1">Systems · where records live</div>';
-    sys.forEach(function(l){
-      h += head(l);
-      (stages.length ? stages : [{id: ''}]).forEach(function(s){
-        var list = at[l.id + '|' + s.id] || [], recF = F.filter(function(f){ return /^R\d/.test(f.target || ''); });
-        h += '<div class="cell sc" data-cl="' + esc(l.id) + '" data-cs="' + esc(s.id) + '">' + list.map(function(x){
-          var html = boxHTML(x);
-          if (x.kind === 'home'){ var mine = recF.filter(function(f){ return f.target === x.rec.id; }); if (mine.length) html = html.replace(/<\/div>$/, '<div class="chips">' + mine.map(chip).join('') + '</div></div>'); }
-          return html;
-        }).join('') + '</div>';
-      });
+  /* stage geometry */
+  var x = GEO.HW;
+  stages.forEach(function(s, i){ var sw = stageW(b, s.id), n = ncol[s.id] || 1; M.st[s.id] = {i: i, x: x, sw: sw, n: n, w: sw * n, cw: GEO.CW - 32}; x += sw * n; });
+  M.W = Math.max(x, GEO.HW + GEO.CW);
+  /* boxes, with the sub-column of the step they sit under */
+  boxesFor(which).forEach(function(bx){
+    if (!rowBy[bx.lane] || !M.st[bx.stage]) return;
+    var at = bx.at && byId[bx.at];
+    bx.col = at && at.stage === bx.stage && M.col[at.id] != null ? M.col[at.id] : 0;
+    M.boxes.push(bx);
+  });
+  if (V.pipeBoxes) M.boxes = M.boxes.concat(V.pipeBoxes(M.boxes));
+  /* measure cards, boxes and heads */
+  var meas = [];
+  arr(b.steps).forEach(function(t){ if (M.col[t.id] != null) meas.push({w: M.st[t.stage].cw, html: cardHTML(b, which, t, nums, marks), step: t}); });
+  M.boxes.forEach(function(bx){ meas.push({w: M.st[bx.stage].cw, html: boxHTML(bx, bx.kind === 'home' ? markHTML(marks[bx.rec.id]) : ''), box: bx}); });
+  rows.forEach(function(r){ if (r.kind !== 'band') meas.push({w: GEO.HW, html: headHTML(r, marks), row: r}); });
+  var hs = measure(meas);
+  meas.forEach(function(m, i){ if (m.step) m.step._h = hs[i]; else if (m.box) m.box.h = hs[i]; else m.row.headH = hs[i]; m.h = hs[i]; });
+  /* rows: in each sub-column the card, then its pills, then the boxes */
+  var y = GEO.SH;
+  rows.forEach(function(r){
+    if (r.kind === 'band'){ r.y = y; r.h = GEO.BAND; y += GEO.BAND; return; }
+    var stack = {};
+    function put(stage, col, h){ var k = stage + '|' + col, at = stack[k] || 0; stack[k] = at + (at ? GEO.GAP : 0) + h; return at ? at + GEO.GAP : 0; }
+    var place = [];
+    meas.forEach(function(m){ if (m.step && M.dl[m.step.id] === r.key) place.push({kind: 'card', m: m, off: put(m.step.stage, M.col[m.step.id], m.h), stage: m.step.stage, col: M.col[m.step.id]}); });
+    M.pills.forEach(function(p){ if (p.lane === r.key) place.push({kind: 'pill', p: p, off: put(p.stage, p.col, GEO.ROLEH), stage: p.stage, col: p.col}); });
+    M.boxes.forEach(function(bx){ if (bx.lane === r.key) place.push({kind: 'box', bx: bx, off: put(bx.stage, bx.col, bx.h), stage: bx.stage, col: bx.col}); });
+    var inner = 0; Object.keys(stack).forEach(function(k){ inner = Math.max(inner, stack[k]); });
+    var min = r.kind === 'person' ? GEO.MINP : r.kind === 'machine' ? GEO.MINM : GEO.MINS;
+    r.y = y; r.h = Math.max(min, inner + GEO.PAD * 2, r.headH || 0);
+    place.forEach(function(p){
+      var st = M.st[p.stage], cx = st.x + p.col * st.sw + (st.sw - st.cw) / 2, py = y + GEO.PAD + p.off;
+      if (p.kind === 'card') M.items.push({kind: 'card', step: p.m.step, html: p.m.html, x: cx, y: py, w: st.cw, h: p.m.h});
+      else if (p.kind === 'pill') M.items.push({kind: 'pill', pill: p.p, html: pillHTML(p.p, nums), x: cx + 14, y: py, w: st.cw - 28, h: GEO.ROLEH});
+      else M.items.push({kind: 'box', bx: p.bx, html: boxHTML(p.bx, p.bx.kind === 'home' ? markHTML(marks[p.bx.rec.id]) : ''), x: cx, y: py, w: st.cw, h: p.bx.h});
     });
-  }
-  return h + '</div>';
+    stages.forEach(function(s){
+      var st = M.st[s.id], has = M.items.some(function(it){ return it.kind === 'card' && M.dl[it.step.id] === r.key && it.step.stage === s.id; });
+      M.cells.push({row: r, stage: s.id, x: st.x, y: y, w: st.w, h: r.h, vacant: r.kind === 'person' && !has});
+    });
+    y += r.h;
+  });
+  M.H = y;
+  M.marks = marks;
+  return M;
+}
+function boardHTML(M){
+  var b = B(M.which), h = '';
+  h += '<div class="sheet" style="left:0;top:' + GEO.SH + 'px;width:' + M.W + 'px;height:' + (M.H - GEO.SH) + 'px">';
+  M.rows.forEach(function(r){ h += '<div class="lane-bg ' + r.kind + '" style="top:' + (r.y - GEO.SH) + 'px;height:' + r.h + 'px">' + '' + '</div>'; });
+  h += '<div class="vline head" style="left:' + GEO.HW + 'px"></div>';
+  M.stages.forEach(function(s, i){
+    var st = M.st[s.id];
+    if (i) h += '<div class="vline" style="left:' + st.x + 'px"></div>';
+    for (var k = 1; k < st.n; k++) h += '<div class="vline sub" style="left:' + (st.x + k * st.sw) + 'px"></div>';
+  });
+  h += '</div>';
+  M.cells.forEach(function(c){
+    if (c.row.kind === 'band') return;
+    h += '<div class="cell ' + c.row.kind + '" data-cell="' + esc(c.row.key + '|' + c.stage) + '"' + (c.vacant ? ' data-vacant="yes"' : '') + ' style="left:' + c.x + 'px;top:' + c.y + 'px;width:' + c.w + 'px;height:' + c.h + 'px"></div>';
+  });
+  M.items.forEach(function(it){
+    var pos = 'left:' + it.x + 'px;top:' + it.y + 'px;width:' + it.w + 'px;height:' + it.h + 'px';
+    if (it.kind === 'card') h += it.html.replace('<div class="card" ', '<div class="card" data-col="' + M.col[it.step.id] + '" data-drawn-lane="' + esc(M.dl[it.step.id]) + '" style="' + pos + '" ');
+    else h += it.html.replace(/^<div class="/, '<div style="' + pos + '" class="');
+  });
+  h += '<div class="sbar"></div><div class="corner"></div>';
+  /* the lane heads ride in a sticky column, so they keep to the left edge in the same layout pass as the scroll */
+  h += '<div class="lanecol">';
+  M.rows.forEach(function(r){
+    if (r.kind === 'band') h += '<div class="bandhead" style="top:' + r.y + 'px;height:' + r.h + 'px"><span>' + esc(tr('Systems · where records live')) + '</span></div>';
+    else h += headHTML(r, M.marks).replace(/^<div class="/, '<div style="top:' + r.y + 'px;height:' + r.h + 'px" class="');
+  });
+  h += '</div>';
+  M.stages.forEach(function(s){
+    var st = M.st[s.id];
+    h += '<div class="shead" data-stage="' + esc(s.id) + '" data-width="' + st.sw + '" style="left:' + (st.x + 6) + 'px;width:' + (st.w - 12) + 'px"><i class="ix">' + (st.i + 1) + '</i><span class="nm" data-edit="stage-name">' + esc(s.name) + '</span></div>';
+    h += '<div class="grip" data-grip="' + esc(s.id) + '" style="left:' + (st.x + st.w) + 'px;top:0;height:' + M.H + 'px"></div>';
+  });
+  return h;
 }
 function gapsHTML(){
   var g = arr(S.board && S.board.gaps);
   if (!g.length) return '';
-  return '<div class="gaps" data-gaps><b>Nobody checks today:</b>' + g.map(function(x, i){
-    return '<div data-gap="' + (i + 1) + '">' + esc(x.what) + ' (noticed only when ' + esc(x.noticed) + ')</div>';
+  return '<div class="gaps" data-gaps><b>' + esc(tr('Nobody checks today:')) + '</b>' + g.map(function(x, i){
+    return '<div data-gap="' + (i + 1) + '">' + esc(tr('{0} (noticed only when {1})', [x.what, x.noticed])) + '</div>';
   }).join('') + '</div>';
+}
+/* frozen heads: lane heads keep to the scroller's left edge, stage heads to the bottom of the top bar */
+function freeze(){
+  var sc = $('board-scroll'), w = wrap(S.view); if (!sc || !w || w.hidden) return;
+  var cv = w.querySelector('.canvas'), R = sc.getBoundingClientRect(), C = cv.getBoundingClientRect();
+  var pad = parseFloat(getComputedStyle(sc).paddingTop) || 0;
+  var ox = Math.max(0, R.left - C.left), oy = Math.max(0, R.top + pad - C.top);
+  cv.querySelectorAll('.lane').forEach(function(e){ e.classList.toggle('frozen', ox > 0); });
+  cv.querySelectorAll('.shead').forEach(function(e){ e.style.top = (oy + 2) + 'px'; });
+  var bar = cv.querySelector('.sbar'), cor = cv.querySelector('.corner');
+  if (bar){ bar.style.top = oy + 'px'; bar.classList.toggle('frozen', oy > 0); }
+  if (cor){ cor.style.top = oy + 'px'; cor.style.left = ox + 'px'; cor.classList.toggle('frozen', ox > 0 || oy > 0); }
 }
 
 /* lines, measured from the live boxes */
 function rect(e, c){ var r = e.getBoundingClientRect(); return {l: r.left - c.left, r: r.right - c.left, t: r.top - c.top, b: r.bottom - c.top, cx: r.left - c.left + r.width / 2, cy: r.top - c.top + r.height / 2}; }
-function marker(id, v, size){ size = size || 7; return '<marker id="' + id + '" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="' + size + '" markerHeight="' + size + '" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0L10 5L0 10z" fill="var(' + v + ')"/></marker>'; }
+function marker(id, v, size){ size = size || 10; return '<marker id="' + id + '" viewBox="0 0 10 10" refX="8.8" refY="5" markerWidth="' + size + '" markerHeight="' + size + '" orient="auto" markerUnits="userSpaceOnUse"><path d="M1.4,1.7 L9,5 L1.4,8.3 Q3.2,5 1.4,1.7z" style="fill:var(' + v + ');stroke:none"/></marker>'; }
 function draw(){
   var which = S.view, w = wrap(which);
   if (!w || w.hidden || S.kind !== 'map') { fade(); return; }
@@ -482,18 +990,22 @@ function draw(){
   svg.setAttribute('width', W); svg.setAttribute('height', H); svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
   var p = which + '-', out = ['<defs>' + marker(p + 'ah', '--wire') + marker(p + 'aw', '--rec') + marker(p + 'as', '--sync', 11) + '</defs>'];
   function stepEl(id){ return canvas.querySelector('.card[data-step="' + id + '"]'); }
-  function blocked(a, t, A, Bx){ var lo = Math.min(A.cy, Bx.cy), hi = Math.max(A.cy, Bx.cy), hit = false;
-    canvas.querySelectorAll('.card').forEach(function(o){ if (o === a || o === t) return; var O = rect(o, c); if (Math.abs(O.l - A.l) < 6 && O.cy > lo && O.cy < hi) hit = true; }); return hit; }
+  /* role pills joined to their card by a dotted line, as the prototype draws them */
+  if (S.raci) canvas.querySelectorAll('.pill[data-pill-step]').forEach(function(q){
+    var k = q.getAttribute('data-pill'); if (k === 'R') return;
+    var a = stepEl(q.getAttribute('data-pill-step')); if (!a) return;
+    var A = rect(a, c), Q = rect(q, c), x = Q.cx + ({A: -10, C: 0, I: 10}[k] || 0), down = A.t > Q.b;
+    if (!down && A.b > Q.t) return;
+    out.push('<path class="rflow rf-' + k + '" data-pill-line="' + esc(q.getAttribute('data-pill-step')) + '" d="M' + x + ' ' + (down ? Q.b : Q.t) + 'V' + (down ? A.t : A.b) + '"/>');
+  });
   arr(b.links).forEach(function(k){
     var a = stepEl(k.from), t = stepEl(k.to); if (!a || !t) return;
-    var A = rect(a, c), T = rect(t, c), d, mid;
-    if (T.l >= A.r - 4){
-      if (Math.abs(A.cy - T.cy) < 6){ d = 'M' + A.r + ' ' + A.cy + 'H' + (T.l - 2); mid = [(A.r + T.l) / 2, A.cy]; }
-      else { var mx = (A.r + T.l) / 2; d = 'M' + A.r + ' ' + A.cy + 'H' + mx + 'V' + T.cy + 'H' + (T.l - 2); mid = [mx, (A.cy + T.cy) / 2]; }
-    } else if (Math.abs(A.l - T.l) < 6 && blocked(a, t, A, T)){ var dx = A.l - 17; d = 'M' + A.l + ' ' + A.cy + 'H' + dx + 'V' + T.cy + 'H' + (T.l - 2); mid = [dx, (A.cy + T.cy) / 2]; }
-    else if (Math.abs(A.l - T.l) < 6 && T.t > A.b - 4){ d = 'M' + A.cx + ' ' + A.b + 'V' + (T.t - 2); mid = [A.cx, (A.b + T.t) / 2]; }
-    else if (Math.abs(A.l - T.l) < 6 && T.b < A.t + 4){ d = 'M' + A.cx + ' ' + A.t + 'V' + (T.b + 2); mid = [A.cx, (A.t + T.b) / 2]; }
-    else { var gy = Math.max(A.b, T.b) + 16; d = 'M' + A.cx + ' ' + A.b + 'V' + gy + 'H' + T.cx + 'V' + (T.b + 2); mid = [(A.cx + T.cx) / 2, gy]; }
+    var A = rect(a, c), T = rect(t, c), s, e, horiz = true;
+    /* the prototype's curves: side to side when the cards stand apart, top to bottom when they share a column */
+    if (T.l >= A.r - 4){ s = [A.r, A.cy]; e = [T.l, T.cy]; }
+    else if (T.r <= A.l + 4){ s = [A.l, A.cy]; e = [T.r, T.cy]; }
+    else { horiz = false; if (T.t > A.t){ s = [A.cx, A.b]; e = [T.cx, T.t]; } else { s = [A.cx, A.t]; e = [T.cx, T.b]; } }
+    var d = curve(s, e, horiz), mid = [(s[0] + e[0]) / 2, (s[1] + e[1]) / 2];
     var sel = S.sel && S.sel.type === 'link' && S.sel.id === k.id;
     out.push('<path class="ho' + (k.kind === 'rework' ? ' rw' : '') + (sel ? ' sel' : '') + '" data-link-kind="handoff" data-link="' + esc(k.id) + '"' + (k.kind === 'rework' ? ' data-rework="yes"' : '') + ' d="' + d + '" marker-end="url(#' + p + 'ah)"/>');
     if (!RO) out.push('<path class="hit" data-hit="' + esc(k.id) + '" d="' + d + '"/>');
@@ -515,8 +1027,12 @@ function draw(){
             });
           });
           if (!best) return;
-          var T = rect(best, c), gx = A.r + 7 + i * gap, y0 = A.b - 12;
-          out.push('<path class="wr" data-link-kind="write" data-from="' + esc(t.id) + '" data-record="' + esc(wr.record) + '" d="M' + A.r + ' ' + y0 + 'H' + gx + 'V' + T.cy + 'H' + (T.r + 2) + '" marker-end="url(#' + p + 'aw)"/>');
+          /* down the gutter left of the card, into the box: never across a card or a box's words */
+          var T = rect(best, c), gx = A.l - 11 + (i % 3) * 3, cy = A.cy - 6, by = T.cy - 6, d;
+          if (gx < T.l + 6) d = ortho([[A.l, cy], [gx, cy], [gx, by], [T.l, by]]);
+          else if (gx > T.r - 6) d = ortho([[A.l, cy], [gx, cy], [gx, by], [T.r, by]]);
+          else d = ortho([[A.l, cy], [gx, cy], [gx, T.t > cy ? T.t : T.b]]);
+          out.push('<path class="wr" data-link-kind="write" data-from="' + esc(t.id) + '" data-record="' + esc(wr.record) + '" d="' + d + '" marker-end="url(#' + p + 'aw)"/>');
         });
       });
     });
@@ -524,6 +1040,22 @@ function draw(){
   }
   svg.innerHTML = out.join('');
   fade();
+}
+function curve(s, e, horiz){
+  if (horiz){ var dx = Math.max(30, Math.abs(e[0] - s[0]) / 2) * (e[0] >= s[0] ? 1 : -1); return 'M' + s[0] + ',' + s[1] + ' C' + (s[0] + dx) + ',' + s[1] + ' ' + (e[0] - dx) + ',' + e[1] + ' ' + e[0] + ',' + e[1]; }
+  var dy = Math.max(20, Math.abs(e[1] - s[1]) / 2) * (e[1] >= s[1] ? 1 : -1);
+  return 'M' + s[0] + ',' + s[1] + ' C' + s[0] + ',' + (s[1] + dy) + ' ' + e[0] + ',' + (e[1] - dy) + ' ' + e[0] + ',' + e[1];
+}
+/* a polyline with rounded corners */
+function ortho(pts, r){
+  r = r || 7;
+  var d = 'M' + pts[0][0] + ',' + pts[0][1];
+  for (var i = 1; i < pts.length - 1; i++){
+    var px = pts[i - 1][0], py = pts[i - 1][1], x = pts[i][0], y = pts[i][1], nx = pts[i + 1][0], ny = pts[i + 1][1];
+    var d1 = Math.hypot(x - px, y - py) || 1, d2 = Math.hypot(nx - x, ny - y) || 1, rr = Math.min(r, d1 / 2, d2 / 2);
+    d += ' L' + (x - (x - px) / d1 * rr) + ',' + (y - (y - py) / d1 * rr) + ' Q' + x + ',' + y + ' ' + (x + (nx - x) / d2 * rr) + ',' + (y + (ny - y) / d2 * rr);
+  }
+  return d + ' L' + pts[pts.length - 1][0] + ',' + pts[pts.length - 1][1];
 }
 function fade(){
   var sc = $('board-scroll'), f = $('board-fade');
@@ -540,12 +1072,12 @@ function tableHTML(which){
   var people = [], recs = [];
   rows.forEach(function(r){ if (r.who && people.indexOf(r.who) < 0) people.push(r.who); arr(r.records).forEach(function(x){ if (recs.indexOf(x) < 0) recs.push(x); }); });
   var opt = function(v, t){ return '<option value="' + esc(v) + '">' + esc(t) + '</option>'; };
-  var bar = '<div class="bar"><label>Person <select data-filter="person">' + opt('', 'everyone') + people.map(function(x){ return opt(x, x); }).join('') + '</select></label>' +
-    '<label>Record <select data-filter="record">' + opt('', 'any record') + recs.map(function(x){ return opt(x, x); }).join('') + '</select></label>' +
+  var bar = '<div class="bar"><label>' + esc(tr('Person')) + ' <select data-filter="person">' + opt('', tr('everyone')) + people.map(function(x){ return opt(x, x); }).join('') + '</select></label>' +
+    '<label>' + esc(tr('Record')) + ' <select data-filter="record">' + opt('', tr('any record')) + recs.map(function(x){ return opt(x, x); }).join('') + '</select></label>' +
     (V.unbuiltFilter ? V.unbuiltFilter(which) : '') +
-    '<label><input type="checkbox" data-filter="moving"> only steps ' + (after ? 'not landed yet' : 'that change') + '</label>' +
-    '<button type="button" data-act="open">Expand all</button><button type="button" data-act="close">Collapse all</button></div>';
-  var note = '<p class="tnote">' + (after ? 'The After: the decided new way.' : 'The Before: how the work is done today, and what staff follow until something lands.') + ' ' +
+    '<label><input type="checkbox" data-filter="moving"> ' + esc(tr(after ? 'only steps not landed yet' : 'only steps that change')) + '</label>' +
+    '<button type="button" data-act="open">' + esc(tr('Expand all')) + '</button><button type="button" data-act="close">' + esc(tr('Collapse all')) + '</button></div>';
+  var note = '<p class="tnote">' + esc(tr(after ? 'The After: the decided new way.' : 'The Before: how the work is done today, and what staff follow until something lands.')) + ' ' +
     (RO ? 'Printed from the SOP\'s tables. Nobody types here; change the md and render again.' : (L.tableNote ? L.tableNote() : '')) + '</p>';
   var cols = after ? ['#', 'Who', 'The new way'].concat(V.handCol ? [V.handCol] : []).concat(['Tag']) : ['#', 'Who', 'Today', 'In the After'];
   var body = rows.map(function(r){
@@ -556,28 +1088,28 @@ function tableHTML(which){
     return '<tr data-row="' + esc(r.n) + '">' + cells + '</tr><tr data-detail="' + esc(r.n) + '" hidden><td colspan="' + cols.length + '"><dl>' + (dl || '<dt>Data</dt><dd>this step touches no record</dd>') + '</dl></td></tr>';
   }).join('');
   return '<div class="tview" data-table-board="' + which + '"' + (which === S.view ? '' : ' hidden') + '>' + bar + note +
-    (rows.length ? '<table><thead><tr>' + cols.map(function(x){ return '<th>' + esc(x) + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table><div class="none" data-none hidden>No step matches.</div>'
-      : '<div class="none">No steps on this board yet.</div>') + '</div>';
+    (rows.length ? '<table><thead><tr>' + cols.map(function(x){ return '<th>' + esc(tr(x)) + '</th>'; }).join('') + '</tr></thead><tbody>' + body + '</tbody></table><div class="none" data-none hidden>' + esc(tr('No step matches.')) + '</div>'
+      : '<div class="none">' + esc(tr('No steps on this board yet.')) + '</div>') + '</div>';
 }
 function renderTable(){
   var mt = $('master-table'), keep = {};
-  mt.querySelectorAll('tr[data-row][data-open]').forEach(function(tr){ keep[tr.closest('.tview').getAttribute('data-table-board') + tr.getAttribute('data-row')] = 1; });
+  mt.querySelectorAll('tr[data-row][data-open]').forEach(function(trow){ keep[trow.closest('.tview').getAttribute('data-table-board') + trow.getAttribute('data-row')] = 1; });
   mt.innerHTML = tableHTML('before') + tableHTML('after');
   mt.querySelectorAll('.tview').forEach(function(tv){
     var which = tv.getAttribute('data-table-board');
     var rows = arr(obj(P().master_table)[which]); if (!rows.length && !RO) rows = liveRows(which);
-    tv.querySelectorAll('tr[data-row]').forEach(function(tr){ if (keep[which + tr.getAttribute('data-row')]) openRow(tv, tr, true); });
+    tv.querySelectorAll('tr[data-row]').forEach(function(trow){ if (keep[which + trow.getAttribute('data-row')]) openRow(tv, trow, true); });
     tv.addEventListener('click', function(e){
       var act = e.target.closest('[data-act]');
-      if (act){ tv.querySelectorAll('tr[data-row]').forEach(function(tr){ if (!tr.hidden) openRow(tv, tr, act.getAttribute('data-act') === 'open'); }); return; }
-      var tr = e.target.closest('tr[data-row]'); if (tr) openRow(tv, tr, !tr.hasAttribute('data-open'));
+      if (act){ tv.querySelectorAll('tr[data-row]').forEach(function(trow){ if (!trow.hidden) openRow(tv, trow, act.getAttribute('data-act') === 'open'); }); return; }
+      var trow = e.target.closest('tr[data-row]'); if (trow) openRow(tv, trow, !trow.hasAttribute('data-open'));
     });
     tv.querySelectorAll('[data-filter]').forEach(function(f){ f.addEventListener('change', function(){ filterTable(tv, rows); }); });
   });
 }
-function openRow(tv, tr, open){
-  var d = tv.querySelector('tr[data-detail="' + tr.getAttribute('data-row') + '"]');
-  if (open) tr.setAttribute('data-open', 'yes'); else tr.removeAttribute('data-open');
+function openRow(tv, trow, open){
+  var d = tv.querySelector('tr[data-detail="' + trow.getAttribute('data-row') + '"]');
+  if (open) trow.setAttribute('data-open', 'yes'); else trow.removeAttribute('data-open');
   if (d) d.hidden = !open;
 }
 function filterTable(tv, rows){
@@ -585,8 +1117,8 @@ function filterTable(tv, rows){
   var who = v('person'), rec = v('record'), unb = v('unbuilt'), mov = v('moving'), shown = 0;
   rows.forEach(function(r){
     var ok = (!who || r.who === who) && (!rec || arr(r.records).indexOf(rec) >= 0) && (!unb || !!r.unbuilt) && (!mov || !!r.moving);
-    var tr = tv.querySelector('tr[data-row="' + r.n + '"]'); if (!tr) return;
-    tr.hidden = !ok; if (!ok) openRow(tv, tr, false); else shown++;
+    var trow = tv.querySelector('tr[data-row="' + r.n + '"]'); if (!trow) return;
+    trow.hidden = !ok; if (!ok) openRow(tv, trow, false); else shown++;
   });
   var none = tv.querySelector('[data-none]'); if (none) none.hidden = shown > 0;
 }
@@ -594,69 +1126,168 @@ function filterTable(tv, rows){
 /* the frame */
 function renderTop(){
   var m = meta();
-  $('t-title').textContent = m.title || m.process || 'SOP Studio';
+  if (!$('t-title').querySelector('input')) $('t-title').textContent = m.title || m.process || 'SOP Studio';
+  if (!RO) $('t-title').setAttribute('data-edit', 'title');
   var sub = [];
   if (m.process && m.title) sub.push(m.process);
-  if (m.trigger) sub.push('starts when: ' + m.trigger);
-  if (m.finished_when) sub.push('finished when: ' + m.finished_when);
+  if (m.trigger) sub.push(tr('starts when: {0}', [m.trigger]));
+  if (m.finished_when) sub.push(tr('finished when: {0}', [m.finished_when]));
   $('t-sub').textContent = sub.join(' · ');
   $('flow-status').textContent = RO ? String(P().status || '') : (L.status ? L.status() : '');
   var lc = P().landed_count, lt = '';
-  if (typeof lc === 'string' && lc) lt = 'landed ' + lc + ' After steps';
-  else if (lc && typeof lc === 'object') lt = lc.done ? 'Before reads as the After: everything has landed' : 'landed ' + lc.landed + ' of ' + lc.total + ' After steps';
+  if (typeof lc === 'string' && lc) lt = tr('landed {0} After steps', [lc]);
+  else if (lc && typeof lc === 'object') lt = lc.done ? tr('Before reads as the After: everything has landed') : tr('landed {0} After steps', [lc.landed + ' of ' + lc.total]);
   $('landed-count').textContent = lt;
   if (V.builtCount) V.builtCount();
   $('rev').textContent = RO ? '' : 'rev ' + S.rev;
   document.title = (m.process || 'SOP') + ' · SOP Studio';
 }
-function renderBoards(){
+function renderBoards(still){
   ['before', 'after'].forEach(function(which){
     var w = wrap(which); if (!w) return;
-    w.querySelector('.gridhost').innerHTML = gridHTML(which);
+    var cv = w.querySelector('.canvas'), host = w.querySelector('.gridhost'), b = B(which);
     w.classList.toggle('locked', isLocked(which));
     var gh = w.querySelector('.gapshost'); if (gh) gh.innerHTML = gapsHTML();
-    var mins = 170 + Math.max(stagesOf(B(which)).length, 1) * 232;
-    w.querySelector('.canvas').style.minWidth = mins + 'px';
+    var old = {};
+    host.querySelectorAll('.card[data-step]').forEach(function(e){ old[e.getAttribute('data-step')] = [e.offsetLeft, e.offsetTop]; });
+    if (!arr(b.lanes).length && !arr(b.stages).length){
+      LAYOUT[which] = null; cv.style.width = cv.style.height = '';
+      host.innerHTML = '<div class="empty-board">' + esc(tr(which === 'after' ? 'The After is drawn at stage 5.' : 'Nothing drawn yet.')) + '</div>';
+      return;
+    }
+    var M = LAYOUT[which] = layoutBoard(which);
+    host.innerHTML = boardHTML(M);
+    cv.style.width = M.W + 'px'; cv.style.height = M.H + 'px';
+    /* cards glide from where they were to where they are now */
+    var moved = [];
+    host.querySelectorAll('.card[data-step]').forEach(function(e){
+      var o = old[e.getAttribute('data-step')]; if (!o) return;
+      var dx = o[0] - e.offsetLeft, dy = o[1] - e.offsetTop; if (!dx && !dy) return;
+      e.style.transition = 'none'; e.style.transform = 'translate(' + dx + 'px,' + dy + 'px)'; moved.push(e);
+    });
+    if (moved.length && still) moved.forEach(function(e){ e.style.transition = ''; e.style.transform = ''; });
+    else if (moved.length){ void host.offsetWidth; moved.forEach(function(e){ e.style.transition = ''; e.style.transform = ''; }); }
   });
   if (S.sel && S.sel.type === 'step'){ var e = document.querySelector('.boardwrap[data-board="' + S.view + '"] .card[data-step="' + S.sel.id + '"]'); if (e) e.classList.add('sel'); }
+  applyLens();
+  freeze();
 }
+/* the lens: a click on a person's name lights the cards where that person holds a role and dims the rest */
+function applyLens(){
+  ['before', 'after'].forEach(function(which){
+    var w = wrap(which), M = LAYOUT[which]; if (!w) return;
+    var on = S.lens && M && M.rows.some(function(r){ return r.key === S.lens; }) ? S.lens : null;
+    w.querySelectorAll('.card[data-step]').forEach(function(c){
+      if (!on) c.removeAttribute('data-lens'); else c.setAttribute('data-lens', obj(M.roles[c.getAttribute('data-step')])[on] ? 'on' : 'dim');
+    });
+    w.querySelectorAll('.lane[data-lane]').forEach(function(l){ if (on && l.getAttribute('data-lane') === on) l.setAttribute('data-lens', 'yes'); else l.removeAttribute('data-lens'); });
+  });
+}
+/* a stage's grip: the view follows the pointer; the live page sends one resize on release, a locked or filed board keeps it for the view */
+function wireShared(){
+  var sc = $('board-scroll');
+  sc.addEventListener('pointerdown', function(e){
+    var g = e.target.closest('[data-grip]'); if (!g || e.button !== 0) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    var which = S.view, sid = g.getAttribute('data-grip'), w0 = stageW(B(which), sid), x0 = e.clientX, w = w0, raf = 0, moved = false;
+    var n = (LAYOUT[which] && LAYOUT[which].st[sid] || {}).n || 1;
+    L.busy = true;
+    function paint(){ raf = 0; renderBoards(true); draw(); var a = wrap(which).querySelector('[data-grip="' + sid + '"]'); if (a) a.setAttribute('data-active', 'yes'); }
+    function mv(ev){
+      if (!moved && Math.abs(ev.clientX - x0) < 3) return;
+      if (!moved){ moved = true; document.body.setAttribute('data-resizing', 'yes'); }
+      w = Math.max(GEO.CWMIN, Math.min(GEO.CWMAX, Math.round(w0 + (ev.clientX - x0) / n)));
+      S.wover[which][sid] = w;
+      if (!raf) raf = requestAnimationFrame(paint);
+    }
+    function up(){
+      removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
+      if (raf) cancelAnimationFrame(raf);
+      document.body.removeAttribute('data-resizing'); L.busy = false;
+      /* a plain click redraws nothing, so a double click can still land on the grip */
+      if (moved){ renderBoards(true); draw(); }
+      if (moved && w !== w0 && L.resize) L.resize(which, sid, w);
+      else if (L.stale){ L.stale = false; L.loadBoard(); }
+    }
+    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+  }, true);
+  sc.addEventListener('dblclick', function(e){
+    var g = e.target.closest('[data-grip]'); if (!g) return;
+    e.stopImmediatePropagation();
+    var which = S.view, sid = g.getAttribute('data-grip');
+    delete S.wover[which][sid];
+    if (L.resize) L.resize(which, sid, null);
+    renderBoards(true); draw();
+  }, true);
+  sc.addEventListener('click', function(e){
+    var n = e.target.closest('[data-edit="lane-name"]'); if (!n || n.querySelector('input')) return;
+    var l = n.closest('.lane[data-lane]'), lane = l && laneById(B(S.view), l.getAttribute('data-lane'));
+    if (!lane || lane.kind !== 'person') return;
+    S.lens = S.lens === lane.id ? null : lane.id;
+    applyLens();
+  });
+}
+/* the panel lists every finding of the board once, as a sentence; the board carries only its mark */
 function renderFindings(){
   var F = findingsOn(S.view), box = $('findings-box');
-  var drawn = {}; document.querySelectorAll('.boardwrap[data-board="' + S.view + '"] [data-finding]').forEach(function(e){ drawn[e.getAttribute('data-finding') + '|' + e.getAttribute('data-target')] = 1; });
   if (!F.length){ box.hidden = true; return; }
   box.hidden = false;
-  $('findings-head').textContent = 'Findings on the ' + (S.view === 'after' ? 'After' : 'Before') + ' (' + F.length + ')';
+  if (RO) box.setAttribute('data-folded', S.findFold ? 'yes' : 'no');
+  $('findings-head').textContent = tr('Findings on the {0} ({1})', [tr(S.view === 'after' ? 'After' : 'Before'), F.length]);
   $('findings-list').innerHTML = F.map(function(f){
-    var on = drawn[f.rule + '|' + (f.target || '')];
-    var html = chip(f);
-    /* a finding drawn on the board keeps its selector there only; the list copy is plain */
-    if (on) html = html.replace(' data-finding="', ' data-list-finding="').replace(' data-target="', ' data-list-target="');
-    return html.replace('<span class="fchip', '<span data-goto="' + esc(f.target || '') + '" class="fchip');
+    return '<div class="fchip sev-' + esc(f.severity) + '" data-list-finding="' + esc(f.rule) + '" data-list-target="' + esc(f.target || '') + '" data-goto="' + esc(f.target || '') + '">' + esc(fText(f)) + '</div>';
   }).join('');
 }
 function show(){
+  $('app').setAttribute('data-view', S.view); $('app').setAttribute('data-kind', S.kind); $('view-toggle').setAttribute('data-v', S.view);
   document.querySelectorAll('#view-toggle [data-v]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.getAttribute('data-v') === S.view)); });
   document.querySelectorAll('#kind-toggle [data-k]').forEach(function(x){ x.setAttribute('aria-pressed', String(x.getAttribute('data-k') === S.kind)); });
+  var cap = $('add-capsule');
+  if (cap) cap.querySelectorAll('[data-add]').forEach(function(x){ x.disabled = isLocked(x.getAttribute('data-add') === 'record' ? 'after' : S.view); });
+  $('raci-toggle').setAttribute('aria-pressed', String(!!S.raci)); $('raci-toggle').className = S.raci ? 'tint' : '';
   $('board-scroll').hidden = S.kind !== 'map';
   $('master-table').hidden = S.kind !== 'table';
   ['before', 'after'].forEach(function(k){ var w = wrap(k); if (w) w.hidden = k !== S.view; });
   document.querySelectorAll('#master-table .tview').forEach(function(t){ t.hidden = t.getAttribute('data-table-board') !== S.view; });
+  /* the address keeps the board and the view, so a reload opens where the owner was */
+  var hash = '#' + S.view + (S.kind === 'table' ? (/table-open/.test(location.hash) ? '-table-open' : '-table') : '');
+  if (location.hash !== hash) try { history.replaceState(null, '', location.pathname + location.search + hash); } catch (e) {}
   if (V.strip) V.strip();
+  frame();
   renderFindings();
   if (L.inspect) L.inspect();
   /* drawn at once (layout is forced by measuring) and again on the next frame, so a headless dump never sees bare boards */
   draw(); requestAnimationFrame(draw);
+  /* the first paint lands without motion; switches after it glide */
+  if (!show.done){ show.done = true; requestAnimationFrame(function(){ requestAnimationFrame(function(){ document.body.classList.add('ready'); }); }); }
 }
-function render(){ renderTop(); renderBoards(); renderTable(); show(); }
+function render(){ paintStatic(); renderTop(); renderBoards(); renderTable(); show(); }
 
 document.querySelectorAll('#view-toggle [data-v]').forEach(function(b){ b.addEventListener('click', function(){ S.view = b.getAttribute('data-v'); if (S.sel && S.sel.type !== 'board') S.sel = null; renderBoards(); show(); }); });
+$('raci-toggle').addEventListener('click', function(){
+  S.raci = !S.raci;
+  try { localStorage.setItem('sop-studio-raci', S.raci ? '1' : '0'); } catch (e) {}
+  renderBoards(); show();
+});
 document.querySelectorAll('#kind-toggle [data-k]').forEach(function(b){ b.addEventListener('click', function(){ S.kind = b.getAttribute('data-k'); show(); }); });
-$('board-scroll').addEventListener('scroll', fade);
-addEventListener('resize', function(){ requestAnimationFrame(draw); });
-if (window.ResizeObserver) new ResizeObserver(function(){ requestAnimationFrame(draw); }).observe($('board-scroll'));
+$('board-scroll').addEventListener('scroll', function(){ freeze(); fade(); }, {passive: true});
+addEventListener('resize', function(){ frame(); requestAnimationFrame(draw); });
+if (window.ResizeObserver){
+  new ResizeObserver(function(){ requestAnimationFrame(draw); }).observe($('board-scroll'));
+  new ResizeObserver(function(){ frame(); }).observe($('top'));
+}
+document.querySelectorAll('[data-ic]').forEach(function(e){ e.insertAdjacentHTML('afterbegin', ic(e.getAttribute('data-ic'))); });
+frame();
+wireShared();
+paintStatic();
+document.querySelectorAll('#lang-toggle [data-l]').forEach(function(b){ b.addEventListener('click', function(){ setLang(b.getAttribute('data-l')); }); });
+S.findFold = RO;
+$('findings-head').addEventListener('click', function(){ if (!RO) return; S.findFold = !S.findFold; renderFindings(); });
 $('findings-list').addEventListener('click', function(e){
   var g = e.target.closest('[data-goto]'); if (!g) return;
-  var id = g.getAttribute('data-goto'), el = id && document.querySelector('.boardwrap[data-board="' + S.view + '"] [data-step="' + id + '"], .boardwrap[data-board="' + S.view + '"] [data-lane="' + id + '"], .boardwrap[data-board="' + S.view + '"] [data-record="' + id + '"]');
+  var id = g.getAttribute('data-goto');
+  if (/^K/.test(id || '')) id = linkFrom(B(S.view), id) || id;
+  var el = id && document.querySelector('.boardwrap[data-board="' + S.view + '"] [data-step="' + id + '"], .boardwrap[data-board="' + S.view + '"] [data-lane="' + id + '"], .boardwrap[data-board="' + S.view + '"] [data-record="' + id + '"]');
   if (el){ S.kind = 'map'; show(); el.scrollIntoView({block: 'center', inline: 'center', behavior: 'smooth'}); }
 });
 function applyHash(){
@@ -666,7 +1297,7 @@ function applyHash(){
 }
 function openAllIfAsked(){
   if (!/table-open/.test(location.hash || '')) return;
-  document.querySelectorAll('#master-table .tview').forEach(function(tv){ tv.querySelectorAll('tr[data-row]').forEach(function(tr){ openRow(tv, tr, true); }); });
+  document.querySelectorAll('#master-table .tview').forEach(function(tv){ tv.querySelectorAll('tr[data-row]').forEach(function(trow){ openRow(tv, trow, true); }); });
 }
 
 /*vault*/
@@ -686,9 +1317,18 @@ V.normWait = function(w){ return /^\d+$/.test(w) ? 'machine:' + w : w; };
 V.waitLabel = function(w){
   var m = String(w || '').match(/^(machine|session):(.*)$/);
   if (!m) return 'waiting';
-  return m[1] === 'machine' ? 'same words, waiting on machine ' + m[2] : 'same words, waiting on ' + m[2] + '\'s Session';
+  return m[1] === 'machine' ? tr('same words, waiting on machine {0}', [m[2]]) : tr("same words, waiting on {0}'s Session", [m[2]]);
 };
-V.sysLabel = function(l){ return l.sys === 'data-hub' ? 'copies land here, read only' : ''; };
+V.sysLabel = function(l){ return l.sys === 'data-hub' ? tr('copies land here, read only') : ''; };
+V.DICT = {
+  'Pipe copy': 'Pipe 复制', 'Watcher feed': 'Watcher 转入', 'copies land here, read only': '副本落在这里, 只读',
+  'machinery {0} built': '机器已建好 {0}', ' · read {0}': ' · 读于 {0}', 'machine · built': '机器 · 已建好', 'machine · not built': '机器 · 还没建',
+  'built': '已建好', 'not built': '还没建', 'Machinery the After needs · {0}': '之后需要的机器 · {0}',
+  'Details are in the Machinery Roster. Click to fold or open.': '详情在机器清单里。点一下收起或展开。',
+  'same words, waiting on machine {0}': '字一样, 等机器 {0}', "same words, waiting on {0}'s Session": '字一样, 等 {0} 的 Session',
+  'role not written': '还没写角色', 'owner': '老板', 'super-admin': '总管理员', 'lead': '主管', 'manager': '经理', 'staff': '员工', 'only steps waiting on a machine not built': '只看在等还没建好的机器的步骤',
+  'Hand': '由谁动手', 'Watches': '盯哪里', 'Batch': '批次', 'Reaches the Data Hub by': '怎么进 Data Hub'
+};
 V.handCol = 'Hand';
 V.hubKinds = function(){ return V.on() ? ['data-hub'] : []; };
 V.PIPED = ['api', 'auto-export', 'manual-export'];
@@ -698,56 +1338,114 @@ V.extraBoxes = function(b, homes){
   homes.forEach(function(x){
     if (x.kind !== 'home' || !hub) return;
     var lane = laneById(b, x.rec.born_in);
-    if (lane && lane.sys !== 'data-hub' && V.PIPED.indexOf(x.rec.route) >= 0) out.push({kind: 'copy', rec: x.rec, lane: hub.id, stage: x.stage});
-  });
-  /* a Watcher's channel box: in the channel lane named by hand_name, in the step's column */
-  var seen = {};
-  arr(b.steps).forEach(function(t){
-    if (t.hand !== 'Watcher') return;
-    var ch = arr(b.lanes).filter(function(l){ return l.kind === 'system' && (l.sys === 'channel' || l.sys === 'intake') && norm(l.name) === norm(t.hand_name); })[0];
-    if (!ch || seen[ch.id + '|' + t.stage]) return;
-    seen[ch.id + '|' + t.stage] = 1;
-    out.push({kind: 'chan', lane: ch.id, stage: t.stage, name: ch.name});
+    if (lane && lane.sys !== 'data-hub' && V.PIPED.indexOf(x.rec.route) >= 0) out.push({kind: 'copy', rec: x.rec, lane: hub.id, stage: x.stage, at: x.at});
   });
   return out;
 };
-V.chanHTML = function(x){ return '<div class="chan" data-chan="' + esc(x.lane) + '">a message, not a record</div>'; };
-V.pipeHTML = function(x){
-  if (x.kind !== 'copy') return '';
+/* a Pipe stays derived from the record's route: a small card beside the home box, its line runs into the copy */
+V.pipeBoxes = function(boxes){
+  if (!V.on()) return [];
+  return boxes.filter(function(x){ return x.kind === 'home' && boxes.some(function(c){ return c.kind === 'copy' && c.rec.id === x.rec.id; }); })
+    .map(function(x){ return {kind: 'pipe', rec: x.rec, lane: x.lane, stage: x.stage, col: x.col}; });
+};
+V.boxHTML = function(x){ return x.kind === 'pipe' ? V.pipeCardHTML(x) : null; };
+V.pipeCardHTML = function(x){
   var m = V.machines().filter(function(m){ return m.kind === 'Pipe' && arr(m.records).indexOf(x.rec.id) >= 0; })[0];
-  return '<span class="pipe" data-pipe="' + esc(x.rec.id) + '"' + (m ? ' data-machine="' + esc(m.n) + '" data-built="' + (m.built === 'yes' ? 'yes' : 'no') + '"' : '') + '>' +
-    (m ? '<i class="mnum">' + esc(m.n) + '</i>' : '') + 'Pipe · ' + esc(x.rec.route) + ' · one way</span>';
+  return '<div class="pipecard" data-pipe-card="' + esc(x.rec.id) + '"><span class="pipe" data-pipe="' + esc(x.rec.id) + '"' + (m ? ' data-machine="' + esc(m.n) + '" data-built="' + (m.built === 'yes' ? 'yes' : 'no') + '"' : '') + '>' +
+    (m ? '<i class="mnum">' + esc(m.n) + '</i>' : '') + 'Pipe · ' + esc(x.rec.route) + ' · one way</span></div>';
+};
+/* machine lanes are a way of drawing: worked out on every render, never stored, never sent */
+V.chanLane = function(b, t){
+  return arr(b.lanes).filter(function(l){ return l.kind === 'system' && (l.sys === 'channel' || l.sys === 'intake') && norm(l.name) === norm(t.hand_name); })[0] || null;
+};
+V.drawnLane = function(which, t){
+  if (!V.on() || which !== 'after') return t.lane;
+  if (t.hand === 'Gate bot') return 'gate:' + norm(t.hand_name);
+  if (t.hand === 'Watcher'){ var ch = V.chanLane(B(which), t); return ch ? ch.id : t.lane; }
+  return t.lane;
+};
+V.machineLanes = function(which){
+  if (!V.on() || which !== 'after') return [];
+  var out = [], seen = {};
+  flowOrder(which).forEach(function(t){
+    if (t.hand !== 'Gate bot') return;
+    var key = 'gate:' + norm(t.hand_name);
+    if (seen[key]) return;
+    var m = V.machineFor(t.id);
+    seen[key] = {key: key, kind: 'machine', hname: String(t.hand_name || '').trim(), name: 'Gate bot' + (String(t.hand_name || '').trim() ? ' · ' + String(t.hand_name).trim() : ''),
+      n: m ? m.n : '', built: m && m.built === 'yes' ? 'yes' : 'no', which: which};
+    out.push(seen[key]);
+  });
+  return out;
+};
+V.machineHead = function(row){
+  return '<div class="lane mach" data-machine-lane="' + esc(row.key) + '" data-machine-kind="Gate bot"' + (row.n ? ' data-machine-n="' + esc(row.n) + '"' : '') + ' data-built="' + row.built + '">' +
+    '<div class="av">' + (row.n ? '<i class="mnum">' + esc(row.n) + '</i>' : ic('spark')) + '</div><div class="who"><b>' + esc(row.name) + '</b><small>' + esc(tr(row.built === 'yes' ? 'machine · built' : 'machine · not built')) + '</small></div></div>';
+};
+V.headAttrs = function(row){
+  if (!V.on() || row.kind !== 'system' || row.which !== 'after') return '';
+  var b = B('after'), l = row.lane;
+  var watched = arr(b.steps).some(function(t){ return t.hand === 'Watcher' && V.chanLane(b, t) === l; });
+  return watched ? ' data-machine-kind="Watcher"' : '';
+};
+V.roleTag = function(l){ return V.on() ? '<span class="rtag" data-role="' + esc(l.role || '') + '">' + esc(l.role ? tr(l.role) : tr('role not written')) + '</span>' : ''; };
+/* dropping a card on a machine lane changes whose hand does the step, never its R (the lane) */
+V.dropOps = function(which, t, row, stage, slot){
+  if (!V.on() || which !== 'after') return [];
+  var hand, name;
+  if (row.kind === 'machine'){ hand = 'Gate bot'; name = row.hname; }
+  else if (row.kind === 'system' && (row.lane.sys === 'channel' || row.lane.sys === 'intake')){ hand = 'Watcher'; name = row.lane.name; }
+  else return [];
+  var ops = [];
+  if (t.hand !== hand){ ops.push({op: 'set', id: t.id, field: 'hand', value: hand}); ops.push({op: 'set', id: t.id, field: 'hand_name', value: name}); }
+  else if (String(t.hand_name || '').trim() !== name) ops.push({op: 'set', id: t.id, field: 'hand_name', value: name});
+  if (stage !== t.stage) ops.push({op: 'move', id: t.id, lane: t.lane, stage: stage, slot: slot});
+  return ops;
+};
+/* out of a machine lane into a person's: by hand again */
+V.unhand = function(t){
+  var ops = [{op: 'set', id: t.id, field: 'hand', value: '-'}, {op: 'set', id: t.id, field: 'hand_name', value: ''}];
+  if (t.batch) ops.push({op: 'set', id: t.id, field: 'batch', value: ''});
+  return ops;
 };
 V.lines = function(b, canvas, c, p, stepEl){
   var out = [];
   if (!V.on()) return out;
+  /* a machine card's R pill stays in its person's lane, joined to the card: duty for a Gate bot, feed for a Watcher */
   arr(b.steps).forEach(function(t){
-    if (t.hand !== 'Watcher') return;
-    var a = stepEl(t.id); if (!a) return;
-    var ch = arr(b.lanes).filter(function(l){ return l.kind === 'system' && norm(l.name) === norm(t.hand_name); })[0]; if (!ch) return;
-    var box = canvas.querySelector('.cell[data-cl="' + ch.id + '"][data-cs="' + t.stage + '"] .chan'); if (!box) return;
-    var A = rect(a, c), Bx = rect(box, c), gx = A.l - 11, y1 = A.b - 12;
-    out.push('<path class="fd" data-link-kind="feed" data-to="' + esc(t.id) + '" d="M' + Bx.l + ' ' + Bx.cy + 'H' + gx + 'V' + y1 + 'H' + (A.l - 2) + '" marker-end="url(#' + p + 'aw)"/>');
+    if (t.hand !== 'Gate bot' && t.hand !== 'Watcher') return;
+    var a = stepEl(t.id); if (!a || a.getAttribute('data-drawn-lane') === t.lane) return;
+    var pill = canvas.querySelector('.pill[data-pill-step="' + t.id + '"][data-pill-lane="' + t.lane + '"]'); if (!pill) return;
+    var A = rect(a, c), Q = rect(pill, c), gx = Math.min(Q.l, A.l) - 5, y1 = Q.cy, y2 = A.t + 14;
+    var kind = t.hand === 'Watcher' ? 'feed' : 'duty';
+    out.push('<path class="' + (kind === 'feed' ? 'fd' : 'du') + '" data-link-kind="' + kind + '" data-to="' + esc(t.id) + '" d="' + ortho([[Q.l, y1], [gx, y1], [gx, y2], [A.l, y2]]) + '"/>');
   });
-  var rows = [].slice.call(canvas.querySelectorAll('.lane.sys'));
   arr(S.board.records).forEach(function(r){
-    var home = canvas.querySelector('.rbox[data-record="' + r.id + '"][data-box="home"]'), copy = canvas.querySelector('.rbox[data-record="' + r.id + '"][data-box="copy"]');
-    if (!home || !copy) return;
-    var A = rect(home, c), Bx = rect(copy, c), k = 1;
-    rows.forEach(function(l, i){ var R = rect(l, c); if (A.cy > R.t && A.cy < R.b) k = Math.max(1, i); });
-    var x = Math.min(A.l, Bx.l) - 6 - 10 * k;
-    out.push('<path class="cp" data-link-kind="copy" data-record="' + esc(r.id) + '" d="M' + (A.l - 4) + ' ' + A.cy + 'H' + x + 'V' + Bx.cy + 'H' + (Bx.l - 3) + '" marker-end="url(#' + p + 'as)"/>');
+    var pipe = canvas.querySelector('[data-pipe-card="' + r.id + '"]'), copy = canvas.querySelector('.rbox[data-record="' + r.id + '"][data-box="copy"]');
+    if (!pipe || !copy) return;
+    var A = rect(pipe, c), Bx = rect(copy, c), x = Math.min(A.l, Bx.l) - 9;
+    out.push('<path class="cp" data-link-kind="copy" data-record="' + esc(r.id) + '" d="M' + (A.l - 2) + ' ' + A.cy + 'H' + x + 'V' + Bx.cy + 'H' + (Bx.l - 3) + '" marker-end="url(#' + p + 'as)"/>');
   });
   return out;
 };
+/* the strip folds to its head; a click on the head flips it (a view choice, never sent) */
+V.folded = 'no';
 V.strip = function(){
   var el = $('machine-strip'); if (!el) return;
   var ms = V.machines();
   if (!V.on() || !ms.length || S.view !== 'after'){ el.hidden = true; return; }
   el.hidden = false;
-  el.innerHTML = '<div class="mh">Machinery the After needs · details are in the Machinery Roster</div><div class="mrow">' + ms.map(function(m){
+  el.setAttribute('data-folded', V.folded);
+  if (!el.hasAttribute('data-wired')){
+    el.setAttribute('data-wired', 'yes');
+    el.addEventListener('click', function(e){
+      if (!e.target.closest('.mh')) return;
+      V.folded = V.folded === 'yes' ? 'no' : 'yes'; el.setAttribute('data-folded', V.folded); frame();
+    });
+  }
+  el.innerHTML = '<div class="mh" title="' + esc(tr('Details are in the Machinery Roster. Click to fold or open.')) + '">' + esc(tr('Machinery the After needs · {0}', [ms.length])) + '</div><div class="mrow">' + ms.map(function(m){
     var built = m.built === 'yes';
-    return '<div class="mi" data-machine="' + esc(m.n) + '" data-built="' + (built ? 'yes' : 'no') + '"><i class="mnum">' + esc(m.n) + '</i><b>' + esc(m.name) + '</b><span>' + esc(m.kind) + ' · ' + (built ? 'built' : 'not built') + (m.read ? ' · read ' + esc(m.read) : '') + '</span></div>';
+    return '<div class="mi" data-machine="' + esc(m.n) + '" data-built="' + (built ? 'yes' : 'no') + '"><i class="mnum">' + esc(m.n) + '</i><b>' + esc(m.name) + '</b><span>' + esc(m.kind) + ' · ' + esc(tr(built ? 'built' : 'not built')) + (m.read ? esc(tr(' · read {0}', [m.read])) : '') + '</span></div>';
   }).join('') + '</div>';
 };
 V.builtCount = function(){
@@ -755,13 +1453,13 @@ V.builtCount = function(){
   var b = P().built, t = '';
   if (V.on() && b){
     var nm = typeof b === 'string' ? b : (b.text || (b.built != null ? b.built + ' of ' + b.total : ''));
-    if (nm) t = 'machinery ' + nm + ' built' + (b.date ? ' · read ' + b.date : '');
+    if (nm) t = tr('machinery {0} built', [nm]) + (b.date ? tr(' · read {0}', [b.date]) : '');
   }
   el.textContent = t;
 };
 V.unbuiltFilter = function(which){
   if (which !== 'after' || !V.on()) return '';
-  return '<label><input type="checkbox" data-filter="unbuilt"> only steps waiting on a machine not built</label>';
+  return '<label><input type="checkbox" data-filter="unbuilt"> ' + esc(tr('only steps waiting on a machine not built')) + '</label>';
 };
 /*/vault*/
 
@@ -773,21 +1471,31 @@ function startReadOnly(){
   var b = obj(RAW.board);
   S.board = b.boards ? b : null;
   S.printed = obj(RAW.printed);
-  if (!S.board){ $('stagearea').innerHTML = '<div id="nolive">This map has no board in it yet. Render the SOP into it again.</div>'; return; }
+  if (!S.board){ $('stagearea').innerHTML = '<div id="nolive">' + esc(tr('This map has no board in it yet. Render the SOP into it again.')) + '</div>'; return; }
   applyHash(); render(); openAllIfAsked();
   addEventListener('load', function(){ requestAnimationFrame(draw); });
 }
 
 /*live*/
 /* Live mode: talks to studio/server.py through its own /api endpoints only. Every edit is an operation. */
+/* the live page's own words that name the owner's session; a filed map never shows them */
+L.DICT = {
+  'The page has no key. Open it from the address your session printed.': '页面没有钥匙, 请从会话给你的网址打开。',
+  'The Studio server is not answering. Ask your session to start it again.': 'Studio 没有回应, 请叫你的会话重新启动它。',
+  'Your session changed the same thing meanwhile, so the board was reloaded. Try again on the fresh board.': '你的会话同时改了同一处, 图已重新载入, 请在新的图上再做一次。',
+  'This board is locked. Ask your session to unlock it if it has to change.': '这张图已锁定, 要改请叫你的会话解锁。',
+  'Your session asks to remove {0} steps: {1}': '你的会话要删除 {0} 步: {1}',
+  'Your session': '你的会话',
+  'Tell your session what to change, or ask it something': '告诉你的会话要改什么, 或问它问题'
+};
 L.key = '';
 L.tableNote = function(){ return 'Live draft, rev ' + esc(S.rev) + '.'; };
 L.dot = '<span class="dot" title="Drag to the next step"></span>';
-L.chatHTML = '<div id="chat-head"><b>Your session</b><span id="listen-pill" data-on="no">not listening</span>' +
+L.chatHTML = '<div id="chat-head"><b data-t="Your session">Your session</b><span id="listen-pill" data-on="no">not listening</span>' +
   '<button type="button" id="standin-toggle" aria-pressed="false" title="The stand-in answers small things (wording, moving a card, a question) while your session is away. It never locks a stage, never removes steps, and every reply it gives is marked as the stand-in\'s.">Stand-in: off</button></div>' +
   '<div id="chat-log"></div><div id="chat-notice" hidden></div>' +
-  '<div id="composer"><textarea id="chat-input" rows="1" placeholder="Tell your session what to change, or ask it something"></textarea>' +
-  '<button type="button" class="primary" id="chat-send">Send</button><div id="chat-hint"></div></div>';
+  '<div id="composer"><textarea id="chat-input" rows="1" data-t-ph="Tell your session what to change, or ask it something" placeholder="Tell your session what to change, or ask it something"></textarea>' +
+  '<button type="button" class="primary" id="chat-send" aria-label="Send" title="Send">' + ic('send') + '</button><div id="chat-hint"></div></div>';
 /*vault*/
 /* live editing of the fields that exist only with a vault */
 V.inspectStep = function(t, field){
@@ -796,6 +1504,15 @@ V.inspectStep = function(t, field){
   if (t.hand === 'Gate bot' || t.hand === 'Watcher') h += field('hand_name', t.hand === 'Watcher' ? 'Watches' : 'Gate bot', 'input');
   if (t.hand === 'Watcher') h += field('batch', 'Batch', 'input');
   return h;
+};
+/* how a record reaches the Data Hub: only the routes the server lists for its home */
+V.inspectRecord = function(rec, dis){
+  if (!V.on()) return '';
+  var opts = arr(obj(obj(S.recEdit).routes)[rec.id]);
+  if (opts.indexOf(rec.route) < 0) opts = [rec.route].concat(opts);
+  return '<div class="row"><label>' + esc(tr('Reaches the Data Hub by')) + '</label><select data-f="route"' + dis + '>' + opts.map(function(o){
+    return '<option value="' + esc(o) + '"' + (o === rec.route ? ' selected' : '') + '>' + esc(o) + '</option>';
+  }).join('') + '</select></div>';
 };
 /*/vault*/
 L.rows_ = [];
@@ -818,6 +1535,7 @@ L.trouble = function(res){
   else if (res.status === 403) toast('The page has no key. Open it from the address your session printed.');
   else if (res.status === 0) toast('The Studio server is not answering. Ask your session to start it again.');
   else if (res.status === 413) toast('That is too long to send in one go.');
+  else if (res.body && typeof res.body.error === 'string' && res.body.error) toast(tr('The change was not made:') + ' ' + res.body.error);
   else toast('The server said no (' + res.status + ').');
 };
 L.loadBoard = function(){
@@ -830,8 +1548,11 @@ L.loadBoard = function(){
     if (S.board && j.rev === S.rev){ L.paintChat(); return; }
     /* a drag or an in-place edit is under way: keep the news and draw it when that ends */
     if (L.busy){ L.stale = true; L.paintChat(); return; }
+    var prev = S.board, own = L.own; L.own = false;
     S.board = obj(j.board); S.rev = j.rev || 0; S.findings = arr(j.findings);
+    if (prev && !own){ L.markFlash(prev, S.board); L.clearUndo(); }
     if (j.printed) S.printed = obj(j.printed);
+    S.recEdit = obj(j.record_edit);
     if (S.sel && S.sel.type !== 'board' && !L.exists(S.sel)) S.sel = null;
     render(); L.paintChat();
   });
@@ -842,17 +1563,259 @@ L.exists = function(sel){
   if (sel.type === 'lane') return !!laneById(b, sel.id);
   if (sel.type === 'stage') return arr(b.stages).some(function(s){ return s.id === sel.id; });
   if (sel.type === 'link') return arr(b.links).some(function(k){ return k.id === sel.id; });
+  if (sel.type === 'record') return !!recById(sel.id);
   return true;
 };
-L.send = function(ops, quiet){
+/* the cards a board from elsewhere changed (the session, the stand-in) flash once; the page's own edits do not */
+L.flash = {};
+L.markFlash = function(prev, next){
+  var now = Date.now(), any = false;
+  ['before', 'after'].forEach(function(w){
+    var old = {}; arr(obj(obj(prev.boards)[w]).steps).forEach(function(t){ old[t.id] = JSON.stringify(t); });
+    arr(obj(obj(next.boards)[w]).steps).forEach(function(t){ if (old[t.id] !== JSON.stringify(t)){ L.flash[t.id] = now; any = true; } });
+  });
+  if (!any) return;
+  clearTimeout(L.flashT);
+  L.flashT = setTimeout(function(){
+    L.flash = {};
+    document.querySelectorAll('[data-step][data-flash]').forEach(function(e){ e.removeAttribute('data-flash'); });
+  }, 2400);
+};
+L.flashing = function(id){ return !!L.flash[id] && Date.now() - L.flash[id] < 2400; };
+L.send = function(ops, quiet, how){
+  how = how || {};
+  var inv = how.mode ? null : L.inverse(ops, S.board ? JSON.parse(JSON.stringify(S.board)) : {}), before = L.idSet(S.board);
+  L.sending = (L.sending || 0) + 1;
+  function out(v){ L.sending--; return v; }
   return L.call('POST', '/api/ops', {rev: S.rev, ops: ops}).then(function(res){
-    if (res.ok) return L.loadBoard().then(function(){ return res.body; });
-    if (res.status === 202){ toast('Removing more than one step waits for your press: confirm it above the board.'); return L.loadBoard().then(function(){ return null; }); }
-    if (res.status === 409) toast('Your session changed the same thing meanwhile, so the board was reloaded. Try again on the fresh board.');
+    if (res.ok){ L.own = true; return L.loadBoard().then(function(){ L.remember(ops, inv, before, how); return out(res.body); }); }
+    if (res.status === 202){ toast(ops.some(function(o){ return /^R/.test(o.id || ''); }) ? 'This removal waits for your press: confirm it above the board.' : 'Removing more than one step waits for your press: confirm it above the board.'); return L.loadBoard().then(function(){ return out(null); }); }
+    if (res.status === 409){ L.clearUndo(); toast('Your session changed the same thing meanwhile, so the board was reloaded. Try again on the fresh board.'); }
     else if (res.status === 423) toast('This board is locked. Ask your session to unlock it if it has to change.');
     else if (!quiet) L.trouble(res);
-    return L.loadBoard().then(function(){ return null; });
+    /* a refused edit: the board is drawn again from what the server holds, so a name typed in place goes back */
+    return L.loadBoard().then(function(){ render(); return out(null); });
   });
+};
+/* undo and redo: for each call the page sent, the call that puts it back */
+L.undo = []; L.redo = [];
+L.paintUndo = function(){ var u = $('undo-btn'), r = $('redo-btn'); if (u) u.disabled = !L.undo.length; if (r) r.disabled = !L.redo.length; };
+L.clearUndo = function(){ L.undo = []; L.redo = []; L.paintUndo(); };
+L.idSet = function(bd){
+  var s = {}; bd = obj(bd);
+  ['before', 'after'].forEach(function(w){ var b = obj(obj(bd.boards)[w]); ['steps', 'lanes', 'stages', 'links'].forEach(function(k){ arr(b[k]).forEach(function(x){ s[x.id] = 1; }); }); });
+  arr(bd.records).forEach(function(x){ s[x.id] = 1; }); arr(bd.gaps).forEach(function(x){ s[x.id] = 1; });
+  return s;
+};
+L.find = function(bd, id, which){
+  if (id === 'meta') return obj(bd.meta);
+  var hit = null;
+  arr(bd.records).concat(arr(bd.gaps)).forEach(function(x){ if (x.id === id) hit = x; });
+  if (hit) return hit;
+  (which ? [which] : [S.view, S.view === 'after' ? 'before' : 'after']).forEach(function(w){
+    var b = obj(obj(bd.boards)[w]);
+    if (!hit) ['steps', 'lanes', 'stages', 'links'].forEach(function(k){ arr(b[k]).forEach(function(x){ if (!hit && x.id === id) hit = x; }); });
+  });
+  return hit;
+};
+L.inverse = function(ops, bd){
+  var back = [], adds = 0;
+  for (var i = 0; i < ops.length; i++){
+    var o = ops[i], k = o.op, b = obj(obj(bd.boards)[o.board]);
+    if (k === 'set'){
+      var t = L.find(bd, o.id, o.board); if (!t) return null;
+      var old = t[o.field];
+      back.unshift({op: 'set', id: o.id, field: o.field, value: old === undefined ? (Array.isArray(o.value) ? [] : '') : JSON.parse(JSON.stringify(old))});
+      if (o.field === 'born_in' && !ops.some(function(x){ return x.op === 'set' && x.id === o.id && x.field === 'route'; }) && t.route !== undefined) back.unshift({op: 'set', id: o.id, field: 'route', value: t.route});
+    } else if (k === 'move'){
+      var w = obj(obj(bd.boards).after).steps && stepById(obj(bd.boards.after), o.id) ? 'after' : 'before', bb = obj(obj(bd.boards)[w]), st = stepById(bb, o.id);
+      if (!st) return null;
+      var sl = obj(obj(bb.layout).slot)[o.id];
+      back.unshift({op: 'move', id: o.id, lane: st.lane, stage: st.stage, slot: typeof sl === 'number' ? sl : 0});
+    } else if (k === 'reorder'){
+      back.unshift({op: 'reorder', board: o.board, what: o.what, order: (o.what === 'stages' ? stagesOf(b) : lanesOf(b)).map(function(x){ return x.id; })});
+    } else if (k === 'resize'){
+      var w0 = obj(obj(b.layout).width)[o.stage];
+      back.unshift({op: 'resize', board: o.board, stage: o.stage, width: typeof w0 === 'number' ? w0 : null});
+    } else if (k === 'link' || /^add-/.test(k)){
+      back.unshift({op: k === 'link' ? 'unlink' : 'remove', id: null}); adds++;
+    } else return null;
+  }
+  return {back: back, adds: adds};
+};
+L.remember = function(ops, inv, before, how){
+  if (how.mode === 'undo'){ if (how.entry.adds) L.redo = []; else L.redo.push(how.entry); }
+  else if (how.mode === 'redo') L.undo.push(how.entry);
+  else if (!inv) return L.clearUndo();
+  else {
+    var now = L.idSet(S.board), fresh = Object.keys(now).filter(function(id){ return !before[id]; }), ok = true;
+    inv.back.forEach(function(o){ if (o.id === null){ o.id = fresh.shift() || null; if (!o.id) ok = false; } });
+    if (!ok) return L.clearUndo();
+    L.undo.push({fwd: ops, back: inv.back, adds: inv.adds});
+    if (L.undo.length > 200) L.undo.shift();
+    L.redo = [];
+  }
+  L.paintUndo();
+};
+L.undoStep = function(){
+  if (L.sending) return;
+  var e = L.undo.pop(); if (!e) return; L.paintUndo();
+  L.send(e.back, false, {mode: 'undo', entry: e});
+};
+L.redoStep = function(){
+  if (L.sending) return;
+  var e = L.redo.pop(); if (!e) return; L.paintUndo();
+  L.send(e.fwd, false, {mode: 'redo', entry: e});
+};
+/* a grip released on the live page: one resize, unless the board is locked (then the width stays with the view) */
+L.resize = function(which, sid, w){
+  if (isLocked(which)) return;
+  var cur = obj(obj(B(which).layout).width)[sid];
+  if ((cur == null && w == null) || cur === w){ delete S.wover[which][sid]; return; }
+  L.send([{op: 'resize', board: which, stage: sid, width: w}]).then(function(){ delete S.wover[which][sid]; renderBoards(true); draw(); });
+};
+/* the add capsule: a person, a system or a stage is named in a small popover and sent only when a name is given */
+L.addThing = function(kind, anchor){
+  var which = S.view;
+  if (isLocked(which)){ toast('This board is locked. Ask your session to unlock it if it has to change.'); return; }
+  if (kind === 'record') return L.addRecord ? L.addRecord(anchor) : null;
+  if (kind === 'stage' || kind === 'person') return L.draftHead(which, kind);
+  var person = false;
+  var kinds = person ? null : which === 'before' ? ['today'] : ['outside', 'channel', 'intake'].concat(V.hubKinds ? V.hubKinds() : []);
+  if (!person && which === 'after' && arr(B('after').lanes).some(function(l){ return l.sys === 'data-hub'; })) kinds = kinds.filter(function(k){ return k !== 'data-hub'; });
+  L.ask({title: person ? 'Who? (a person\'s name or role)' : 'Where do records live?', field: person ? 'name or role' : 'the place\'s name',
+    options: kinds, label: function(k){ return sysLabel({sys: k}) || k; }, ok: 'Add', anchor: anchor}).then(function(a){
+    if (!a) return;
+    var fields = {name: a.value, kind: person ? 'person' : 'system'};
+    if (!person) fields.sys = a.option || kinds[0];
+    L.send([{op: 'add-lane', board: which, fields: fields}]);
+  });
+};
+/* a draft lane head or stage head, named in place; it is sent only when a name is committed */
+L.draftHead = function(which, kind){
+  var M = LAYOUT[which], w = wrap(which); if (!M || !w) return;
+  var cv = w.querySelector('.canvas'), d = document.createElement('div'), inp = document.createElement('input');
+  inp.className = 'inplace'; inp.placeholder = tr(kind === 'stage' ? 'stage name' : 'name or role');
+  if (kind === 'stage'){
+    var sh = cv.querySelector('.shead');
+    d.className = 'shead draft'; d.style.cssText = 'left:' + (M.W + 6) + 'px;width:' + (GEO.CW - 12) + 'px;top:' + ((sh && sh.style.top) || '2px');
+    d.appendChild(inp); cv.appendChild(d); cv.style.width = (M.W + GEO.CW) + 'px';
+  } else {
+    var last = M.rows.filter(function(r){ return r.kind === 'person'; }).pop(), y = last ? last.y + last.h : GEO.SH;
+    d.className = 'lane draft'; d.style.cssText = 'top:' + y + 'px;height:' + GEO.MINP + 'px';
+    d.innerHTML = '<div class="av">' + ic('person') + '</div><div class="who"></div>';
+    d.querySelector('.who').appendChild(inp); (w.querySelector('.lanecol') || cv).appendChild(d);
+  }
+  d.scrollIntoView({block: 'nearest', inline: 'nearest'});
+  inp.focus(); L.busy = true;
+  var done = false;
+  function finish(save){
+    if (done) return; done = true; L.busy = false; var stale = L.stale; L.stale = false;
+    var v = inp.value.trim(); d.remove(); cv.style.width = M.W + 'px';
+    if (save && v) L.send([kind === 'stage' ? {op: 'add-stage', board: which, fields: {name: v}} : {op: 'add-lane', board: which, fields: {name: v, kind: 'person'}}]);
+    else if (stale) L.loadBoard();
+  }
+  d.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+  inp.addEventListener('keydown', function(e){
+    e.stopPropagation();
+    if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); finish(true); }
+    if (e.key === 'Escape'){ e.preventDefault(); finish(false); }
+  });
+  inp.addEventListener('blur', function(){ finish(true); });
+};
+/* a name edited where it stands: Enter or leaving the field sends, Escape sends nothing */
+L.editName = function(el, value, commit){
+  if (el.querySelector('input')) return;
+  var keep = el.innerHTML, inp = document.createElement('input');
+  inp.className = 'inplace'; inp.value = value || '';
+  el.innerHTML = ''; el.appendChild(inp); inp.focus(); inp.select(); L.busy = true;
+  var done = false;
+  function finish(save){
+    if (done) return; done = true; L.busy = false; var stale = L.stale; L.stale = false;
+    var v = inp.value.trim();
+    if (save && v && v !== value){ el.textContent = v; commit(v); }
+    else { el.innerHTML = keep; if (stale) L.loadBoard(); }
+  }
+  inp.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+  inp.addEventListener('keydown', function(e){
+    e.stopPropagation();
+    if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); finish(true); }
+    if (e.key === 'Escape'){ e.preventDefault(); finish(false); }
+  });
+  inp.addEventListener('blur', function(){ finish(true); });
+};
+/* a vacant cell, double clicked: a draft card to write in; a step is added only when it holds words */
+L.draft = function(which, h){
+  var M = LAYOUT[which], st = M.st[h.stage], cv = wrap(which).querySelector('.canvas');
+  var inCell = arr(B(which).steps).filter(function(t){ return M.dl[t.id] === h.row.key && t.stage === h.stage && M.col[t.id] != null; })
+    .sort(function(x, y){ return M.col[x.id] - M.col[y.id]; });
+  var col = inCell.length ? Math.min(st.n - 1, Math.max(h.col, 0)) : 0;
+  var d = document.createElement('div');
+  d.className = 'card draft';
+  d.style.cssText = 'left:' + (st.x + col * st.sw + (st.sw - st.cw) / 2) + 'px;top:' + (h.row.y + GEO.PAD) + 'px;width:' + st.cw + 'px';
+  d.innerHTML = '<textarea class="editbox" rows="2"></textarea>';
+  cv.appendChild(d);
+  var ta = d.querySelector('textarea'); ta.focus(); L.busy = true;
+  var done = false;
+  function finish(save){
+    if (done) return; done = true; L.busy = false; var stale = L.stale; L.stale = false;
+    var v = ta.value.trim(); d.remove();
+    if (!save || !v){ if (stale) L.loadBoard(); return; }
+    var last = inCell.length ? inCell[inCell.length - 1].id : null;
+    var fields = {text: v, A: ownerName(), C: '-', I: '-', done: '', read_first: '-', hand: '-', writes: [], reads: [], 'class': []};
+    if (which === 'before') fields.system = '';
+    L.send([{op: 'add-step', board: which, lane: h.row.key, stage: h.stage, after: last, fields: fields}]);
+  }
+  d.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
+  ta.addEventListener('keydown', function(e){
+    e.stopPropagation();
+    if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); finish(true); }
+    if (e.key === 'Escape'){ e.preventDefault(); finish(false); }
+  });
+  ta.addEventListener('blur', function(){ finish(true); });
+};
+/* dragging a stage head left or right, or a lane head up or down among lanes of its kind: one reorder with the whole order */
+L.headDrag = function(e, el, what){
+  var which = S.view, x0 = e.clientX, y0 = e.clientY, moved = false, ghost = null, r0 = el.getBoundingClientRect();
+  var id = el.getAttribute(what === 'stages' ? 'data-stage' : 'data-lane');
+  function mv(ev){
+    if (!moved && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 6) return;
+    if (!moved){
+      moved = true; L.busy = true;
+      ghost = el.cloneNode(true);
+      [ghost].concat([].slice.call(ghost.querySelectorAll('*'))).forEach(function(n){
+        [].slice.call(n.attributes || []).forEach(function(a){ if (a.name.indexOf('data-') === 0) n.removeAttribute(a.name); });
+      });
+      ghost.classList.add('ghost'); ghost.style.width = r0.width + 'px'; ghost.style.height = r0.height + 'px';
+      document.body.appendChild(ghost); el.setAttribute('data-dragging', 'yes');
+    }
+    ghost.style.left = (what === 'stages' ? r0.left + ev.clientX - x0 : r0.left) + 'px';
+    ghost.style.top = (what === 'stages' ? r0.top : r0.top + ev.clientY - y0) + 'px';
+  }
+  function up(ev){
+    removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
+    if (ghost) ghost.remove(); el.removeAttribute('data-dragging');
+    L.busy = false; var stale = L.stale; L.stale = false;
+    if (!moved){ if (stale) L.loadBoard(); return; }
+    var M = LAYOUT[which], C = wrap(which).querySelector('.canvas').getBoundingClientRect(), b = B(which), order, now;
+    if (what === 'stages'){
+      now = M.stages.map(function(s){ return s.id; });
+      var x = ev.clientX - C.left, rest = now.filter(function(s){ return s !== id; });
+      rest.splice(rest.filter(function(s){ var g = M.st[s]; return g.x + g.w / 2 < x; }).length, 0, id);
+      order = rest;
+    } else {
+      var lane = laneById(b, id), all = lanesOf(b).map(function(l){ return l.id; }); now = all;
+      var kin = M.rows.filter(function(r){ return r.lane && r.kind !== 'machine' && r.lane.kind === lane.kind; });
+      var y = ev.clientY - C.top, others = kin.filter(function(r){ return r.key !== id; });
+      var seq = others.map(function(r){ return r.key; });
+      seq.splice(others.filter(function(r){ return r.y + r.h / 2 < y; }).length, 0, id);
+      var slots = all.filter(function(x){ return seq.indexOf(x) >= 0; }).map(function(x){ return all.indexOf(x); });
+      order = all.slice(); slots.forEach(function(p, i){ order[p] = seq[i]; });
+    }
+    if (order.join() === now.join()){ render(); if (stale) L.loadBoard(); return; }
+    L.send([{op: 'reorder', board: which, what: what, order: order}]);
+  }
+  addEventListener('pointermove', mv); addEventListener('pointerup', up);
 };
 
 /* a removal of two or more steps waits for the owner's press on the page */
@@ -861,8 +1824,35 @@ L.paintPress = function(list){
   bar.hidden = !list.length;
   bar.innerHTML = list.map(function(p){
     var ids = arr(p.ids), names = ids.map(function(id){ var t = stepById(B('before'), id) || stepById(B('after'), id); return t ? '"' + t.text + '"' : id; });
-    return '<div data-press-entry="' + esc(p.id) + '"><span>Your session asks to remove ' + ids.length + ' steps: ' + esc(names.join(', ')) + '</span><button type="button" class="danger" data-press="' + esc(p.id) + '">Confirm removal</button></div>';
+    if (p.kind === 'record'){
+      var r = recById(ids[0]), users = L.recUsers(ids[0]).length;
+      return '<div data-press-entry="' + esc(p.id) + '" data-press-kind="record"><span>' + esc(tr('Remove the record "{0}"? {1} steps write or read it.', [r ? r.name : ids[0], users])) + '</span><button type="button" class="danger" data-press="' + esc(p.id) + '">' + esc(tr('Confirm removal')) + '</button></div>';
+    }
+    return '<div data-press-entry="' + esc(p.id) + '" data-press-kind="steps"><span>' + esc(tr('Your session asks to remove {0} steps: {1}', [ids.length, names.join(', ')])) + '</span><button type="button" class="danger" data-press="' + esc(p.id) + '">' + esc(tr('Confirm removal')) + '</button></div>';
   }).join('');
+};
+/* the steps that write or read a record, on either board */
+L.recUsers = function(rid){
+  var out = [];
+  ['after', 'before'].forEach(function(w){ arr(B(w).steps).forEach(function(t){
+    var wr = arr(t.writes).filter(function(x){ return x.record === rid; }), rd = arr(t.reads).filter(function(x){ return x.record === rid; });
+    if (wr.length || rd.length) out.push({which: w, step: t, verbs: wr.map(function(x){ return x.verb; }).concat(rd.length ? ['reads'] : [])});
+  }); });
+  return out;
+};
+/* + Record: a short form in the inspector; Enter in the name sends add-record with the home picked */
+L.addRecord = function(anchor){
+  if (!arr(obj(S.recEdit).homes).length){ toast('There is no place on the After for a record to live yet.'); return; }
+  if (S.view !== 'after'){ S.view = 'after'; render(); }
+  S.sel = {type: 'newrec'}; L.afterSelect();
+  var n = document.querySelector('#insp [data-panel="newrec"] [data-f="name"]'); if (n) n.focus();
+};
+L.homeSelect = function(cur, dis){
+  var lanes = arr(B('after').lanes);
+  return '<select data-f="born_in"' + dis + '>' + arr(obj(S.recEdit).homes).map(function(id){
+    var l = laneById(B('after'), id) || lanes.filter(function(x){ return x.id === id; })[0];
+    return '<option value="' + esc(id) + '"' + (id === cur ? ' selected' : '') + '>' + esc(l ? l.name : id) + '</option>';
+  }).join('') + '</select>';
 };
 L.press = function(id){
   L.call('POST', '/api/press', {id: id}).then(function(res){ if (!res.ok) L.trouble(res); L.loadBoard(); });
@@ -909,7 +1899,7 @@ L.inspect = function(){
     if (a.value !== stored || (S.sel && S.sel.type !== 'board' && !L.target())) return;
   }
   var which = S.view, b = B(which), sel = S.sel || {type: 'board'}, locked = isLocked(which), h = '';
-  if (locked) h += '<div class="lockpill">The ' + (which === 'after' ? 'After' : 'Before') + ' is locked</div>';
+  if (locked) h += '<div class="lockpill">' + esc(tr(which === 'after' ? 'The After is locked' : 'The Before is locked')) + '</div>';
   var dis = locked ? ' disabled' : '';
   function field(name, label, kind, opts, val){
     var v = val !== undefined ? val : obj(L.target())[name];
@@ -918,14 +1908,14 @@ L.inspect = function(){
     if (kind === 'textarea') ctl = '<textarea rows="3" data-f="' + name + '"' + dis + '>' + esc(v) + '</textarea>';
     else if (kind === 'select') ctl = '<select data-f="' + name + '"' + dis + '>' + opts.map(function(o){ return '<option' + (o === v ? ' selected' : '') + '>' + esc(o) + '</option>'; }).join('') + '</select>';
     else ctl = '<input data-f="' + name + '" value="' + esc(v) + '"' + dis + '>';
-    return '<div class="row"><label>' + esc(label) + '</label>' + ctl + '</div>';
+    return '<div class="row"><label>' + esc(tr(label)) + '</label>' + ctl + '</div>';
   }
-  function ro(label, v){ return '<div class="row"><label>' + esc(label) + '</label><div class="ro">' + esc(v || '-') + '</div></div>'; }
+  function ro(label, v){ return '<div class="row"><label>' + esc(tr(label)) + '</label><div class="ro">' + esc(v || '-') + '</div></div>'; }
   if (sel.type === 'step'){
     var t = stepById(b, sel.id); if (!t){ S.sel = null; return L.inspect(); }
     var lane = laneById(b, t.lane);
-    h += '<div class="sh">Step ' + esc(t.id) + '</div>' + field('text', 'Step', 'textarea') + ro('R', lane ? lane.name : '') +
-      field('A', 'A') + field('C', 'C') + field('I', 'I') + field('done', 'Done looks like') + field('read_first', 'Read first');
+    h += '<div class="sh">' + esc(tr('Step {0}', [t.id])) + '</div>' + L.findingRows(which, t.id) + field('text', 'Step', 'textarea') + ro('R', lane ? lane.name : '') +
+      L.peopleRows(b, t, dis) + field('done', 'Done looks like') + field('read_first', 'Read first');
     if (which === 'before') h += field('system', 'Lands in');
     if (V.inspectStep) h += V.inspectStep(t, field);
     if (which === 'after'){
@@ -934,32 +1924,114 @@ L.inspect = function(){
         return '<label style="display:inline-flex;gap:4px;margin-right:10px;padding:0"><input type="checkbox" style="width:auto" data-cls="' + c + '"' + (cls.indexOf(c) >= 0 ? ' checked' : '') + dis + '>' + c + '</label>';
       }).join('') + '</div></div>';
       if (cls.indexOf('approve') >= 0) h += field('approve_rule', 'Approve when');
-      var tw = arr(t.writes).map(function(w){ var r = recById(w.record); return w.verb + ' ' + (r ? r.name : w.record) + (w.field ? ' (' + w.field + ')' : ''); }).join(', ');
-      var tr = arr(t.reads).map(function(x){ var r = recById(x.record); return r ? r.name : x.record; }).join(', ');
-      h += ro('Writes', tw) + ro('Reads', tr);
+      var rdis = isLocked('after') ? ' disabled' : '';
+      h += '<div class="row"><label>' + esc(tr('Records')) + '</label><div class="recs" data-step-records>' + arr(S.board.records).map(function(r){
+        var ws = arr(t.writes).filter(function(w){ return w.record === r.id; }), rs = arr(t.reads).filter(function(x){ return x.record === r.id; });
+        var verb = ws.length ? ws[0].verb : 'none';
+        var more = ws.map(function(w){ return [w.field, w['in']].filter(Boolean).join(' · '); }).concat(rs.map(function(x){ return [x.view, x.lane].filter(Boolean).join(' · '); })).filter(Boolean).join(', ');
+        return '<div class="rrow" data-rec-row="' + esc(r.id) + '"><span>' + esc(r.name) + '</span><select data-rec-write' + rdis + '>' +
+          ['none', 'creates', 'changes'].map(function(v){ return '<option value="' + v + '"' + (v === verb ? ' selected' : '') + '>' + esc(tr(v)) + '</option>'; }).join('') +
+          '</select><label><input type="checkbox" data-rec-read' + (rs.length ? ' checked' : '') + rdis + '>' + esc(tr('reads')) + '</label>' + (more ? '<small>' + esc(more) + '</small>' : '') + '</div>';
+      }).join('') + '</div></div>';
     }
-    h += '<div class="acts"><button type="button" class="danger" data-do="remove"' + dis + '>Remove step</button></div>' +
-      '<div class="hint">Double click the words on the card to edit them in place. Drag the card to move it; drag its blue dot onto another card to link them. Records and what a step writes are changed through your session.</div>';
+    h += '<div class="acts"><button type="button" class="danger" data-do="remove"' + dis + '>' + esc(tr('Remove step')) + '</button></div>' +
+      '<div class="hint">' + esc(tr('Double click the words on the card to edit them in place. Drag the card to move it; drag its blue dot onto another card to link them.')) + '</div>';
   } else if (sel.type === 'lane'){
     var l = laneById(b, sel.id); if (!l){ S.sel = null; return L.inspect(); }
-    h += '<div class="sh">' + (l.kind === 'system' ? 'System lane' : 'Person lane') + ' ' + esc(l.id) + '</div>' + field('name', 'Name') +
-      (l.kind === 'system' ? ro('Kind', sysLabel(l) || l.sys) : ro('Role', l.role || 'from the Company role line')) +
-      '<div class="acts"><button type="button" data-do="up"' + dis + '>Move up</button><button type="button" data-do="down"' + dis + '>Move down</button><button type="button" class="danger" data-do="remove"' + dis + '>Remove lane</button></div>';
+    h += '<div class="sh">' + esc(tr(l.kind === 'system' ? 'System lane {0}' : 'Person lane {0}', [l.id])) + '</div>' + L.findingRows(which, l.id) + field('name', 'Name') +
+      (l.kind === 'system' ? ro('Kind', sysLabel(l) || l.sys) : ro('Role', l.role || tr('from the Company role line'))) +
+      '<div class="acts"><button type="button" class="danger" data-do="remove"' + dis + '>' + esc(tr('Remove lane')) + '</button></div><div class="hint">' + esc(tr("Drag the lane's name up or down to move it. Click the name to light this person's cards.")) + '</div>';
   } else if (sel.type === 'stage'){
     var s = arr(b.stages).filter(function(x){ return x.id === sel.id; })[0]; if (!s){ S.sel = null; return L.inspect(); }
-    h += '<div class="sh">Stage ' + esc(s.id) + '</div>' + field('name', 'Name') +
-      '<div class="acts"><button type="button" data-do="left"' + dis + '>Move left</button><button type="button" data-do="right"' + dis + '>Move right</button><button type="button" class="danger" data-do="remove"' + dis + '>Remove stage</button></div>';
+    h += '<div class="sh">' + esc(tr('Stage {0}', [s.id])) + '</div>' + field('name', 'Name') +
+      '<div class="acts"><button type="button" class="danger" data-do="remove"' + dis + '>' + esc(tr('Remove stage')) + '</button></div><div class="hint">' + esc(tr("Drag the stage's name left or right to move it; drag its right edge to widen it.")) + '</div>';
   } else if (sel.type === 'link'){
     var k = arr(b.links).filter(function(x){ return x.id === sel.id; })[0]; if (!k){ S.sel = null; return L.inspect(); }
     var f = stepById(b, k.from), to = stepById(b, k.to);
-    h += '<div class="sh">Hand-off ' + esc(k.id) + (k.kind === 'rework' ? ' (rework)' : '') + '</div>' + ro('From', f ? f.text : k.from) + ro('To', to ? to.text : k.to) +
-      field('via', 'Via') + '<div class="acts"><button type="button" class="danger" data-do="unlink"' + dis + '>Remove link</button></div>';
+    h += '<div class="sh">' + esc(tr(k.kind === 'rework' ? 'Hand-off {0} (rework)' : 'Hand-off {0}', [k.id])) + '</div>' + ro('From', f ? f.text : k.from) + ro('To', to ? to.text : k.to) +
+      field('via', 'Via') + '<div class="acts"><button type="button" class="danger" data-do="unlink"' + dis + '>' + esc(tr('Remove link')) + '</button></div>';
+  } else if (sel.type === 'record'){
+    var rec = recById(sel.id); if (!rec){ S.sel = null; return L.inspect(); }
+    var ld = isLocked('after') ? ' disabled' : '', used = L.recUsers(rec.id);
+    h += '<div data-panel="record" data-record-id="' + esc(rec.id) + '"><div class="sh">' + esc(tr('Record {0}', [rec.id])) + '</div>' + L.findingRows('after', rec.id) +
+      '<div class="row"><label>' + esc(tr('Name')) + '</label><input data-f="name" value="' + esc(rec.name) + '"' + ld + '></div>' +
+      '<div class="row"><label>' + esc(tr('Lives in')) + '</label>' + L.homeSelect(rec.born_in, ld) + '</div>' +
+      (V.inspectRecord ? V.inspectRecord(rec, ld) : '') +
+      '<div class="row"><label>' + esc(tr('Used by')) + '</label><div class="used">' + (used.length ? used.map(function(u){
+        var n = numbers(u.which)[u.step.id];
+        return '<span data-goto="' + esc(u.step.id) + '" data-goto-board="' + u.which + '">' + esc((n ? n + '. ' : '') + u.step.text + ' (' + u.verbs.map(function(v){ return tr(v); }).join(', ') + ')') + '</span>';
+      }).join('') : '<span class="ro">' + esc(tr('no step uses it yet')) + '</span>') + '</div></div>' +
+      (rec.unverified || rec.platform ? '<div class="row"><label>' + esc(tr('Software')) + '</label><div class="ro">' + esc([rec.platform, rec.unverified ? tr('unverified') : ''].filter(Boolean).join(' · ')) + '</div></div>' : '') +
+      '<div class="acts"><button type="button" class="danger" data-do="remove-record"' + ld + '>' + esc(tr('Remove record')) + '</button></div></div>';
+  } else if (sel.type === 'newrec'){
+    var nd = isLocked('after') ? ' disabled' : '';
+    h += '<div data-panel="newrec"><div class="sh">' + esc(tr('New record')) + '</div>' +
+      '<div class="row"><label>' + esc(tr('Name')) + '</label><input data-f="name" placeholder="' + esc(tr('record name')) + '"' + nd + '></div>' +
+      '<div class="row"><label>' + esc(tr('Lives in')) + '</label>' + L.homeSelect(arr(obj(S.recEdit).homes)[0], nd) + '</div>' +
+      '<div class="hint">' + esc(tr('Type the name, pick where it lives, then press Enter.')) + '</div></div>';
   } else {
-    h += '<div class="sh">Board</div>' + field('title', 'Title', 'input', null, meta().title) +
-      '<div class="acts"><button type="button" data-do="add-person"' + dis + '>+ Person</button><button type="button" data-do="add-system"' + dis + '>+ System</button><button type="button" data-do="add-stage"' + dis + '>+ Stage</button></div>' +
-      '<div class="hint">Double click an empty cell in a person\'s row to add a step there. Click a card, a lane name, a stage name or a line to change it.</div>';
+    h += '<div class="sh">' + esc(tr('Board')) + '</div>' + field('title', 'Title', 'input', null, meta().title) +
+      '<div class="hint">' + esc(tr("Double click an empty cell in a person's row to add a step there. Double click a name to rename it. Click a card, a lane name, a stage name or a line to change it.")) + '</div>';
   }
   el.innerHTML = h;
+};
+/* A is one person, picked from the board's person lanes; C and I are names toggled on and off */
+L.peopleRows = function(b, t, dis){
+  var people = lanesOf(b).filter(function(l){ return l.kind === 'person'; }).map(function(l){ return l.name; });
+  var a = String(t.A || '').trim(), opts = people.slice();
+  if (a && a !== '-' && opts.map(norm).indexOf(norm(a)) < 0) opts.unshift(a);
+  var h = '<div class="row"><label>' + esc(tr('Accountable (A)')) + '</label><select data-f="A"' + dis + '><option value="-"' + (!a || a === '-' ? ' selected' : '') + '>-</option>' +
+    opts.map(function(n){ return '<option value="' + esc(n) + '"' + (norm(n) === norm(a) ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select></div>';
+  ['C', 'I'].forEach(function(k){
+    var have = roleNames(t[k]), extra = String(t[k] || '').split(/[,，、;；]/).map(function(x){ return x.trim(); }).filter(function(x){ return x && x !== '-' && people.map(norm).indexOf(norm(x)) < 0; });
+    h += '<div class="row"><label>' + esc(tr(k === 'C' ? 'Consulted (C)' : 'Informed (I)')) + '</label><div class="names">' + people.concat(extra).map(function(n){
+      return '<button type="button" data-name-tog="' + k + '" data-name="' + esc(n) + '" aria-pressed="' + (have.indexOf(norm(n)) >= 0) + '"' + dis + '>' + esc(n) + '</button>';
+    }).join('') + '</div></div>';
+  });
+  return h;
+};
+/* a small glass popover: a question, an optional field, optional kinds to pick from; resolves null when dismissed */
+L.ask = function(o){
+  return new Promise(function(done){
+    if (L.popEnd) L.popEnd(false);
+    var p = document.createElement('div'), pick = o.options ? o.options[0] : null;
+    p.className = 'pop'; p.setAttribute('role', 'dialog');
+    p.innerHTML = '<b>' + esc(tr(o.title)) + '</b>' +
+      (o.options ? '<div class="opts">' + o.options.map(function(k){ return '<button type="button" data-sys-kind="' + esc(k) + '" aria-pressed="' + (k === pick) + '">' + esc(o.label ? o.label(k) : k) + '</button>'; }).join('') + '</div>' : '') +
+      (o.field != null ? '<input type="text" data-pop-input placeholder="' + esc(tr(o.field)) + '">' : '') +
+      '<div class="foot"><button type="button" data-pop="no">' + esc(tr('Cancel')) + '</button><button type="button" class="' + (o.danger ? 'danger' : 'primary') + '" data-pop="yes">' + esc(tr(o.ok || 'OK')) + '</button></div>';
+    document.body.appendChild(p);
+    var r = o.anchor ? o.anchor.getBoundingClientRect() : null, ph = p.offsetHeight, pw = p.offsetWidth;
+    var x = r ? Math.min(Math.max(8, r.left), innerWidth - pw - 8) : (innerWidth - pw) / 2;
+    var y = r ? (r.bottom + 8 + ph < innerHeight ? r.bottom + 8 : Math.max(8, r.top - ph - 8)) : innerHeight / 3;
+    p.style.left = x + 'px'; p.style.top = y + 'px';
+    var inp = p.querySelector('[data-pop-input]');
+    function outside(e){ if (!p.contains(e.target)) end(false); }
+    function end(ok){
+      if (!p.parentNode) return;
+      p.remove(); L.popEnd = null; document.removeEventListener('pointerdown', outside, true);
+      var v = inp ? inp.value.trim() : '';
+      done(ok && (!inp || v) ? {value: v, option: pick} : null);
+    }
+    L.popEnd = end;
+    p.addEventListener('click', function(e){
+      var k = e.target.closest('[data-sys-kind]');
+      if (k){ pick = k.getAttribute('data-sys-kind'); p.querySelectorAll('[data-sys-kind]').forEach(function(b){ b.setAttribute('aria-pressed', String(b === k)); }); if (inp) inp.focus(); return; }
+      var a = e.target.closest('[data-pop]'); if (a) end(a.getAttribute('data-pop') === 'yes');
+    });
+    p.addEventListener('keydown', function(e){
+      if (e.key === 'Enter' && !e.isComposing){ e.preventDefault(); end(true); }
+      if (e.key === 'Escape'){ e.preventDefault(); end(false); }
+      e.stopPropagation();
+    });
+    setTimeout(function(){ document.addEventListener('pointerdown', outside, true); }, 0);
+    (inp || p.querySelector('[data-pop="yes"]')).focus();
+  });
+};
+/* the sentences of the findings on the selected thing (a link's findings belong to the card it leaves) */
+L.findingRows = function(which, id){
+  var b = B(which), F = findingsOn(which).filter(function(f){ return f.target === id || linkFrom(b, f.target) === id; });
+  return F.length ? '<div class="frows">' + F.map(function(f){ return '<div class="fchip sev-' + esc(f.severity) + '">' + esc(fText(f)) + '</div>'; }).join('') + '</div>' : '';
 };
 L.target = function(){
   var b = B(S.view), sel = S.sel || {};
@@ -967,12 +2039,13 @@ L.target = function(){
   if (sel.type === 'lane') return laneById(b, sel.id);
   if (sel.type === 'stage') return arr(b.stages).filter(function(x){ return x.id === sel.id; })[0];
   if (sel.type === 'link') return arr(b.links).filter(function(x){ return x.id === sel.id; })[0];
+  if (sel.type === 'record') return recById(sel.id);
   return null;
 };
 L.setField = function(id, field, value){
   var t = L.target();
   if (t && JSON.stringify(t[field]) === JSON.stringify(value)) return;
-  if (t) t[field] = value;
+  /* the board is left as the server holds it until the answer comes, so undo knows the old value */
   L.send([{op: 'set', id: id, field: field, value: value}]);
 };
 L.wireInspector = function(){
@@ -980,6 +2053,22 @@ L.wireInspector = function(){
   el.addEventListener('change', function(e){
     var which = S.view, sel = S.sel || {type: 'board'};
     var f = e.target.getAttribute('data-f');
+    if (sel.type === 'newrec') return;
+    var rw = e.target.closest('[data-rec-row]');
+    if (rw && sel.type === 'step'){
+      var t = stepById(B('after'), sel.id), rid = rw.getAttribute('data-rec-row'); if (!t) return;
+      if (e.target.hasAttribute('data-rec-write')){
+        var v = e.target.value, had = arr(t.writes).some(function(w){ return w.record === rid; }), list;
+        if (v === 'none') list = arr(t.writes).filter(function(w){ return w.record !== rid; });
+        else if (had) list = arr(t.writes).map(function(w){ return w.record === rid ? Object.assign({}, w, {verb: v}) : w; });
+        else list = arr(t.writes).concat([{record: rid, verb: v, field: '', 'in': ''}]);
+        L.setField(t.id, 'writes', list);
+      } else if (e.target.hasAttribute('data-rec-read')){
+        var rl = e.target.checked ? arr(t.reads).concat(arr(t.reads).some(function(x){ return x.record === rid; }) ? [] : [{record: rid, view: '', lane: ''}]) : arr(t.reads).filter(function(x){ return x.record !== rid; });
+        L.setField(t.id, 'reads', rl);
+      }
+      return;
+    }
     if (f){
       if (sel.type === 'board') L.send([{op: 'set', id: 'meta', field: f, value: e.target.value}]);
       else L.setField(sel.id, f, e.target.value);
@@ -992,135 +2081,232 @@ L.wireInspector = function(){
       L.setField(sel.id, 'class', list);
     }
   });
+  el.addEventListener('keydown', function(e){
+    if (e.key !== 'Enter' || e.isComposing || !e.target.closest('[data-panel="newrec"]') || e.target.getAttribute('data-f') !== 'name') return;
+    e.preventDefault();
+    var p = e.target.closest('[data-panel="newrec"]'), name = e.target.value.trim(), home = (p.querySelector('[data-f="born_in"]') || {}).value;
+    if (!name || !home) return;
+    e.target.blur();
+    L.send([{op: 'add-record', fields: {name: name, born_in: home}}]).then(function(body){
+      var id = body && arr(body.changed).filter(function(x){ return /^R\d+$/.test(x); })[0];
+      S.sel = id ? {type: 'record', id: id} : null; L.afterSelect();
+    });
+  });
   el.addEventListener('click', function(e){
+    var g = e.target.closest('[data-goto]');
+    if (g){
+      var w = g.getAttribute('data-goto-board') || S.view;
+      if (w !== S.view){ S.view = w; renderBoards(); show(); }
+      S.sel = {type: 'step', id: g.getAttribute('data-goto')}; L.afterSelect();
+      var c = document.querySelector('.boardwrap[data-board="' + w + '"] .card[data-step="' + S.sel.id + '"]'); if (c) c.scrollIntoView({block: 'center', inline: 'center', behavior: 'smooth'});
+      return;
+    }
+    var nt = e.target.closest('[data-name-tog]');
+    if (nt && !nt.disabled && S.sel && S.sel.type === 'step'){
+      var st = stepById(B(S.view), S.sel.id), k = nt.getAttribute('data-name-tog'), nm = nt.getAttribute('data-name'); if (!st) return;
+      var cur = String(st[k] || '').split(/[,，、;；]/).map(function(x){ return x.trim(); }).filter(function(x){ return x && x !== '-'; });
+      var on = cur.map(norm).indexOf(norm(nm)) >= 0;
+      cur = on ? cur.filter(function(x){ return norm(x) !== norm(nm); }) : cur.concat([nm]);
+      nt.setAttribute('aria-pressed', String(!on));
+      L.setField(st.id, k, cur.length ? cur.join(', ') : '-');
+      return;
+    }
     var d = e.target.closest('[data-do]'); if (!d || d.disabled) return;
     var what = d.getAttribute('data-do'), which = S.view, b = B(which), sel = S.sel || {};
     if (what === 'remove'){
-      var noun = sel.type === 'step' ? 'this step' : sel.type === 'lane' ? 'this lane' : 'this stage';
-      if (!confirm('Remove ' + noun + '?')) return;
-      S.sel = null; L.send([{op: 'remove', id: sel.id}]);
+      var noun = sel.type === 'step' ? 'this step' : sel.type === 'lane' ? 'this lane' : 'this stage', rid = sel.id;
+      L.ask({title: 'Remove ' + noun + '?', ok: 'Remove', danger: true, anchor: d}).then(function(a){ if (!a) return; S.sel = null; L.send([{op: 'remove', id: rid}]); });
     } else if (what === 'unlink'){ S.sel = null; L.send([{op: 'unlink', id: sel.id}]); }
-    else if (what === 'up' || what === 'down'){
-      var lanes = lanesOf(b), same = lanes.filter(function(l){ return l.kind === laneById(b, sel.id).kind; }).map(function(l){ return l.id; });
-      var i = same.indexOf(sel.id), j = what === 'up' ? i - 1 : i + 1;
-      if (j < 0 || j >= same.length) return;
-      var ids = lanes.map(function(l){ return l.id; }), a = ids.indexOf(same[i]), c = ids.indexOf(same[j]);
-      ids[a] = same[j]; ids[c] = same[i];
-      L.send([{op: 'reorder', board: which, what: 'lanes', order: ids}]);
-    } else if (what === 'left' || what === 'right'){
-      var st = stagesOf(b).map(function(s){ return s.id; }), x = st.indexOf(sel.id), y = what === 'left' ? x - 1 : x + 1;
-      if (y < 0 || y >= st.length) return;
-      st[x] = st[y]; st[y] = sel.id;
-      L.send([{op: 'reorder', board: which, what: 'stages', order: st}]);
-    } else if (what === 'add-person' || what === 'add-system'){
-      var name = prompt(what === 'add-person' ? 'Who? (a person\'s name or role)' : 'Where do records live? (the place\'s name)');
-      if (!name || !name.trim()) return;
-      var fields = {name: name.trim(), kind: what === 'add-person' ? 'person' : 'system'};
-      if (what === 'add-system'){
-        var kinds = which === 'before' ? ['today'] : ['outside', 'channel', 'intake'].concat(V.hubKinds ? V.hubKinds() : []);
-        var k = kinds.length > 1 ? prompt('What kind of place is it? One of: ' + kinds.join(', '), kinds[0]) : kinds[0];
-        if (!k || kinds.indexOf(k.trim()) < 0) return;
-        fields.sys = k.trim();
-      }
-      L.send([{op: 'add-lane', board: which, fields: fields}]);
-    } else if (what === 'add-stage'){
-      var sn = prompt('The stage\'s name, as the owner says it out loud'); if (!sn || !sn.trim()) return;
-      L.send([{op: 'add-stage', board: which, fields: {name: sn.trim()}}]);
-    }
+    else if (what === 'remove-record'){ var rr = sel.id; L.send([{op: 'remove', id: rr}]).then(function(body){ if (body){ S.sel = null; L.afterSelect(); } }); }
   });
 };
 
-/* pointer work on the board: select, drag to move, drag the dot to link, double click to add or edit */
+/* pointer work on the board: select, drag to move, drag the dot to link, double click to add or edit.
+   Where a drop lands is read from the geometry (the row under the pointer, the stage, the sub-column), never guessed from the DOM. */
+L.hit = function(which, cx, cy){
+  var M = LAYOUT[which], w = wrap(which); if (!M || !w) return null;
+  var C = w.querySelector('.canvas').getBoundingClientRect(), x = cx - C.left, y = cy - C.top;
+  var row = M.rows.filter(function(r){ return r.kind !== 'band' && y >= r.y && y < r.y + r.h; })[0];
+  var st = M.stages.filter(function(s){ var g = M.st[s.id]; return x >= g.x && x < g.x + g.w; })[0];
+  if (!row || !st) return null;
+  var g = M.st[st.id];
+  return {row: row, stage: st.id, col: Math.max(0, Math.floor((x - g.x) / g.sw))};
+};
+/* the position a drop takes in its cell: how many other cards sit left of it */
+L.slotIn = function(which, key, stage, col, id){
+  var M = LAYOUT[which];
+  return arr(B(which).steps).filter(function(t){ return t.id !== id && M.dl[t.id] === key && t.stage === stage && M.col[t.id] != null && M.col[t.id] < col; }).length;
+};
+L.dropOps = function(which, t, h){
+  var M = LAYOUT[which], from = M.dl[t.id], row = h.row, slot = L.slotIn(which, row.key, h.stage, h.col, t.id);
+  if (row.kind !== 'person') return V.dropOps ? V.dropOps(which, t, row, h.stage, slot) : [];
+  var ops = from !== t.lane && V.unhand ? V.unhand(t) : [];
+  var same = row.key === from && h.stage === t.stage && slot === L.slotIn(which, from, t.stage, M.col[t.id], t.id);
+  if (!same || ops.length) ops.push({op: 'move', id: t.id, lane: row.key, stage: h.stage, slot: slot});
+  return ops;
+};
+/* dragging the R pill to another person changes R: the step's lane, in its own stage */
+L.pillOps = function(which, t, h){
+  if (h.row.kind !== 'person' || h.row.key === t.lane) return [];
+  return [{op: 'move', id: t.id, lane: h.row.key, stage: t.stage, slot: L.slotIn(which, h.row.key, t.stage, h.col, t.id)}];
+};
+L.cellEl = function(which, key, stage){
+  var w = wrap(which), v = (key + '|' + stage).replace(/["\\]/g, '\\$&');
+  return w ? w.querySelector('[data-cell="' + v + '"]') : null;
+};
+L.drag = function(e, el, id, mode){
+  var which = S.view, x0 = e.clientX, y0 = e.clientY, moved = false, ghost = null, tmp = null, hot = null;
+  var canvas = el.closest('.canvas');
+  function mv(ev){
+    if (!moved && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 6) return;
+    if (!moved){
+      moved = true; L.busy = true;
+      if (mode === 'link'){ tmp = document.createElementNS(NS, 'svg'); tmp.setAttribute('class', 'tmpwire'); canvas.appendChild(tmp); }
+      else {
+        var r = el.getBoundingClientRect();
+        ghost = el.cloneNode(true);
+        [ghost].concat([].slice.call(ghost.querySelectorAll('*'))).forEach(function(n){
+          [].slice.call(n.attributes || []).forEach(function(a){ if (a.name.indexOf('data-') === 0) n.removeAttribute(a.name); });
+        });
+        ghost.classList.add('ghost'); ghost.style.width = r.width + 'px'; ghost.style.height = r.height + 'px'; ghost.dx = x0 - r.left; ghost.dy = y0 - r.top;
+        document.body.appendChild(ghost); el.classList.add('lifted'); el.setAttribute('data-dragging', 'yes');
+      }
+    }
+    if (ghost){
+      ghost.style.left = (ev.clientX - ghost.dx) + 'px'; ghost.style.top = (ev.clientY - ghost.dy) + 'px';
+      var h = L.hit(which, ev.clientX, ev.clientY), c2 = h ? L.cellEl(which, h.row.key, mode === 'pill' ? stepById(B(which), id).stage : h.stage) : null;
+      if (hot !== c2){ if (hot) hot.removeAttribute('data-hot'); hot = c2; if (hot) hot.setAttribute('data-hot', 'yes'); }
+    }
+    if (tmp){
+      var c = canvas.getBoundingClientRect(), A = rect(el, c);
+      tmp.setAttribute('width', canvas.offsetWidth); tmp.setAttribute('height', canvas.offsetHeight);
+      tmp.innerHTML = '<path d="M' + A.r + ' ' + A.cy + 'L' + (ev.clientX - c.left) + ' ' + (ev.clientY - c.top) + '"/>';
+    }
+  }
+  function up(ev){
+    removeEventListener('pointermove', mv, {passive: true}); removeEventListener('pointerup', up, {passive: true});
+    if (ghost) ghost.remove(); if (tmp) tmp.remove(); if (hot) hot.removeAttribute('data-hot');
+    el.classList.remove('lifted'); el.removeAttribute('data-dragging');
+    L.busy = false;
+    var stale = L.stale; L.stale = false;
+    if (!moved){ if (stale) L.loadBoard(); return; }
+    var ops = [], t = stepById(B(which), id);
+    if (mode === 'link'){
+      var under = document.elementFromPoint(ev.clientX, ev.clientY), to = under && under.closest('.card[data-step]');
+      if (to && to.getAttribute('data-step') !== id) ops = [{op: 'link', board: which, from: id, to: to.getAttribute('data-step'), via: '', kind: 'handoff'}];
+      else if (!to){
+        var hc = L.hit(which, ev.clientX, ev.clientY);
+        if (hc && hc.row.kind === 'person'){
+          var M2 = LAYOUT[which], inCell = arr(B(which).steps).filter(function(s){ return M2.dl[s.id] === hc.row.key && s.stage === hc.stage && M2.col[s.id] != null; })
+            .sort(function(x, y){ return M2.col[x.id] - M2.col[y.id]; });
+          var nf = {text: tr('New step'), A: ownerName(), C: '-', I: '-', done: '', read_first: '-', hand: '-', writes: [], reads: [], 'class': []};
+          if (which === 'before') nf.system = '';
+          L.send([{op: 'add-step', board: which, lane: hc.row.key, stage: hc.stage, after: inCell.length ? inCell[inCell.length - 1].id : null, fields: nf}]).then(function(body){
+            var nid = body && arr(body.changed).filter(function(x){ return /^T\d+$/.test(x); })[0];
+            if (nid) L.send([{op: 'link', board: which, from: id, to: nid, via: '', kind: 'handoff'}]).then(function(){
+              S.sel = {type: 'step', id: nid}; L.afterSelect();
+              var tx = document.querySelector('.boardwrap[data-board="' + which + '"] .card[data-step="' + nid + '"] .txt'); if (tx) L.editInPlace(nid, tx);
+            });
+          });
+          return;
+        }
+      }
+    } else if (t){
+      var h = L.hit(which, ev.clientX, ev.clientY);
+      if (h) ops = mode === 'pill' ? L.pillOps(which, t, h) : L.dropOps(which, t, h);
+    }
+    if (ops.length) L.send(ops);
+    else { render(); if (stale) L.loadBoard(); }
+  }
+  /* passive: the page never cancels these, so the browser need not wait on them */
+  addEventListener('pointermove', mv, {passive: true}); addEventListener('pointerup', up, {passive: true});
+};
 L.wireBoard = function(){
   var scroll = $('board-scroll');
   scroll.addEventListener('pointerdown', function(e){
-    if (e.button !== 0 || e.target.closest('textarea')) return;
+    if (e.button !== 0 || e.target.closest('textarea,input')) return;
     var which = S.view, locked = isLocked(which);
     var hit = e.target.closest('[data-hit]');
     if (hit){ S.sel = {type: 'link', id: hit.getAttribute('data-hit')}; L.afterSelect(); return; }
     var lane = e.target.closest('.lane[data-lane]'), stage = e.target.closest('.shead[data-stage]');
-    if (lane){ S.sel = {type: 'lane', id: lane.getAttribute('data-lane')}; L.afterSelect(); return; }
-    if (stage){ S.sel = {type: 'stage', id: stage.getAttribute('data-stage')}; L.afterSelect(); return; }
-    var card = e.target.closest('.card[data-step]');
-    if (!card){ if (!e.target.closest('.cell')) return; S.sel = null; L.afterSelect(); return; }
-    var id = card.getAttribute('data-step'), dot = e.target.closest('.dot');
+    if (lane){ S.sel = {type: 'lane', id: lane.getAttribute('data-lane')}; L.afterSelect(); if (!locked) L.headDrag(e, lane, 'lanes'); return; }
+    if (stage){ S.sel = {type: 'stage', id: stage.getAttribute('data-stage')}; L.afterSelect(); if (!locked) L.headDrag(e, stage, 'stages'); return; }
+    var card = e.target.closest('.card[data-step]'), pill = !card && e.target.closest('.pill[data-pill]');
+    if (pill){
+      var pid = pill.getAttribute('data-pill-step');
+      S.sel = {type: 'step', id: pid}; L.afterSelect();
+      if (!locked && pill.getAttribute('data-pill') === 'R') L.drag(e, pill, pid, 'pill');
+      return;
+    }
+    var rbx = !card && !pill && e.target.closest('.rbox[data-record]');
+    if (rbx){ S.sel = {type: 'record', id: rbx.getAttribute('data-record')}; L.afterSelect(); return; }
+    if (!card){ if (!e.target.closest('[data-cell]')) return; S.sel = null; L.afterSelect(); return; }
+    var id = card.getAttribute('data-step');
     S.sel = {type: 'step', id: id}; L.afterSelect();
     if (locked) return;
-    var x0 = e.clientX, y0 = e.clientY, moved = false, ghost = null, tmp = null, hot = null;
-    var el = document.querySelector('.boardwrap[data-board="' + which + '"] .card[data-step="' + id + '"]') || card;
-    var canvas = el.closest('.canvas');
-    function cellAt(ev){ var t = document.elementFromPoint(ev.clientX, ev.clientY); return t ? t.closest('.cell.pc') : null; }
-    function mv(ev){
-      if (!moved && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 6) return;
-      if (!moved){
-        moved = true; L.busy = true;
-        if (dot){ tmp = document.createElementNS(NS, 'svg'); tmp.setAttribute('class', 'tmpwire'); canvas.appendChild(tmp); }
-        else { var r = el.getBoundingClientRect(); ghost = el.cloneNode(true); ghost.classList.add('ghost'); ghost.style.width = r.width + 'px'; ghost.dx = x0 - r.left; ghost.dy = y0 - r.top; document.body.appendChild(ghost); el.classList.add('lifted'); }
-      }
-      if (ghost){ ghost.style.left = (ev.clientX - ghost.dx) + 'px'; ghost.style.top = (ev.clientY - ghost.dy) + 'px'; var c2 = cellAt(ev); if (hot !== c2){ if (hot) hot.classList.remove('hot'); hot = c2; if (hot) hot.classList.add('hot'); } }
-      if (tmp){
-        var c = canvas.getBoundingClientRect(), A = rect(el, c);
-        tmp.setAttribute('width', canvas.offsetWidth); tmp.setAttribute('height', canvas.offsetHeight);
-        tmp.innerHTML = '<path d="M' + A.r + ' ' + A.cy + 'L' + (ev.clientX - c.left) + ' ' + (ev.clientY - c.top) + '"/>';
-      }
-    }
-    function up(ev){
-      removeEventListener('pointermove', mv); removeEventListener('pointerup', up);
-      if (ghost) ghost.remove(); if (tmp) tmp.remove(); if (hot) hot.classList.remove('hot'); el.classList.remove('lifted');
-      L.busy = false;
-      if (L.stale){ L.stale = false; L.loadBoard(); }
-      if (!moved) return;
-      var under = document.elementFromPoint(ev.clientX, ev.clientY);
-      if (dot){
-        var to = under && under.closest('.card[data-step]');
-        if (to && to.getAttribute('data-step') !== id) L.send([{op: 'link', board: which, from: id, to: to.getAttribute('data-step'), via: '', kind: 'handoff'}]);
-        return;
-      }
-      var cell = under && under.closest('.cell.pc'); if (!cell){ render(); return; }
-      var others = [].slice.call(cell.querySelectorAll('.card[data-step]')).filter(function(c){ return c.getAttribute('data-step') !== id; });
-      var slot = others.filter(function(c){ var r = c.getBoundingClientRect(); return r.top + r.height / 2 < ev.clientY; }).length;
-      var lane = cell.getAttribute('data-cl'), stg = cell.getAttribute('data-cs'), t = stepById(B(which), id);
-      if (t){ t.lane = lane; t.stage = stg; }
-      L.send([{op: 'move', id: id, lane: lane, stage: stg, slot: slot}]);
-    }
-    addEventListener('pointermove', mv); addEventListener('pointerup', up);
+    L.drag(e, card, id, e.target.closest('.dot') ? 'link' : 'card');
   });
   scroll.addEventListener('dblclick', function(e){
     var which = S.view; if (isLocked(which)) return;
     var txt = e.target.closest('.card[data-step] .txt');
     if (txt) return L.editInPlace(txt.closest('.card').getAttribute('data-step'), txt);
-    var cell = e.target.closest('.cell.pc'); if (!cell || e.target.closest('.card')) return;
-    var cards = cell.querySelectorAll('.card[data-step]'), last = cards.length ? cards[cards.length - 1].getAttribute('data-step') : null;
-    var fields = {text: 'New step', A: ownerName(), C: '-', I: '-', done: '', read_first: '-', hand: '-', writes: [], reads: [], 'class': []};
-    if (which === 'before') fields.system = '';
-    L.send([{op: 'add-step', board: which, lane: cell.getAttribute('data-cl'), stage: cell.getAttribute('data-cs'), after: last, fields: fields}]);
+    var ed = e.target.closest('[data-edit]');
+    if (ed && ed.getAttribute('data-edit') === 'stage-name'){
+      var sid = ed.closest('[data-stage]').getAttribute('data-stage'), s = arr(B(which).stages).filter(function(x){ return x.id === sid; })[0];
+      if (s) L.editName(ed, s.name, function(v){ L.send([{op: 'set', id: sid, field: 'name', value: v}]); });
+      return;
+    }
+    if (ed && ed.getAttribute('data-edit') === 'lane-name'){
+      if (isLocked('before')){ toast('A lane\'s name holds on both boards, and the Before is locked.'); return; }
+      var lid = ed.closest('[data-lane]').getAttribute('data-lane'), l = laneById(B(which), lid);
+      if (l) L.editName(ed, l.name, function(v){ L.send([{op: 'set', id: lid, field: 'name', value: v}]); });
+      return;
+    }
+    var rbox = e.target.closest('.rbox[data-record]');
+    if (rbox){
+      var rn = rbox.querySelector('[data-edit="record-name"]'), rc = recById(rbox.getAttribute('data-record'));
+      if (rn && rc) L.editName(rn, rc.name, function(v){ L.send([{op: 'set', id: rc.id, field: 'name', value: v}]); });
+      return;
+    }
+    if (e.target.closest('.card,.pill,.rbox,.lane,.shead,.draft,[data-record]')) return;
+    var h = L.hit(which, e.clientX, e.clientY); if (!h || h.row.kind !== 'person') return;
+    L.draft(which, h);
   });
   document.addEventListener('keydown', function(e){
-    if (e.target.closest && e.target.closest('input,textarea,select')) return;
+    if (e.target.closest && e.target.closest('input,textarea,select,.pop')) return;
+    if ((e.metaKey || e.ctrlKey) && (e.key === 'z' || e.key === 'Z')){ e.preventDefault(); if (e.shiftKey) L.redoStep(); else L.undoStep(); return; }
     if (e.key === 'Escape'){ S.sel = null; L.afterSelect(); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel && !isLocked(S.view)){
-      if (S.sel.type === 'step' && confirm('Remove this step?')){ var id = S.sel.id; S.sel = null; L.send([{op: 'remove', id: id}]); }
+      if (S.sel.type === 'step'){
+        var id = S.sel.id, at = document.querySelector('.boardwrap[data-board="' + S.view + '"] .card[data-step="' + id + '"]');
+        L.ask({title: 'Remove this step?', ok: 'Remove', danger: true, anchor: at}).then(function(a){ if (!a) return; S.sel = null; L.send([{op: 'remove', id: id}]); });
+      }
       else if (S.sel.type === 'link'){ var k = S.sel.id; S.sel = null; L.send([{op: 'unlink', id: k}]); }
     }
   });
 };
 L.afterSelect = function(){
-  document.querySelectorAll('.card.sel,.lane.sel,.shead.sel').forEach(function(x){ x.classList.remove('sel'); });
+  document.querySelectorAll('.card.sel,.lane.sel,.shead.sel,.pill.sel,.rbox.sel').forEach(function(x){ x.classList.remove('sel'); });
+  if (S.sel && S.sel.type === 'record') document.querySelectorAll('.boardwrap[data-board="' + S.view + '"] .rbox[data-record="' + S.sel.id + '"]').forEach(function(x){ x.classList.add('sel'); });
   var w = '.boardwrap[data-board="' + S.view + '"] ';
-  if (S.sel && S.sel.type === 'step'){ var c = document.querySelector(w + '.card[data-step="' + S.sel.id + '"]'); if (c) c.classList.add('sel'); }
+  if (S.sel && S.sel.type === 'step'){
+    var c = document.querySelector(w + '.card[data-step="' + S.sel.id + '"]'); if (c) c.classList.add('sel');
+    document.querySelectorAll(w + '.pill[data-pill-step="' + S.sel.id + '"]').forEach(function(p){ p.classList.add('sel'); });
+  }
   if (S.sel && S.sel.type === 'lane'){ var l = document.querySelector(w + '.lane[data-lane="' + S.sel.id + '"]'); if (l) l.classList.add('sel'); }
   if (S.sel && S.sel.type === 'stage'){ var s = document.querySelector(w + '.shead[data-stage="' + S.sel.id + '"]'); if (s) s.classList.add('sel'); }
   L.inspect(); requestAnimationFrame(draw);
 };
 L.editInPlace = function(id, txt){
   var t = stepById(B(S.view), id); if (!t) return;
-  var ta = document.createElement('textarea'); ta.className = 'editbox'; ta.value = t.text || '';
+  var card = txt.closest('.card'), ta = document.createElement('textarea'); ta.className = 'editbox'; ta.value = t.text || '';
+  if (card){ card.style.height = 'auto'; card.style.zIndex = 9; }
   txt.replaceWith(ta); ta.focus(); ta.select(); L.busy = true;
   var done = false;
   function finish(save){
     if (done) return; done = true; L.busy = false; var stale = L.stale; L.stale = false;
     var v = ta.value.trim();
-    if (save && v && v !== t.text){ t.text = v; L.send([{op: 'set', id: id, field: 'text', value: v}]); }
+    if (save && v && v !== t.text){ ta.replaceWith(Object.assign(document.createElement('div'), {className: 'txt', textContent: v})); L.send([{op: 'set', id: id, field: 'text', value: v}]); }
     else { render(); if (stale) L.loadBoard(); }
   }
   ta.addEventListener('keydown', function(e){
@@ -1168,10 +2354,11 @@ L.applyStatus = function(st){
 };
 L.paintChat = function(){
   var log = $('chat-log'); if (!log) return;
+  $('side').setAttribute('data-chat', L.rows_.length ? 'full' : 'empty');
   /* "busy": the session is in a turn; it reads the queue when the turn ends. Not "stopped", so no stand-in offer */
   var on = S.listening === 'yes', busy = S.listening === 'busy';
-  var pill = $('listen-pill'); pill.setAttribute('data-on', on || busy ? 'yes' : 'no'); pill.textContent = on ? 'listening' : busy ? 'busy' : 'not listening';
-  var st = $('standin-toggle'); st.setAttribute('aria-pressed', String(!!L.standin)); st.textContent = 'Stand-in: ' + (L.standin ? 'on' : 'off');
+  var pill = $('listen-pill'); pill.setAttribute('data-on', on || busy ? 'yes' : 'no'); pill.textContent = tr(on ? 'listening' : busy ? 'busy' : 'not listening');
+  var st = $('standin-toggle'); st.setAttribute('aria-pressed', String(!!L.standin)); st.textContent = tr(L.standin ? 'Stand-in: on' : 'Stand-in: off');
   log.innerHTML = L.rows_.map(function(r){
     var state = r.state === 'answered' ? 'answered' : r.state === 'claimed' ? 'claimed' : 'queued', words = '', cls = '';
     if (state === 'claimed') words = 'your session has it';
@@ -1189,7 +2376,7 @@ L.paintChat = function(){
   var nb = $('chat-notice');
   nb.hidden = !stopped || L.standin;
   if (stopped && !L.standin) nb.innerHTML = 'Nobody is answering right now. The stand-in can take small things (wording, moving a card, a question) until your session is back.<br><button type="button" data-standin-on>Switch the stand-in on</button>';
-  $('chat-hint').textContent = on ? 'to type in your session while it listens, press Esc first, or wait up to 15 minutes' : 'Enter to send · Shift+Enter for a new line';
+  $('chat-hint').textContent = tr(on ? 'to type in your session while it listens, press Esc first, or wait up to 15 minutes' : 'Enter to send · Shift+Enter for a new line');
 };
 L.sendChat = function(){
   var ta = $('chat-input'), text = ta.value.trim(); if (!text) return;
@@ -1219,7 +2406,8 @@ L.start = function(){
   document.body.classList.add('live');
   try {
     var u = new URL(location.href), k = u.searchParams.get('key');
-    if (k){ sessionStorage.setItem('studio-key', k); u.searchParams.delete('key'); history.replaceState(null, '', u.pathname + u.search + u.hash); }
+    /* the key stays in the address too: the server asks for it on the page itself, so a reload still opens */
+    if (k) sessionStorage.setItem('studio-key', k);
     L.key = sessionStorage.getItem('studio-key') || '';
   } catch (e) { L.key = ''; }
   if (location.protocol === 'file:'){
@@ -1229,10 +2417,16 @@ L.start = function(){
   $('chat-box').innerHTML = L.chatHTML;
   applyHash();
   L.wireInspector(); L.wireBoard(); L.wireChat();
+  $('undo-btn').innerHTML = ic('undo'); $('redo-btn').innerHTML = ic('redo');
+  $('undo-btn').addEventListener('click', L.undoStep); $('redo-btn').addEventListener('click', L.redoStep);
+  $('add-capsule').addEventListener('click', function(e){ var a = e.target.closest('[data-add]'); if (a) L.addThing(a.getAttribute('data-add'), a); });
+  $('t-title').addEventListener('dblclick', function(){ L.editName($('t-title'), meta().title || '', function(v){ L.send([{op: 'set', id: 'meta', field: 'title', value: v}]); }); });
   L.loadBoard().then(function(){
     return L.call('GET', '/api/inbox?since=').then(function(res){ if (res.ok){ L.merge(res.body); L.paintChat(); if (L.pending()) L.poll(); } });
   }).then(function(){ openAllIfAsked(); });
   L.call('GET', '/api/status').then(function(s){ if (s.ok){ L.applyStatus(s.body); L.paintChat(); } });
+  /* a quiet board poll: a change made by the session or the stand-in shows (and flashes) within a few seconds */
+  setInterval(function(){ if (!L.busy && !L.sending) L.loadBoard(); }, 2000);
   document.addEventListener('visibilitychange', function(){
     if (document.visibilityState !== 'visible' || L.busy) return;
     L.loadBoard();

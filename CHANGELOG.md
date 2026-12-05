@@ -2,6 +2,21 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.5.0 · 2026-12-06
+
+### What changes for you
+
+- **The SOP Studio has a new look and feel.** Frosted panels, colour washes, curved hand-off lines with arrowheads, a one-line top bar, and rows only as tall as what they hold. Steps in the same stage sit side by side, and the R, A, C and I labels sit in each person's own row (the doer's label sits on the card itself).
+- **The board handles like a drawing tool.** Drag a row or stage heading to reorder it. Drag a column's edge to set its width (double-click the edge to reset it). Double-click a name to rename it in place. Undo and redo. Drag the blue dot of a card to an empty cell to add a linked step there.
+- **Machines get rows of their own on the drawing.** Each Gate bot is drawn in its own row, and a Watcher's card sits in the row of the channel it watches. This is drawing only: the SOP tables still say who is responsible, exactly as before.
+- **Two languages.** A 中文/EN switch on the page and on the filed map. The working page opens in English, the filed map opens in Chinese.
+- **Records can be edited on the page.** Rename a record, change where it lives and how its data gets there, add a new one, and tick which steps create, change or read it. Removing a record that steps still use waits for you to confirm. The optional stand-in never touches records.
+
+### What you must do after updating
+
+1. Run `npx skills update -g my-second-brain`.
+2. Nothing else. Maps filed earlier stay as they are; the next time you reopen and file an SOP, its map is drawn the new way.
+
 ## v5.4.1 · 2026-12-05
 
 ### What changes for you

@@ -473,6 +473,17 @@ def printed(board):
         return {}
 
 
+def record_edit(board):
+    """sopboard.record_edit(board): the homes and routes the page may offer; empty while sopboard lacks it."""
+    sb = sopboard()
+    if sb is None or not hasattr(sb, "record_edit") or not isinstance(board, dict):
+        return {"homes": [], "routes": {}}
+    try:
+        return sb.record_edit(board)
+    except Exception:
+        return {"homes": [], "routes": {}}
+
+
 def read_board(folder):
     b = read_json(folder.board)
     return b if isinstance(b, dict) else None
@@ -553,8 +564,10 @@ def apply_call(folder, rev, ops, actor, pressed=False):
                 return 400, {"error": str(e)}
             kind, payload = ref
             if kind == "needs-press":
-                entry = {"id": "p%s" % secrets.token_hex(4), "op": "remove",
-                         "ids": list(payload.get("ids") or []), "at": now_iso()}
+                ids = list(payload.get("ids") or [])
+                entry = {"id": "p%s" % secrets.token_hex(4), "op": "remove", "ids": ids,
+                         "kind": "record" if ids and all(str(i).startswith("R") for i in ids) else "steps",
+                         "at": now_iso()}
                 write_atomic(folder.pending, json.dumps(pending_press(folder) + [entry], ensure_ascii=False))
                 return 202, {"pending_press": entry}
             return STATUS.get(kind, 400), payload

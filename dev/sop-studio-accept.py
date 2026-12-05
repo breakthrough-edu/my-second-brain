@@ -81,7 +81,9 @@ CI
     run a real sitting in the Studio is a question only a clean session answers.
 
 USAGE
-    python3 dev/sop-studio-accept.py [--keep]
+    python3 dev/sop-studio-accept.py [--keep] [--only pp|editor]
+    --only pp runs only the contract 14 prototype parity checks (PP-01 to PP-62);
+    --only editor only the record editor checks (E1 to E26)
 """
 
 import argparse
@@ -638,6 +640,42 @@ def block_id(out):
 
 # ------------------------------------------------------------------ headless Chrome: a probe for the read-only page, CDP for the live one
 
+# Every headless Chrome this script starts: no update or browser checks that open a tab of their own, and no
+# throttling of a page that Chrome thinks is in the background (a drag or a timer then stalls).
+CHROME_FLAGS = ["--no-first-run", "--no-default-browser-check", "--disable-component-update", "--disable-background-timer-throttling",
+                "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--disable-features=CalculateNativeWinOcclusion"]
+
+
+def chrome_guard(dport, keep):
+    """For the life of one Chrome: every half second close any page that is not the one under test (Chrome 158
+    opens chrome://settings/help by itself some time after start, which puts the tested page in the background).
+    keep() gives the page id to keep. Returns the stop function."""
+    import threading
+    stop = threading.Event()
+
+    def loop():
+        while not stop.wait(0.5):
+            with contextlib.suppress(Exception):
+                for tg in json.loads(urllib.request.urlopen("http://127.0.0.1:%d/json/list" % dport, timeout=3).read()):
+                    if tg.get("type") in ("page", "background_page", "other") and tg.get("id") != keep():
+                        urllib.request.urlopen("http://127.0.0.1:%d/json/close/%s" % (dport, tg["id"]), timeout=3).read()
+    threading.Thread(target=loop, daemon=True).start()
+    return stop.set
+
+
+def chrome_focus(dport, cdp, keep_id):
+    """Close every target but the page under test, then bring that page to the front."""
+    with contextlib.suppress(Exception):
+        for tg in json.loads(urllib.request.urlopen("http://127.0.0.1:%d/json/list" % dport, timeout=5).read()):
+            if tg.get("id") != keep_id and tg.get("type") in ("page", "background_page", "other", "iframe") and tg.get("type") != "iframe":
+                with contextlib.suppress(Exception):
+                    cdp.call("Target.closeTarget", targetId=tg["id"])
+                with contextlib.suppress(Exception):
+                    urllib.request.urlopen("http://127.0.0.1:%d/json/close/%s" % (dport, tg["id"]), timeout=5).read()
+    with contextlib.suppress(Exception):
+        cdp.call("Page.bringToFront")
+
+
 PROBE = """
 <script>
 setTimeout(function(){
@@ -679,7 +717,7 @@ def probe_page(page, fragment, tmp):
     html = read(page)
     i = html.rfind("</body>")
     write(copy_path, (html[:i] + PROBE + html[i:]) if i >= 0 else html + PROBE)
-    p = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--window-size=1500,1400", "--virtual-time-budget=6000",
+    p = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--window-size=1500,1400", "--virtual-time-budget=6000"] + CHROME_FLAGS + [
                         "--user-data-dir=" + os.path.join(tmp, "chrome-probe"), "--dump-dom", "file://" + copy_path + fragment],
                        capture_output=True, text=True, timeout=120)
     m = re.search(r'<pre id="v-probe">(.*?)</pre>', p.stdout, re.S)
@@ -770,11 +808,1921 @@ def free_port():
     return p
 
 
+# ================================================================== contract 14: prototype parity (PP-01 to PP-62)
+#
+# Written from contract section 14 before its page writer starts. The checks read
+# the page through the selectors of 12.6 and 14.12 only, and the server and
+# sopboard.py through their contract interfaces. Every absence check is paired
+# with a presence check, so a selector that is simply missing never passes one.
+# The record editor (14.9) is a separate pass. `--only pp` runs this part alone.
+
+DUTY = os.path.join(REFS, "duty-labels.json")
+PP_ZH_WORDS = ["机器", "机器人", "确认卡", "批核卡", "飞书"]      # PP-58: the Chinese machine words the list gains
+PP_LONG = ("把客户的订单逐行核对型号数量和送货地址, 有疑问先在群里问清楚再排单。" * 8)[:200]   # PP-19
+PP_GATE = ["T11", "T12", "T14", "T18"]      # the main fixture's Gate bot steps, Mei's and Raj's, hand_name empty
+
+
+def pp(name, fn):
+    """One PP check: fn returns ok or (ok, detail); an exception is a failure of that check only."""
+    try:
+        r = fn()
+        ok, detail = r if isinstance(r, tuple) else (r, "")
+    except Exception as exc:  # noqa: BLE001
+        ok, detail = False, "%s: %s" % (type(exc).__name__, exc)
+    check(name, ok, detail)
+
+
+def pp_leaks(text):
+    return vault_leaks(text) + [w for w in PP_ZH_WORDS if w in text]
+
+
+def pp_cjk(s):
+    return bool(re.search(r"[一-鿿]", s or ""))
+
+
+def pp_names(inst, schema, root=None, path="$"):
+    """The `propertyNames` keyword, which validate() does not read: every key of an object must match it."""
+    root = root or schema
+    if not isinstance(schema, dict):
+        return []
+    if "$ref" in schema:
+        node = root
+        for part in schema["$ref"].lstrip("#/").split("/"):
+            node = node[part]
+        return pp_names(inst, node, root, path)
+    errs = []
+    if isinstance(inst, dict):
+        if "propertyNames" in schema:
+            errs += ["%s: key %r: %s" % (path, k, validate(k, schema["propertyNames"], root, path)) for k in inst
+                     if validate(k, schema["propertyNames"], root, path)]
+        props = schema.get("properties", {})
+        for k, v in inst.items():
+            if k in props:
+                errs += pp_names(v, props[k], root, "%s.%s" % (path, k))
+            elif isinstance(schema.get("additionalProperties"), dict):
+                errs += pp_names(v, schema["additionalProperties"], root, "%s.%s" % (path, k))
+    if isinstance(inst, list) and isinstance(schema.get("items"), dict):
+        for i, v in enumerate(inst):
+            errs += pp_names(v, schema["items"], root, "%s[%d]" % (path, i))
+    for sub in schema.get("allOf", []):
+        if "if" not in sub:
+            errs += pp_names(inst, sub, root, path)
+    return errs
+
+
+def pp_rgba(s):
+    m = re.match(r"rgba?\(([^)]*)\)", (s or "").strip())
+    if not m:
+        return None
+    v = [float(x) for x in re.split(r"[,\s/]+", m.group(1).strip()) if x]
+    return v + [1.0] if len(v) == 3 else v
+
+
+def pp_contrast(fg, layers, dark):
+    """WCAG ratio of text colour fg over the stack of background colours (outermost first) on the scheme's canvas."""
+    base = [18.0, 18.0, 18.0] if dark else [255.0, 255.0, 255.0]
+    for c in layers:
+        base = [c[i] * c[3] + base[i] * (1 - c[3]) for i in range(3)]
+    t = [fg[i] * fg[3] + base[i] * (1 - fg[3]) for i in range(3)]
+
+    def lum(c):
+        ch = [x / 255.0 for x in c]
+        ch = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in ch]
+        return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
+    a, b = lum(t), lum(base)
+    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
+
+
+def pp_secs(s):
+    s = (s or "").strip()
+    return float(s[:-2]) / 1000 if s.endswith("ms") else float(s[:-1]) if s.endswith("s") else float(s or 0)
+
+
+def pp_transform_secs(prop, dur):
+    """The transition duration that applies to `transform` (or `all`), None when transform is not transitioned."""
+    ps = [x.strip() for x in (prop or "").split(",")]
+    ds = [x.strip() for x in (dur or "").split(",")] or ["0s"]
+    got = [pp_secs(ds[i % len(ds)]) for i, p in enumerate(ps) if p in ("transform", "all")]
+    return max(got) if got else None
+
+
+def pp_url(path, frag=""):
+    u = urllib.request.pathname2url(path)
+    return ("file:" if u.startswith("//") else "file://") + u + frag
+
+
+PP_SNAP = r"""(function(which){
+  function R(e){var r=e.getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom,x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height};}
+  function A(e){var o={};for(var i=0;i<e.attributes.length;i++){var a=e.attributes[i];if(a.name.indexOf('data-')===0)o[a.name]=a.value;}return o;}
+  var b=document.querySelector('[data-board="'+which+'"]'); if(!b) return null;
+  function all(s){return Array.prototype.map.call(b.querySelectorAll(s),function(e){
+    var l=e.querySelector('[data-pill-label],[data-record-label]');
+    var cs=getComputedStyle(e);
+    return {a:A(e),r:R(e),text:(e.textContent||'').trim().slice(0,300),lab:l?l.textContent.trim():null,
+            shown:cs.display!=='none'&&cs.visibility!=='hidden'&&e.getBoundingClientRect().width>0,
+            inCopy:!!(e.closest&&e.closest('[data-box="copy"]')),dataStep:e.hasAttribute('data-step'),dataRecord:e.hasAttribute('data-record')};});}
+  return {steps:all('[data-step]'),lanes:all('[data-lane]'),stages:all('[data-stage]'),mlanes:all('[data-machine-lane]'),
+    pills:all('[data-pill]'),records:all('[data-record][data-box]'),pipecards:all('[data-pipe-card]'),pipes:all('[data-pipe]'),
+    links:all('[data-link-kind]'),findings:all('[data-finding]'),cells:all('[data-cell]'),grips:all('[data-grip]'),
+    hands:all('[data-hand]'),flags:all('[data-flag]'),roles:all('[data-role]'),
+    lang:document.documentElement.getAttribute('data-lang'),visible:b.getBoundingClientRect().width>0};
+})(%s)"""
+
+PP_RECT = r"""(function(s,scroll){var e=document.querySelector(s); if(!e) return null;
+  if(scroll) e.scrollIntoView({block:'center',inline:'center'});
+  var r=e.getBoundingClientRect(); return {l:r.left,r:r.right,t:r.top,b:r.bottom,x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height};})(%s,%s)"""
+
+
+class PPBrowser:
+    """One headless Chrome driven over CDP with a real mouse and keyboard, on a fresh profile (an empty localStorage)."""
+
+    def __init__(self, tmp, procs, w=3000, h=1600):
+        self.dport = free_port()
+        self.proc = subprocess.Popen([CHROME, "--headless=new", "--disable-gpu", "--window-size=%d,%d" % (w, h)] + CHROME_FLAGS + [
+                                      "--remote-debugging-port=%d" % self.dport,
+                                      "--user-data-dir=" + os.path.join(tmp, "pp-chrome-%d" % self.dport), "about:blank"],
+                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        procs.append(self.proc)
+
+        def targets():
+            with contextlib.suppress(Exception):
+                return json.loads(urllib.request.urlopen("http://127.0.0.1:%d/json/list" % self.dport, timeout=5).read())
+            return None
+        tg = wait_until(lambda: next((t for t in (targets() or []) if t.get("type") == "page"), None), 20)
+        self.cdp = CDP(tg["webSocketDebuggerUrl"])
+        self.tid = tg["id"]
+        self.cdp.call("Page.enable")
+        chrome_focus(self.dport, self.cdp, self.tid)
+        self.unguard = chrome_guard(self.dport, lambda: self.tid)
+
+    def js(self, expr):
+        return self.cdp.js(expr)
+
+    def wait(self, expr, seconds=8):
+        return wait_until(lambda: self.js(expr), seconds, 0.1)
+
+    def goto(self, url, ready="document.querySelector('[data-board] [data-step]')"):
+        chrome_focus(self.dport, self.cdp, self.tid)
+        self.cdp.call("Page.navigate", url="about:blank")
+        wait_until(lambda: self.js("location.href") == "about:blank", 10, 0.1)
+        self.cdp.call("Page.navigate", url=url)
+        ok = wait_until(lambda: self.js("location.href !== 'about:blank' && document.readyState === 'complete' && !!(%s)" % ready), 20, 0.15)
+        time.sleep(0.8)
+        return ok
+
+    def reload(self, ready="document.querySelector('[data-board] [data-step]')"):
+        self.js("window.__ppOld = 1")
+        self.cdp.call("Page.reload")
+        ok = wait_until(lambda: self.js("!window.__ppOld && document.readyState === 'complete' && !!(%s)" % ready), 20, 0.15)
+        time.sleep(0.8)
+        return ok
+
+    def snap(self, which):
+        return self.js(PP_SNAP % json.dumps(which))
+
+    def rect(self, sel, scroll=False):
+        return self.js(PP_RECT % (json.dumps(sel), "true" if scroll else "false"))
+
+    def mouse(self, typ, x, y, buttons=0, count=1):
+        btn = "left" if typ in ("mousePressed", "mouseReleased") or buttons else "none"
+        self.cdp.call("Input.dispatchMouseEvent", type=typ, x=x, y=y, button=btn, buttons=buttons, clickCount=count)
+
+    def click(self, x, y):
+        self.mouse("mouseMoved", x, y)
+        self.mouse("mousePressed", x, y, 1, 1)
+        self.mouse("mouseReleased", x, y, 0, 1)
+
+    def dblclick(self, x, y):
+        self.click(x, y)
+        self.mouse("mousePressed", x, y, 1, 2)
+        self.mouse("mouseReleased", x, y, 0, 2)
+
+    def click_el(self, sel, dbl=False):
+        r = self.rect(sel, scroll=True)
+        if not r or not r["w"]:
+            raise RuntimeError("not on the page: %s" % sel)
+        (self.dblclick if dbl else self.click)(r["x"], r["y"])
+        return r
+
+    def drag(self, a, b, steps=16, mid=None, pause=0.03):
+        """A real mouse drag from a to b; mid() is evaluated while the button is still down."""
+        self.mouse("mouseMoved", a[0], a[1])
+        self.mouse("mousePressed", a[0], a[1], 1, 1)
+        for k in range(1, steps + 1):
+            self.mouse("mouseMoved", a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps, 1)
+            time.sleep(pause)
+        seen = mid() if mid else None
+        self.mouse("mouseReleased", b[0], b[1], 0, 1)
+        return seen
+
+    def key(self, name):
+        vk = {"Enter": 13, "Escape": 27}[name]
+        extra = {"text": "\r", "unmodifiedText": "\r"} if name == "Enter" else {}
+        self.cdp.call("Input.dispatchKeyEvent", type="keyDown", key=name, code=name, windowsVirtualKeyCode=vk, nativeVirtualKeyCode=vk, **extra)
+        self.cdp.call("Input.dispatchKeyEvent", type="keyUp", key=name, code=name, windowsVirtualKeyCode=vk, nativeVirtualKeyCode=vk)
+
+    def select_all(self):
+        self.cdp.call("Input.dispatchKeyEvent", type="rawKeyDown", key="a", code="KeyA", windowsVirtualKeyCode=65, commands=["selectAll"])
+        self.cdp.call("Input.dispatchKeyEvent", type="keyUp", key="a", code="KeyA", windowsVirtualKeyCode=65)
+
+    def type(self, text):
+        self.cdp.call("Input.insertText", text=text)
+
+    def media(self, **features):
+        self.cdp.call("Emulation.setEmulatedMedia", features=[{"name": k.replace("_", "-"), "value": v} for k, v in features.items()])
+
+    def close(self):
+        self.unguard()
+        self.cdp.close()
+        with contextlib.suppress(Exception):
+            self.proc.kill()
+
+
+def pp_folder(root, board, stage=5, locked=None):
+    d = os.path.join(root, "Order-Desk-sop-draft")
+    b = copy.deepcopy(board)
+    b["meta"]["stage"] = stage
+    b["meta"]["locked"] = locked or {"before": True, "after": False}
+    b.pop("history", None)
+    dump(os.path.join(d, "board.json"), b)
+    write(os.path.join(d, "_Draft-State.md"), "---\nstage: %d\n---\n\n# Draft state\n" % stage)
+    write(os.path.join(d, "draft.md"), "# Draft\n")
+    return d
+
+
+def pp_render(dest, board, vault=True, convert=True):
+    """A filed page from a copy of the fixture note plus `board` as its closet board.json; returns (rc, out, page path)."""
+    if vault:
+        shutil.copytree(MAIN_VAULT, dest)
+        note = os.path.join(dest, SOP_REL, NOTE + ".md")
+        page = os.path.join(dest, SOP_REL, NOTE, "flow.html")
+        dump(os.path.join(dest, SOP_REL, NOTE, "board.json"), board)
+        rc, out = run([SOPFLOW, "render", note, page, "--vault", dest, "--date", DATE] + (["--convert"] if convert else []))
+    else:
+        note = os.path.join(dest, NOTE + ".md")
+        write(note, read(NV_NOTE))
+        page = os.path.join(dest, NOTE, "flow.html")
+        dump(os.path.join(dest, NOTE, "board.json"), board)
+        rc, out = run([SOPFLOW, "render", note, page, "--date", DATE])
+    return rc, out, page
+
+
+def pp_by(snap, key, attr):
+    return {e["a"].get(attr): e for e in (snap or {}).get(key, [])}
+
+
+def pp_part(tmp, boards, servers, chrome_procs):
+    P = os.path.join(tmp, "pp")
+    os.makedirs(P, exist_ok=True)
+    src = read(INDEX)
+    bindir = fake_bin(P)
+    env = dict(os.environ)
+    for k in ("SOP_STUDIO_STANDIN", "CLAUDECODE"):
+        env.pop(k, None)
+    env.update({"PATH": bindir + os.pathsep + env.get("PATH", ""), "SOP_STUDIO_STANDIN_AFTER_SECONDS": "3600",
+                "FAKE_STANDIN_REPLY": os.path.join(P, "standin-reply.json"), "FAKE_STANDIN_PROBE": os.path.join(P, "standin-probe.jsonl")})
+    css = "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", src, re.S))
+
+    def media_block(feature):
+        m = re.search(r"@media\s*\(\s*%s\s*:\s*reduce\s*\)\s*\{" % feature, css)
+        if not m:
+            return None
+        depth, i = 1, m.end()
+        while i < len(css) and depth:
+            depth += {"{": 1, "}": -1}.get(css[i], 0)
+            i += 1
+        return css[m.end():i]
+
+    # ---- the source -------------------------------------------------------------------------------
+    def pp01a():
+        toks = ["--blur", "--glass", "--glass-strong", "--glass-b", "--wash-a", "--wash-b", "--wash-c"]
+        few = [t for t in toks if len(re.findall(r"(?<![\w-])%s\s*:" % re.escape(t), css)) < 2]
+        g = re.search(r"\.glass\s*\{([^}]*)\}", css)
+        body = g.group(1) if g else ""
+        ok = (not few and re.search(r"@media\s*\(\s*prefers-color-scheme\s*:\s*dark\s*\)", css) and g
+              and re.search(r"(?<![\w-])backdrop-filter\s*:\s*var\(--blur\)", body) and re.search(r"-webkit-backdrop-filter\s*:\s*var\(--blur\)", body)
+              and re.search(r"background(-color)?\s*:", body))
+        return bool(ok), {"defined fewer than twice (light and dark)": few, ".glass": body[:200]}
+    pp("PP-01a [14.1] the style block defines --blur, --glass, --glass-strong, --glass-b, --wash-a to c for light and dark, and .glass with backdrop-filter var(--blur) and its -webkit- twin", pp01a)
+    pp("PP-04a [14.1] the source holds @media (prefers-reduced-transparency: reduce)", lambda: (media_block("prefers-reduced-transparency") is not None, "no such media query"))
+
+    def pp06a():
+        blk = media_block("prefers-reduced-motion")
+        return bool(blk and "animation-duration" in blk and "transition-duration" in blk), blk
+    pp("PP-06a [14.1] the source holds @media (prefers-reduced-motion: reduce) setting both animation-duration and transition-duration", pp06a)
+
+    def pp10():
+        calls = re.findall(r"(?<![\w.$])(?:window\.)?(prompt|confirm|alert)\s*\(", src)
+        return not calls, calls
+    pp("PP-10 [14.1] the page source calls no prompt(, confirm( or alert(", pp10)
+
+    def pp53b():
+        sets = re.findall(r".{0,60}field\s*:\s*['\"]role['\"].{0,40}", src)
+        return bool("data-role" in src and not sets), {"set role in source": sets, "data-role in source": "data-role" in src}
+    pp("PP-53b [14.6] the page source draws [data-role] and holds no `set` of the field role", pp53b)
+
+    # ---- the duty labels: file, printed, and none of them in the page -----------------------------------
+    labels = {}
+
+    def pp49():
+        lab = load(DUTY)
+        labels.update(lab)
+        pair = lambda v: isinstance(v, dict) and set(v) == {"en", "zh"} and all(isinstance(v[x], str) and v[x].strip() for x in v)  # noqa: E731
+        ok = (set(lab) == {"r", "a", "c", "i"} and set(lab["r"]) == {"-", "Session", "Gate bot", "Watcher"}
+              and set(lab["a"]) == {"money", "outward", "approve", "external", "none"}
+              and all(pair(v) for v in list(lab["r"].values()) + list(lab["a"].values())) and pair(lab["c"]) and pair(lab["i"]))
+        return ok, {k: sorted(v) if isinstance(v, dict) else v for k, v in lab.items()}
+    pp("PP-49 [14.5] references/duty-labels.json parses and holds exactly r (-, Session, Gate bot, Watcher), a (money, outward, approve, external, none), c and i, each with en and zh", pp49)
+
+    def label_strings():
+        out = []
+        for grp in ("r", "a"):
+            for v in labels.get(grp, {}).values():
+                out += [v.get("en", ""), v.get("zh", "")]
+        for grp in ("c", "i"):
+            out += [labels.get(grp, {}).get("en", ""), labels.get(grp, {}).get("zh", "")]
+        return [s for s in out if s]
+
+    def pp51b():
+        strs = label_strings()
+        leaked = [s for s in strs if len(s) >= 6 and s in src]
+        return bool(strs) and not leaked, {"labels read": len(strs), "in index.html": leaked}
+    pp("PP-51b [14.5, 3e extended] no en or zh value of duty-labels.json of 6 characters or more appears in studio/index.html", pp51b)
+
+    def pp57():
+        rj = load(RULES)
+        entries = rj if isinstance(rj, list) else rj.get("rules", [])
+        rules_leaked = [e["id"] for e in entries for s in (e.get("en", ""), e.get("zh", "")) if len(s) >= 12 and s in src]
+        strs = label_strings()
+        duty_leaked = [s for s in strs if len(s) >= 6 and s in src]
+        return bool(strs) and "lang-toggle" in src and not rules_leaked and not duty_leaked, \
+            {"rule sentences": rules_leaked, "duty labels": duty_leaked, "labels read": len(strs), "two language switch in source": "lang-toggle" in src}
+    pp("PP-57 [14.7] the whole two language source holds no rule sentence and no duty label (3e as extended in PP-51)", pp57)
+
+    # ---- schema, board(), resize --------------------------------------------------------------------
+    schema = load(SCHEMA)
+
+    def pp26a():
+        good = copy.deepcopy(boards["main"])
+        good["boards"]["after"]["layout"]["width"] = {"S6": 300, "S8": 640}
+        good["boards"]["before"]["layout"]["width"] = {"S1": 244}
+        bad100 = copy.deepcopy(good)
+        bad100["boards"]["after"]["layout"]["width"] = {"S6": 100}
+        badkey = copy.deepcopy(good)
+        badkey["boards"]["after"]["layout"]["width"] = {"X1": 300}
+        e_good = validate(good, schema) + pp_names(good, schema)
+        e100 = validate(bad100, schema) + pp_names(bad100, schema)
+        ekey = validate(badkey, schema) + pp_names(badkey, schema)
+        return not e_good and bool(e100) and bool(ekey), {"good": e_good[:3], "width 100": e100[:2], "key X1": ekey[:2]}
+    pp("PP-26a [14.3] a board with layout.width validates; a width of 100 or a key that is not a stage id does not", pp26a)
+
+    def pp26b():
+        d = os.path.join(P, "pp26")
+        note = os.path.join(d, NOTE + ".md")
+        write(note, read(os.path.join(MAIN_VAULT, SOP_REL, NOTE + ".md")))
+        filed = copy.deepcopy(boards["main"])
+        filed["boards"]["after"]["layout"]["width"] = {"S6": 300, "S9": 420, "S99": 500}
+        filed["boards"]["before"]["layout"]["width"] = {"S1": 260}
+        bpath = os.path.join(d, NOTE, "board.json")
+        dump(bpath, filed)
+        rc, b2, err = board_cli(note, bpath)
+        aw = ((b2 or {}).get("boards", {}).get("after", {}).get("layout") or {}).get("width")
+        bw = ((b2 or {}).get("boards", {}).get("before", {}).get("layout") or {}).get("width")
+        return rc == 0 and aw == {"S6": 300, "S9": 420} and bw == {"S1": 260}, (rc, aw, bw, err if b2 is None else "")
+    pp("PP-26b [14.3] board(note, filed board.json) carries layout.width for every stage that still exists and drops a stage that does not", pp26b)
+
+    rb = copy.deepcopy(boards["main"])
+    rb["meta"]["stage"] = 5
+    rb["meta"]["locked"] = {"before": False, "after": False}
+    rz = lambda st, w, board="after": {"op": "resize", "board": board, "stage": st, "width": w}  # noqa: E731
+    width_of = lambda b, st, w="after": ((b["boards"][w]["layout"].get("width") or {}).get(st))  # noqa: E731
+    # a refusal only counts when the same op, valid, is taken: an unknown op is refused too
+    takes = lambda: apply_ops(rb, [rz("S6", 300)], "owner")[0] == "ok"  # noqa: E731
+
+    def pp27a():
+        out = {}
+        for actor in ("owner", "session"):
+            st_, res, mutated = apply_ops(rb, [rz("S6", 300)], actor)
+            nb = res[0] if st_ == "ok" else None
+            out[actor] = (st_, nb and width_of(nb, "S6"), nb and nb["rev"], nb and (nb.get("history") or [{}])[-1].get("fields"))
+        ok = all(v[0] == "ok" and v[1] == 300 and v[2] == rb["rev"] + 1 and "after:width:S6.width" in (v[3] or []) for v in out.values())
+        return ok, out
+    pp("PP-27a [14.3] resize is open to owner and session: it sets layout.width, moves rev by one and records after:width:<stage>.width", pp27a)
+
+    def pp27b():
+        st_, res, _ = apply_ops(rb, [rz("S6", 300)], "owner")
+        nb = res[0] if st_ == "ok" else None
+        if not nb:
+            return False, (st_, res)
+        st2, res2, _ = apply_ops(nb, [rz("S6", None)], "owner")
+        return st2 == "ok" and width_of(res2[0], "S6") is None, (st2, res2[0]["boards"]["after"]["layout"].get("width") if st2 == "ok" else res2)
+    pp("PP-27b [14.3] a resize to null removes the stage's entry", pp27b)
+
+    def pp27c():
+        cases = {"a stage of the other board": rz("S1", 300), "width 100": rz("S6", 100), "width 641": rz("S6", 641),
+                 "a string width": rz("S6", "300"), "a fraction": rz("S6", 300.5), "no such stage": rz("S99", 300)}
+        got = {k: apply_ops(rb, [op], "owner")[:2] for k, op in cases.items()}
+        return takes() and all(v[0] == "refused" and v[1] == "invalid" for v in got.values()), {"valid resize taken": takes(), "refusals": {k: v[1] for k, v in got.items()}}
+    pp("PP-27c [14.3] resize refuses, invalid: a stage not on that board, a width outside 244 to 640, a width that is not an integer", pp27c)
+
+    def pp27d():
+        lk = copy.deepcopy(rb)
+        lk["meta"]["locked"] = {"before": False, "after": True}
+        st_, kind, payload = apply_ops(lk, [rz("S6", 300)], "owner")
+        return takes() and st_ == "refused" and kind == "locked", (takes(), st_, kind, payload)
+    pp("PP-27d [14.3] resize on a locked board is refused: locked", pp27d)
+
+    def pp27e():
+        st_, kind, payload = apply_ops(rb, [rz("S6", 300)], "standin")
+        return takes() and st_ == "refused" and kind == "standin-refused", (takes(), st_, kind, payload)
+    pp("PP-27e [14.3, U48] the stand-in may not resize: standin-refused", pp27e)
+
+    def pp27f():
+        st_, res, _ = apply_ops(rb, [rz("S6", 300)], "owner", rev=rb["rev"])
+        b1 = res[0] if st_ == "ok" else None
+        if not b1:
+            return False, (st_, res)
+        st2, res2, _ = apply_ops(b1, [rz("S7", 400)], "owner", rev=rb["rev"])
+        st3, kind3, _ = apply_ops(b1, [rz("S6", 500)], "owner", rev=rb["rev"])
+        ok = st2 == "ok" and width_of(res2[0], "S6") == 300 and width_of(res2[0], "S7") == 400 and st3 == "refused" and kind3 == "conflict"
+        return ok, (st2, st3, kind3)
+    pp("PP-27f [14.3] merge by field: two resizes of different stages from one rev both land; the same stage from the older rev conflicts", pp27f)
+
+    def pp27g():
+        st_, res, _ = apply_ops(rb, [rz("S6", 300)], "owner")
+        b1 = res[0] if st_ == "ok" else None
+        if not b1:
+            return False, (st_, res)
+        st2, res2, _ = apply_ops(b1, [rz("S6", 300)], "owner")
+        return st2 == "ok" and res2[0]["rev"] == b1["rev"] and len(res2[0].get("history") or []) == len(b1.get("history") or []), (st2, res2[0]["rev"] if st2 == "ok" else res2)
+    pp("PP-27g [14.3, 13.14 item 3] a resize to the width already held changes nothing and leaves rev as it was", pp27g)
+
+    # ---- filed pages ----------------------------------------------------------------------------------
+    rc, out, fmain = pp_render(os.path.join(P, "rv"), boards["main"])
+    main_block = _block(read(fmain)) if os.path.isfile(fmain) else None
+    rc2, out2, fnv = pp_render(os.path.join(P, "nv"), boards["no-vault"], vault=False)
+    nv_block = _block(read(fnv)) if os.path.isfile(fnv) else None
+    check("PP setup: the main and no-vault fixtures render into filed pages", main_block is not None and nv_block is not None, (out[-200:], out2[-200:]))
+    if main_block is None or nv_block is None:
+        return
+    mb = main_block["board"]
+    mpr = main_block["printed"]
+
+    def pp50():
+        duty = mpr.get("duty") or {}
+        lab = labels or load(DUTY)
+        pair = lambda v: isinstance(v, dict) and set(v) == {"en", "zh"}  # noqa: E731
+        ids = [s["id"] for w in ("before", "after") for s in mb["boards"][w]["steps"]]
+        bad = [i for i in ids if not isinstance(duty.get(i), dict) or set(duty[i]) != {"r", "a", "c", "i"} or not all(pair(duty[i][k]) for k in "raci")]
+        w_ok = (duty.get("T10") or {}).get("r", {}).get("en") == lab["r"]["Watcher"]["en"]
+        ci_ok = not bad and all(duty[i]["c"] == lab["c"] and duty[i]["i"] == lab["i"] for i in ids)
+        none_ok = not bad and all(duty[s["id"]]["a"] == lab["a"]["none"] for s in mb["boards"]["after"]["steps"] if s["hand"] == "-" and not s.get("class"))
+        cls_ok = not bad and all(duty[s["id"]]["a"] != lab["a"]["none"] for s in mb["boards"]["after"]["steps"] if s.get("class"))
+        nduty = nv_block["printed"].get("duty") or {}
+        nids = [s["id"] for w in ("before", "after") for s in nv_block["board"]["boards"][w]["steps"]]
+        n_ok = bool(nduty) and all(i in nduty for i in nids) and not pp_leaks(json.dumps(nduty, ensure_ascii=False))
+        return not bad and w_ok and ci_ok and none_ok and cls_ok and n_ok, \
+            {"steps without r, a, c, i each en and zh": bad[:5], "watcher r.en": w_ok, "c and i are the file's": ci_ok,
+             "no class: the none row": none_ok, "a class: not the none row": cls_ok, "no vault": n_ok}
+    pp("PP-50 [14.5, lead ruling 2026-12-05] printed.duty holds r, a, c and i for every step of both boards, a never null (the none row without a class); a Watcher's r.en is the file's; no vault word without a vault", pp50)
+
+    def pp58a():
+        st, page = (None, None)
+        ND = pp_folder(os.path.join(P, "nv-live"), fixture_board(os.path.join(FX, "rules", "BASE.no-vault.json")), stage=3,
+                       locked={"before": False, "after": False})
+        nsrv = Server(ND, env)
+        servers.append(nsrv)
+        nsrv.start()
+        try:
+            st, page = nsrv.req("GET", "/?key=%s" % nsrv.key, key=None)
+        finally:
+            nsrv.stop()
+        filed = read(fnv)
+        dictionary = isinstance(page, str) and pp_cjk(page)   # the served page carries no board, so Chinese in it is the dictionary
+        return dictionary and st == 200 and not pp_leaks(page) and not pp_leaks(filed) and "data-machine-lane" not in page and "data-machine-lane" not in filed, \
+            {"Chinese dictionary in the served page": dictionary, "served": pp_leaks(page) if isinstance(page, str) else st, "filed": pp_leaks(filed),
+             "machine lane text": ["served"] * ("data-machine-lane" in (page or "")) + ["filed"] * ("data-machine-lane" in filed)}
+    pp("PP-58a [14.7, 14.4] the served no-vault page carries its Chinese dictionary, and it and the filed no-vault file hold none of the vault words, Chinese ones (机器 机器人 确认卡 批核卡 飞书) included, and no data-machine-lane", pp58a)
+
+    state = {}
+
+    def pp29():
+        wb = copy.deepcopy(boards["main"])
+        wb["boards"]["after"]["layout"]["width"] = {"S7": 333}
+        rc_, out_, page = pp_render(os.path.join(P, "width"), wb)
+        one = read(page) if os.path.isfile(page) else ""
+        blk = _block(one) if one else None
+        aw = (((blk or {}).get("board") or {}).get("boards", {}).get("after", {}).get("layout") or {}).get("width")
+        run([SOPFLOW, "render", os.path.join(P, "width", SOP_REL, NOTE + ".md"), page, "--vault", os.path.join(P, "width"), "--date", DATE])
+        state["width_page"] = page
+        return rc_ == 0 and aw == {"S7": 333} and read(page) == one, (rc_, aw, out_[-200:])
+    pp("PP-29a [14.3] render writes layout.width into the filed page's data block, and rendering twice gives the same file", pp29)
+
+    if not os.path.exists(CHROME):
+        check("PP  headless Chrome not found: the PP browser checks SKIPPED (not passed)", True)
+        return
+
+    br = PPBrowser(P, chrome_procs)
+    try:
+        pp_browser(br, P, env, servers, boards, fmain, fnv, main_block, nv_block, state, labels, src)
+    finally:
+        br.close()
+
+
+def pp_browser(br, P, env, servers, boards, fmain, fnv, main_block, nv_block, state, labels, src):
+    mb, mpr = main_block["board"], main_block["printed"]
+    A = '[data-board="after"] '
+    lang = lambda: br.js("document.documentElement.getAttribute('data-lang')")  # noqa: E731
+
+    # ---- filed main page, first load on an empty store --------------------------------------------------
+    br.goto(pp_url(fmain))
+    first_lang = lang()
+    pp("PP-55a [14.7] the filed map opened with an empty store has html[data-lang=\"zh\"]", lambda: (first_lang == "zh", first_lang))
+
+    def pp54a():
+        has = br.js("!!document.querySelector('#lang-toggle [data-l=\"en\"]') && !!document.querySelector('#lang-toggle [data-l=\"zh\"]')")
+        if not has:
+            return False, "no #lang-toggle with [data-l=en] and [data-l=zh] on the filed map"
+        br.click_el('#lang-toggle [data-l="en"]')
+        time.sleep(0.4)
+        st = br.js("[document.documentElement.getAttribute('data-lang'), document.documentElement.lang,"
+                   " document.querySelector('#lang-toggle [data-l=\"en\"]').getAttribute('aria-pressed')]")
+        br.click_el('#lang-toggle [data-l="zh"]')
+        time.sleep(0.4)
+        st2 = br.js("[document.documentElement.getAttribute('data-lang'), document.documentElement.lang]")
+        return st[0] == "en" and (st[1] or "").startswith("en") and st[2] == "true" and st2[0] == "zh" and (st2[1] or "").startswith("zh"), (st, st2)
+    pp("PP-54a [14.7] the filed map holds #lang-toggle [data-l=en|zh]; a click sets html[data-lang] and lang, aria-pressed on the active one", pp54a)
+
+    def pp55c_filed():
+        br.click_el('#lang-toggle [data-l="en"]')
+        time.sleep(0.4)
+        br.reload()
+        return lang() == "en", lang()
+    pp("PP-55c [14.7] on the filed map a clicked language survives a reload (stored in localStorage)", pp55c_filed)
+
+    # ---- look ---------------------------------------------------------------------------------------
+    def pp01b():
+        v = br.js("(function(){var e=document.querySelector('#top'); return e ? getComputedStyle(e).backdropFilter : null;})()")
+        return v not in (None, "", "none"), v
+    pp("PP-01b [14.1] in Chrome the computed backdrop-filter of #top is not none", pp01b)
+
+    def pp02():
+        v = br.js("getComputedStyle(document.body).backgroundImage") or ""
+        return v.count("radial-gradient(") >= 3, v[:200]
+    pp("PP-02 [14.1] the computed background-image of body holds three radial-gradient washes", pp02)
+
+    def pp03():
+        st = br.js("""(function(){var o={};['#top','#side','#legend','#machine-strip'].forEach(function(s){var e=document.querySelector(s);
+          if(!e){o[s]=null;return;} var c=getComputedStyle(e); o[s]=[e.classList.contains('glass'), parseFloat(c.borderTopLeftRadius)||0, c.boxShadow];});
+          var sc=document.querySelector('#board-scroll'); if(sc) sc.scrollTop=sc.scrollTop+240;
+          function R(e){return e?e.getBoundingClientRect():null;} var a=R(sc), t=R(document.querySelector('#top'));
+          o.overlap = !!(a && t && a.left < t.right && t.left < a.right && a.top < t.bottom && t.top < a.bottom);
+          o.topw = t ? t.width : 0; o.winw = innerWidth;
+          if(sc) sc.scrollTop=0; return o;})()""")
+        bad = [k for k in ("#side", "#legend", "#machine-strip") if not st.get(k) or not st[k][0] or st[k][1] <= 0 or st[k][2] in ("none", "")]
+        top = st.get("#top")
+        top_ok = bool(top and top[0] and top[1] == 0 and st.get("topw", 0) >= st.get("winw", 1) - 2)
+        pinned = re.search(r"#main\{grid-row:3;", src) is not None
+        return not bad and top_ok and st.get("overlap") and pinned, {"not glass, round and lifted": bad, "#top glass, square, full width": (top, st.get("topw"), st.get("winw")),
+                                                                     "scroller under #top": st.get("overlap"), "13f text kept": pinned}
+    pp("PP-03 [14.1, lead ruling 2026-12-05] all four panels carry .glass; #side, #legend, #machine-strip round and lifted, #top full width and square; the scroller runs under #top; 13f's text stays", pp03)
+
+    def pp04b():
+        before = br.js("getComputedStyle(document.querySelector('#top')).backdropFilter")
+        br.media(prefers_reduced_transparency="reduce")
+        time.sleep(0.3)
+        st = br.js("(function(){var c=getComputedStyle(document.querySelector('#top')); return [c.backdropFilter, c.backgroundColor, getComputedStyle(document.body).backgroundImage];})()")
+        br.media()
+        bg = pp_rgba(st[1])
+        return before not in ("none", "", None) and st[0] == "none" and bg is not None and bg[3] == 1 and "radial-gradient" not in (st[2] or ""), (before, st)
+    pp("PP-04b [14.1] with reduced transparency emulated #top's backdrop-filter is none, its background opaque, the washes gone (and not so without it)", pp04b)
+
+    def pp07():
+        out = {}
+        for scheme in ("light", "dark"):
+            br.media(prefers_color_scheme=scheme)
+            time.sleep(0.3)
+            rows = br.js("""(function(){return Array.prototype.slice.call(document.querySelectorAll('[data-board] [data-step]')).filter(function(c){return c.getBoundingClientRect().width>0;}).slice(0,6).map(function(c){
+              var best=c, n=0; c.querySelectorAll('*').forEach(function(e){var own=0; e.childNodes.forEach(function(x){if(x.nodeType===3) own+=x.textContent.trim().length;}); if(own>n){n=own;best=e;}});
+              var bgs=[], e=best; while(e && e.nodeType===1){bgs.push(getComputedStyle(e).backgroundColor); e=e.parentElement;}
+              return [c.getAttribute('data-step'), getComputedStyle(best).color, bgs.reverse()];});})()""") or []
+            for sid, fg, bgs in rows:
+                layers = [c for c in (pp_rgba(x) for x in bgs) if c and c[3] > 0]
+                out["%s %s" % (scheme, sid)] = round(pp_contrast(pp_rgba(fg), layers, scheme == "dark"), 2)
+        br.media()
+        return bool(out) and min(out.values()) >= 4.5, out
+    pp("PP-07 [14.1] in light and in dark a card's text against its background has a contrast of 4.5 to 1 or more", pp07)
+
+    def pp08():
+        net = br.js("(performance.getEntriesByType('resource')||[]).map(function(e){return e.name;}).filter(function(n){return n.indexOf('file:')!==0;})")
+        page = read(fmain)
+        code = re.sub(r'<script type="application/json" id="studio-data">.*?</script>', "", page, flags=re.S)
+        remote = (re.findall(r'(?:src|href)\s*=\s*["\'](?:https?:)?//', page) + re.findall(r"@import|url\(\s*['\"]?(?:https?:)?//", code)
+                  + re.findall(r"\.(?:woff2?|ttf|otf|png|jpe?g|gif|webp)\b['\")]", code))
+        return not net and not remote, (net, remote[:5])
+    pp("PP-08 [14.1] the filed page fetched nothing and names no font, image or remote file (R11 and 12m hold)", pp08)
+
+    def legend_text():
+        return br.js("(function(){var e=document.querySelector('#legend'); return e ? e.textContent.trim() : null;})()")
+    vault_legend = legend_text()
+
+    # ---- the Before -------------------------------------------------------------------------------------
+    sb_ = br.snap("before")
+
+    # ---- the After --------------------------------------------------------------------------------------
+    br.goto(pp_url(fmain, "#after"), ready="document.querySelector('[data-board=\"after\"] [data-step=\"T10\"]')")
+    sa = br.snap("after")
+    after_lang = lang()
+    cards = pp_by(sa, "steps", "data-step")
+    bcards = pp_by(sb_, "steps", "data-step")
+    steps_a = {s["id"]: s for s in mb["boards"]["after"]["steps"]}
+    steps_b = {s["id"]: s for s in mb["boards"]["before"]["steps"]}
+    filed_live_bits = br.js("[!!document.querySelector('#add-capsule'), document.querySelectorAll('[data-add]').length,"
+                            " !!document.querySelector('#undo-btn'), !!document.querySelector('#redo-btn')]")
+
+    def lane_rect(snap, lid):
+        e = pp_by(snap, "lanes", "data-lane").get(lid)
+        return e and e["r"]
+
+    def pp11():
+        got, pairs = [], 0
+        for snap, bd, cs in ((sb_, mb["boards"]["before"], bcards), (sa, mb["boards"]["after"], cards)):
+            st = {s["id"]: s for s in bd["steps"]}
+            for k in bd["links"]:
+                if k["kind"] != "handoff" or st[k["from"]]["stage"] != st[k["to"]]["stage"]:
+                    continue
+                pairs += 1
+                x, y = cs.get(k["from"]), cs.get(k["to"])
+                try:
+                    ok = int(y["a"]["data-col"]) > int(x["a"]["data-col"]) and y["r"]["l"] >= x["r"]["r"] - 1
+                except Exception:  # noqa: BLE001
+                    ok = False
+                if not ok:
+                    got.append((k["from"], k["to"], x and x["a"].get("data-col"), y and y["a"].get("data-col")))
+        return pairs >= 4 and not got, {"same-stage hand-offs": pairs, "wrong": got}
+    pp("PP-11 [14.2] a step handed to by another in the same stage sits in a later sub-column (data-col) and right of it", pp11)
+
+    def pp12():
+        groups, bad = {}, []
+        for snap, bd, cs in ((sb_, mb["boards"]["before"], bcards), (sa, mb["boards"]["after"], cards)):
+            for s in bd["steps"]:
+                c = cs.get(s["id"])
+                if c:
+                    groups.setdefault((id(bd), c["a"].get("data-drawn-lane") or s["lane"], s["stage"]), []).append(c)
+        many = [g for g in groups.values() if len(g) > 1]
+        for g in many:
+            for i in range(len(g)):
+                for j in range(i + 1, len(g)):
+                    a, b = g[i]["r"], g[j]["r"]
+                    if abs(a["t"] - b["t"]) > 2 or (a["l"] < b["r"] and b["l"] < a["r"] and a["t"] < b["b"] and b["t"] < a["b"]):
+                        bad.append((g[i]["a"].get("data-step"), g[j]["a"].get("data-step"), round(a["t"]), round(b["t"])))
+        return bool(many) and not bad, {"cells with two or more cards": len(many), "stacked or overlapping": bad}
+    pp("PP-12 [14.2] two cards of one cell sit side by side: their tops agree within 2 px and they do not overlap", pp12)
+
+    # the R words of a card's foot; a child holding only the letter R is the letter mark, as on a pill, not the words
+    duty_txt = br.js("""(function(){var o={};document.querySelectorAll('[data-board="after"] [data-step]').forEach(function(c){var d=c.querySelector('[data-duty="R"]');
+      if(!d){o[c.getAttribute('data-step')]=null;return;} var k=d.cloneNode(true);
+      Array.prototype.slice.call(k.querySelectorAll('*')).forEach(function(e){if(/^[RACI]$/.test((e.textContent||'').trim())) e.remove();});
+      o[c.getAttribute('data-step')]=k.textContent.trim();});return o;})()""") or {}
+    duty_lang = lang()
+
+    def duty_says(sid, kind, got):
+        want = (((mpr.get("duty") or {}).get(sid) or {}).get(kind) or {}).get(duty_lang)
+        return bool(want) and got in (want, want.split(" · ")[0])
+
+    def pp13():
+        bad, pills = [], [p for p in sa.get("pills", []) if p["a"].get("data-pill") == "R"]
+        for sid in ("T13", "T16", "T17"):
+            c = cards.get(sid)
+            p = next((x for x in pills if x["a"].get("data-pill-step") == sid), None)
+            if not c or c["a"].get("data-drawn-lane") != steps_a[sid]["lane"] or p is not None or not duty_says(sid, "r", duty_txt.get(sid)):
+                bad.append((sid, c and c["a"].get("data-drawn-lane"), "R pill drawn" if p else "", duty_txt.get(sid)))
+        under = []
+        for p in sa.get("pills", []):
+            c = cards.get(p["a"].get("data-pill-step"))
+            if c and c["a"].get("data-drawn-lane") == p["a"].get("data-pill-lane") and not (c["r"]["l"] <= p["r"]["x"] <= c["r"]["r"] and p["r"]["t"] >= c["r"]["b"] - 1):
+                under.append((p["a"].get("data-pill"), p["a"].get("data-pill-step")))
+        counts = (len(sb_.get("steps", [])), len(sa.get("steps", [])))
+        stepped = [p for p in sa.get("pills", []) if p["dataStep"]]
+        return not bad and not under and bool(sa.get("pills")) and counts == (9, 9) and not stepped, \
+            {"own-lane card with an R pill or without its R words in the foot": bad, "pills in their card's lane not under it": under,
+             "[data-step] counts": counts, "pills with data-step": len(stepped), "lang": duty_lang}
+    pp("PP-13 [14.2, 14.15] a by-hand card in its R's own lane has no R pill and carries printed.duty's R words as [data-duty=\"R\"]; a pill in its card's lane sits under it; [data-step] counts stay 9 and 9; no pill carries data-step", pp13)
+
+    def pp14():
+        boxes = {(e["a"].get("data-record"), e["a"].get("data-box")): e for e in sa.get("records", [])}
+        bad = []
+        for rid, sid in (("R1", "T10"), ("R2", "T14"), ("R3", "T15"), ("R4", "T17")):
+            b, c = boxes.get((rid, "home")), cards.get(sid)
+            if not b or not c or not (c["r"]["l"] <= b["r"]["x"] <= c["r"]["r"]):
+                bad.append((rid, sid, b and round(b["r"]["x"]), c and (round(c["r"]["l"]), round(c["r"]["r"]))))
+        inv = boxes.get(("R3", "copy"), {}).get("lab") or ""
+        bank = boxes.get(("R5", "home"), {}).get("lab") or ""
+        return not bad and "copy · read only" in inv and "born here · stays here, not copied" in bank, {"home box off its writer": bad, "12i labels": (inv, bank)}
+    pp("PP-14 [14.2] a record's home box sits under the card that creates it (centre within its edges); 12i's labels unchanged", pp14)
+
+    def pp15():
+        texts = br.js("""(function(){var out=[];document.querySelectorAll('[data-board="after"] [data-step]').forEach(function(c){
+          c.querySelectorAll('*').forEach(function(e){var t=(e.textContent||'').trim(); if(/^(creates|changes|reads) /.test(t)) out.push(c.getAttribute('data-step')+': '+t.slice(0,40));});});return out;})()""")
+        writes = len([x for x in sa.get("links", []) if x["a"].get("data-link-kind") == "write"])
+        return len(cards) == 9 and writes == 5 and not texts, {"tags": texts[:4], "cards": len(cards), "write lines": writes}
+    pp("PP-15 [14.2] no After card prints a creates, changes or reads tag; the write lines stay 5", pp15)
+
+    def pp16():
+        v = br.js("(function(){var e=document.querySelector('[data-board=\"after\"] [data-box=\"copy\"]'); return e ? getComputedStyle(e).borderTopStyle : null;})()")
+        return v == "dotted", v
+    pp("PP-16 [14.2] a copy box is drawn with a dotted border", pp16)
+
+    def pp17():
+        br.cdp.call("Emulation.setDeviceMetricsOverride", width=1200, height=800, deviceScaleFactor=1, mobile=False)
+        try:
+            time.sleep(0.6)
+            h = br.js("""(function(){var sc=document.querySelector('#board-scroll'); sc.scrollTop=0; sc.scrollLeft=300; return sc.scrollLeft;})()""")
+            time.sleep(0.5)
+            st = br.js("""(function(){var sc=document.querySelector('#board-scroll').getBoundingClientRect();
+              return [sc.left, Array.prototype.map.call(document.querySelectorAll('[data-board="after"] [data-lane]'),function(e){return [e.getAttribute('data-lane'), e.getBoundingClientRect().left];})];})()""")
+            v = br.js("""(function(){var sc=document.querySelector('#board-scroll'); sc.scrollLeft=0; sc.scrollTop=300; return sc.scrollTop;})()""")
+            time.sleep(0.5)
+            sv = br.js("""(function(){var sc=document.querySelector('#board-scroll').getBoundingClientRect(), t=document.querySelector('#top');
+              var ref=Math.max(sc.top, t ? t.getBoundingClientRect().bottom : sc.top);
+              return [ref, Array.prototype.map.call(document.querySelectorAll('[data-board="after"] [data-stage]'),function(e){return [e.getAttribute('data-stage'), e.getBoundingClientRect().top];})];})()""")
+            br.js("(function(){var sc=document.querySelector('#board-scroll'); sc.scrollTop=0; sc.scrollLeft=0;})()")
+        finally:
+            br.cdp.call("Emulation.clearDeviceMetricsOverride")
+            time.sleep(0.4)
+        lanes_off = [(i, round(x - st[0])) for i, x in st[1] if abs(x - st[0]) > 12]
+        stages_off = [(i, round(y - sv[0])) for i, y in sv[1] if abs(y - sv[0]) > 4]
+        return h >= 250 and v >= 100 and st[1] and sv[1] and not lanes_off and not stages_off, \
+            {"scrolled": (h, v), "lane heads off the left edge": lanes_off, "stage heads off the top": stages_off}
+    pp("PP-17 [14.2, lead ruling 2026-12-05] frozen heads: after 300 px sideways each lane head sits within 12 px of the scroller's left; after scrolling down each stage head within 4 px of its top below #top", pp17)
+
+    pp("PP-18 [14.2] #board-fade with data-visible stays (12j)",
+       lambda: br.js("(function(){var f=document.querySelector('#board-fade'); return !!f && ['yes','no'].indexOf(f.getAttribute('data-visible'))>=0;})()"))
+
+    gate_m = next((m for m in mpr.get("machines", []) if m["kind"] == "Gate bot"), {})
+
+    def pp35():
+        ml = [e for e in sa.get("mlanes", []) if e["a"].get("data-machine-lane") == "gate:"]
+        if len(ml) != 1:
+            return False, {"gate: lanes": len(ml), "all machine lanes": [e["a"].get("data-machine-lane") for e in sa.get("mlanes", [])]}
+        h = ml[0]
+        a = h["a"]
+        inside = [sid for sid in PP_GATE if cards.get(sid) and h["r"]["t"] <= cards[sid]["r"]["y"] <= h["r"]["b"] and cards[sid]["a"].get("data-drawn-lane") == "gate:"]
+        persons = [x for x in mb["boards"]["after"]["lanes"] if x["kind"] == "person"]
+        systems = [x for x in mb["boards"]["after"]["lanes"] if x["kind"] == "system"]
+        lr = pp_by(sa, "lanes", "data-lane")
+        last_p = max(lr[x["id"]]["r"]["b"] for x in persons if x["id"] in lr) if all(x["id"] in lr for x in persons) else None
+        first_s = min(lr[x["id"]]["r"]["t"] for x in systems if x["id"] in lr) if systems and all(x["id"] in lr for x in systems) else None
+        between = last_p is not None and first_s is not None and last_p - 1 <= h["r"]["t"] and h["r"]["b"] <= first_s + 1
+        data_ok = all(lane_by_id(mb).get(steps_a[sid]["lane"], {}).get("kind") == "person" for sid in PP_GATE)
+        hands = sorted("%s%s%s" % (x["a"].get("data-hand"), x["a"].get("data-machine") or "", x["a"].get("data-built")) for x in sa.get("hands", []))
+        ok = (a.get("data-machine-kind") == "Gate bot" and a.get("data-machine-n") == str(gate_m.get("n")) and a.get("data-built") == gate_m.get("built")
+              and "data-lane" not in a and "data-hand" not in a and "Gate bot" in h["text"] and sorted(inside) == sorted(PP_GATE) and between and data_ok
+              and hands == sorted(["Watcher1no", "Gate bot2no", "Gate bot2no", "Gate bot2no", "Gate bot2no", "Sessionno"]))
+        return ok, {"head": a, "text": h["text"][:40], "cards inside": inside, "between people and Systems": between, "12f hands": hands}
+    pp("PP-35 [14.4, U52] the four Gate bot steps of Mei and Raj sit in one lane [data-machine-lane=\"gate:\"] (kind, number, built; no data-lane, no data-hand) between the people and the Systems band; 12f holds", pp35)
+
+    def pp36a():
+        c, lr = cards.get("T10"), lane_rect(sa, "L13")
+        head = pp_by(sa, "lanes", "data-lane").get("L13", {}).get("a", {})
+        chan = br.js("(function(){var n=0;document.querySelectorAll('[data-board=\"after\"] *').forEach(function(e){if(e.children.length===0 && (e.textContent||'').trim()==='a message, not a record') n++;});return n;})()")
+        ok = c and lr and lr["t"] <= c["r"]["y"] <= lr["b"] and c["a"].get("data-drawn-lane") == "L13" and head.get("data-machine-kind") == "Watcher" and chan == 0
+        return bool(ok), {"T10": c and (c["a"].get("data-drawn-lane"), round(c["r"]["y"])), "L13 row": lr and (round(lr["t"]), round(lr["b"])), "head": head, "message box": chan}
+    pp("PP-36a [14.4] the Watcher step sits in the row of the channel lane its source names (订单群), whose head gains data-machine-kind=\"Watcher\"; no message box", pp36a)
+
+    def pp37():
+        c = cards.get("T15")
+        return bool(c and c["a"].get("data-drawn-lane") == "L1" == steps_a["T15"]["lane"] and "Session" in [x["a"].get("data-hand") for x in sa.get("hands", [])]), c and c["a"]
+    pp("PP-37 [14.4] a Session step stays in its person's lane: data-drawn-lane equals its lane", pp37)
+
+    def pp38():
+        bad = []
+        for cs, st in ((bcards, steps_b), (cards, steps_a)):
+            for sid, s in st.items():
+                c = cs.get(sid)
+                dl = c and c["a"].get("data-drawn-lane")
+                if not dl or (s.get("hand", "-") in ("-", "", None) and dl != s["lane"]):
+                    bad.append((sid, dl))
+        badge = [x for x in sa.get("hands", []) if not x["a"].get("data-built")]
+        return not bad and len(sa.get("hands", [])) == 6 and not badge, {"drawn lane wrong or missing": bad[:6]}
+    pp("PP-38 [14.4] every card carries data-drawn-lane, equal to its lane for a by-hand step; the hand badges stay on the cards", pp38)
+
+    def pp39():
+        pills = {(p["a"].get("data-pill"), p["a"].get("data-pill-step")): p for p in sa.get("pills", [])}
+        links = sa.get("links", [])
+        duty = {x["a"].get("data-to") for x in links if x["a"].get("data-link-kind") == "duty"}
+        feed_to = [x["a"].get("data-to") for x in links if x["a"].get("data-link-kind") == "feed"]
+        bad = [sid for sid in PP_GATE if (pills.get(("R", sid)) or {}).get("a", {}).get("data-pill-lane") != steps_a[sid]["lane"] or sid not in duty]
+        counts = tuple(len([x for x in links if x["a"].get("data-link-kind") == k]) for k in ("handoff", "write", "feed", "copy"))
+        return not bad and feed_to == ["T10"] and counts == (8, 5, 1, 2), {"R pill or duty line wrong": bad, "feed to": feed_to, "12d counts": counts}
+    pp("PP-39 [14.4] a Gate bot step's R pill sits in its person's lane joined by a duty line; the Watcher's line is the one feed line; 12d's 8, 5, 1, 2 hold", pp39)
+
+    def pp40():
+        pc = {e["a"].get("data-pipe-card"): e for e in sa.get("pipecards", [])}
+        piped = {r["id"] for r in mb["records"] if r["route"] in ("api", "auto-export", "manual-export")}
+        pipes = sa.get("pipes", [])
+        inner = br.js("""(function(){var o={};document.querySelectorAll('[data-board="after"] [data-pipe-card]').forEach(function(c){var p=c.querySelector('[data-pipe]');
+          o[c.getAttribute('data-pipe-card')]=p?[p.getAttribute('data-pipe'),p.getAttribute('data-machine'),p.getAttribute('data-built')]:null;});return o;})()""") or {}
+        copies = sorted(x["a"].get("data-record") for x in sa.get("links", []) if x["a"].get("data-link-kind") == "copy")
+        ok = (set(pc) == piped and all(inner.get(r) and inner[r][0] == r and inner[r][1] and inner[r][2] for r in piped)
+              and not any(e["dataStep"] or e["dataRecord"] for e in pc.values()) and not any(p["inCopy"] for p in pipes) and copies == sorted(piped))
+        return ok, {"pipe cards": sorted(pc), "piped records": sorted(piped), "inner [data-pipe]": inner, "copy lines": copies}
+    pp("PP-40 [14.4] one [data-pipe-card] per piped record, holding its [data-pipe] with number and built mark, never data-step or data-record; copy lines unchanged", pp40)
+
+    pp("PP-47 [14.4] the Before has no [data-machine-lane] (and the After has)",
+       lambda: (len(sb_.get("mlanes", [])) == 0 and len(sa.get("mlanes", [])) > 0, (len(sb_.get("mlanes", [])), len(sa.get("mlanes", [])))))
+
+    def pp48():
+        n = br.js("document.querySelectorAll('#machine-strip [data-machine]').length")
+        f0 = br.js("(function(){var e=document.querySelector('#machine-strip'); return e ? e.getAttribute('data-folded') : null;})()")
+        r = br.rect("#machine-strip", scroll=True)
+        if r and r["w"]:
+            br.click(r["l"] + 24, r["t"] + min(12, r["h"] / 2))
+            time.sleep(0.4)
+        f1 = br.js("(function(){var e=document.querySelector('#machine-strip'); return e ? e.getAttribute('data-folded') : null;})()")
+        if f1 != f0 and r:
+            br.click(r["l"] + 24, r["t"] + min(12, r["h"] / 2))
+            time.sleep(0.3)
+        return n == 3 and f0 in ("yes", "no") and f1 in ("yes", "no") and f0 != f1, {"machines": n, "folded before and after a click": (f0, f1)}
+    pp("PP-48 [14.4] the machine strip still lists 3 machines (12g) and a click on its head flips data-folded", pp48)
+
+    def pp51():
+        duty = mpr.get("duty") or {}
+        lg = lang()
+        if lg not in ("en", "zh") or not duty:
+            return False, {"lang": lg, "printed.duty": bool(duty)}
+        bad = []
+        rp = {p["a"].get("data-pill-step") for p in sa.get("pills", []) if p["a"].get("data-pill") == "R"}
+        outside = {sid for sid, c in cards.items() if c["a"].get("data-drawn-lane") != steps_a[sid]["lane"]}
+        for p in sa.get("pills", []):
+            kind, sid = p["a"].get("data-pill"), p["a"].get("data-pill-step")
+            if kind in ("R", "A"):
+                want = ((duty.get(sid) or {}).get(kind.lower()) or {}).get(lg)
+                if not want or p["lab"] not in (want, want.split(" · ")[0]):
+                    bad.append((sid, kind, p["lab"], want))
+        foot = [sid for sid in steps_a if sid not in outside and not duty_says(sid, "r", duty_txt.get(sid))]
+        i_pill = any(p["a"].get("data-pill") == "I" and p["a"].get("data-pill-step") == "T11" and p["a"].get("data-pill-lane") == "L3" for p in sa.get("pills", []))
+        return bool(outside) and rp == outside and not bad and not foot and i_pill, \
+            {"lang": lg, "R pills": sorted(rp), "cards drawn outside their R's lane": sorted(outside), "label not printed.duty's": bad[:4],
+             "own-lane cards without R words in the foot": foot, "I pill of T11 in Raj's lane": i_pill}
+    pp("PP-51a [14.5, 14.15] R pills exist exactly for cards drawn outside their R's lane; every R and A pill and every card foot's R words are printed.duty's for the page's language; an I pill sits in the named person's lane", pp51)
+
+    def pp51c():
+        if not br.js("!!document.querySelector('#raci-toggle')"):
+            return False, "no #raci-toggle"
+        br.click_el("#raci-toggle")
+        time.sleep(0.5)
+        shown = br.js("""Array.prototype.filter.call(document.querySelectorAll('[data-board="after"] [data-pill]'),function(p){var c=getComputedStyle(p);
+           return c.display!=='none'&&c.visibility!=='hidden'&&p.getBoundingClientRect().width>0;}).map(function(p){return p.getAttribute('data-pill')+p.getAttribute('data-pill-step');})""") or []
+        br.click_el("#raci-toggle")
+        time.sleep(0.4)
+        machine = ["R" + sid for sid in PP_GATE + ["T10"]]
+        return sorted(shown) == sorted(machine), {"shown with the toggle off": sorted(shown), "want": sorted(machine)}
+    pp("PP-51c [14.5, U52] #raci-toggle hides the pills, but the R pill of a card drawn in a machine lane stays", pp51c)
+
+    def pp52(snap, bd):
+        own = [e["a"].get("data-lane") for e in snap.get("lanes", []) if e["a"].get("data-owner") == "yes"]
+        return own == [bd["meta"]["owner_lane"]], own
+    pp("PP-52a [14.6] the vault Before and After each have exactly one [data-lane][data-owner=\"yes\"], meta.owner_lane",
+       lambda: (pp52(sb_, mb)[0] and pp52(sa, mb)[0], (pp52(sb_, mb)[1], pp52(sa, mb)[1])))
+
+    def pp53a():
+        lanes = pp_by(sa, "lanes", "data-lane")
+        roles = br.js("""(function(){var o={};document.querySelectorAll('[data-board="after"] [data-lane]').forEach(function(h){var r=h.querySelector('[data-role]');
+          o[h.getAttribute('data-lane')]=r?r.getAttribute('data-role'):null;});return o;})()""") or {}
+        bad = [(x["id"], roles.get(x["id"]), x.get("role")) for x in mb["boards"]["after"]["lanes"] if x["kind"] == "person" and roles.get(x["id"]) != (x.get("role") or "")]
+        return bool(lanes) and not bad, bad
+    pp("PP-53a [14.6] with a vault each person lane head shows its stored role as [data-role]", pp53a)
+
+    def pp28b():
+        sel = A + '[data-grip="S7"]'
+        r = br.rect(sel, scroll=True)
+        if not r:
+            return False, "no [data-grip=\"S7\"] on the filed map"
+        w0 = br.js("document.querySelector('[data-board=\"after\"] [data-stage=\"S7\"]').getAttribute('data-width')")
+        br.drag((r["x"], r["y"]), (r["x"] + 80, r["y"]))
+        time.sleep(0.5)
+        w1 = br.js("document.querySelector('[data-board=\"after\"] [data-stage=\"S7\"]').getAttribute('data-width')")
+        net = br.js("(performance.getEntriesByType('resource')||[]).map(function(e){return e.name;}).filter(function(n){return n.indexOf('file:')!==0;})")
+        return w0 is not None and w1 is not None and float(w1) > float(w0) and not net, {"data-width": (w0, w1), "network": net}
+    pp("PP-28b [14.3] on the filed map a grip drag widens the stage for that view and the page sends nothing", pp28b)
+
+    def pp56a():
+        br.click_el('#lang-toggle [data-l="en"]')
+        time.sleep(0.4)
+        en = br.js("Array.prototype.map.call(document.querySelectorAll('#view-toggle [data-v]'),function(b){return b.textContent.trim();})")
+        br.click_el('#lang-toggle [data-l="zh"]')
+        time.sleep(0.4)
+        zh = br.js("Array.prototype.map.call(document.querySelectorAll('#view-toggle [data-v]'),function(b){return b.textContent.trim();})")
+        counts = br.js("[(document.querySelector('#built-count')||{}).textContent, (document.querySelector('#landed-count')||{}).textContent]")
+        ok = en and zh and len(en) == 2 and all(pp_cjk(z) and z != e for z, e in zip(zh, en)) and "0 of 3" in (counts[0] or "") and "3 of 9" in (counts[1] or "")
+        return bool(ok), {"en": en, "zh": zh, "counts in zh": counts}
+    pp("PP-56a [14.7] switched to zh the Before and After buttons read in Chinese, and #built-count still holds 0 of 3 and #landed-count 3 of 9", pp56a)
+
+    # ---- the filed width page --------------------------------------------------------------------------
+    def pp29b():
+        page = state.get("width_page")
+        if not page or not os.path.isfile(page):
+            return False, "no width page rendered"
+        br.goto(pp_url(page, "#after"))
+        w = br.js("(function(){var e=document.querySelector('[data-board=\"after\"] [data-stage=\"S7\"]'); return e ? e.getAttribute('data-width') : null;})()")
+        return w == "333", w
+    pp("PP-29b [14.3] the filed page drawn from a board with layout.width shows that data-width on the stage head", pp29b)
+
+    # ---- the filed no-vault page -----------------------------------------------------------------------
+    br.goto(pp_url(fnv, "#after"))
+    sn = br.snap("after")
+
+    def pp34():
+        dom = br.js("document.querySelectorAll('[data-machine-lane]').length")
+        return dom == 0 and "data-machine-lane" not in read(fnv) and len(sa.get("mlanes", [])) > 0, {"no-vault DOM": dom, "vault page machine lanes": len(sa.get("mlanes", []))}
+    pp("PP-34 [14.4] a page with no vault has no [data-machine-lane] in its DOM or its file (the vault page has them)", pp34)
+
+    def pp09():
+        nv = legend_text()
+        return bool(vault_legend) and bool(nv) and not vault_leaks(nv), {"vault legend": vault_legend, "no-vault legend": nv}
+    pp("PP-09 [14.1] #legend names the line kinds on both pages; with no vault its text holds no vault word", pp09)
+
+    pp("PP-52b [14.6] the no-vault After has exactly one [data-lane][data-owner=\"yes\"], meta.owner_lane", lambda: pp52(sn, nv_block["board"]))
+
+    def pp53c():
+        n = br.js("document.querySelectorAll('[data-role]').length")
+        return n == 0 and len(sa.get("roles", [])) > 0, {"no-vault [data-role]": n, "vault [data-role]": len(sa.get("roles", []))}
+    pp("PP-53c [14.6] without a vault no lane shows a role label (with a vault they do)", pp53c)
+
+    def pp58b():
+        if not br.js("!!document.querySelector('#lang-toggle [data-l=\"zh\"]')"):
+            return False, "no language switch on the no-vault page"
+        br.click_el('#lang-toggle [data-l="zh"]')
+        time.sleep(0.4)
+        zh = br.js("Array.prototype.map.call(document.querySelectorAll('#view-toggle [data-v]'),function(b){return b.textContent.trim();})") or []
+        body = br.js("document.documentElement.outerHTML") or ""
+        return all(pp_cjk(z) for z in zh) and zh and not pp_leaks(body), {"buttons": zh, "words": pp_leaks(body)}
+    pp("PP-58b [14.7] the no-vault page in Chinese has Chinese chrome and still no vault word, Chinese machine words included", pp58b)
+
+    def pp03c():
+        st = br.js("(function(){var r=document.querySelector('#board-scroll').getBoundingClientRect(); return [r.top, r.bottom, innerHeight, document.querySelectorAll('#machine-strip [data-machine]').length];})()")
+        return st[3] == 0 and st[1] >= st[2] - 2 and (st[1] - st[0]) >= 0.85 * st[2], st
+    pp("PP-03c [14.1, 13f] with zero machines the board scroller still fills the window", pp03c)
+
+    # ---- live page A: the main board, Before locked, After open ----------------------------------------
+    live = copy.deepcopy(main_block["board"])
+    DA = pp_folder(os.path.join(P, "live-a"), live, stage=5, locked={"before": True, "after": False})
+    sa_srv = Server(DA, env)
+    servers.append(sa_srv)
+    sa_srv.start()
+    quiet(DA)
+    url_a = "http://127.0.0.1:%d/?key=%s#after" % (sa_srv.port, sa_srv.key)
+    br.goto(url_a, ready="document.querySelector('[data-board=\"after\"] [data-step=\"T10\"]')")
+    live_lang = lang()
+    pp("PP-55b [14.7] the live page opened with an empty store has html[data-lang=\"en\"]", lambda: (live_lang == "en", live_lang))
+    pp("PP-54b [14.7] the live page holds #lang-toggle [data-l=en|zh] too, not marked live",
+       lambda: br.js("(function(){var t=document.querySelector('#lang-toggle'); return !!t && !!t.querySelector('[data-l=\"en\"]') && !!t.querySelector('[data-l=\"zh\"]') && !t.closest('[data-shape=\"live\"]');})()"))
+
+    srv = sa_srv
+    sboard = lambda: srv.board()["board"]  # noqa: E731
+    srev = lambda: srv.board()["rev"]  # noqa: E731
+    hist = lambda: load(os.path.join(DA, "board.json")).get("history") or []  # noqa: E731
+    astep = lambda sid: step_of(sboard(), sid)  # noqa: E731
+
+    def at(stage, lane=None, mlane=None):
+        """The point where a stage's column meets a lane's row, from the heads (as 12q does)."""
+        s = br.rect(A + '[data-stage="%s"]' % stage)
+        row = br.rect(A + ('[data-machine-lane="%s"]' % mlane if mlane is not None else '[data-lane="%s"]' % lane))
+        if not s or not row:
+            raise RuntimeError("no head for %s / %s" % (stage, lane or mlane))
+        return s["x"], row["y"]
+
+    def card_pt(sid, sel=None):
+        r = br.rect(sel or (A + '[data-step="%s"]' % sid), scroll=True)
+        if not r:
+            raise RuntimeError("no card %s" % sid)
+        return r["x"], r["y"]
+
+    def pp24():
+        has = br.js("(function(){var c=document.querySelector('#add-capsule'); if(!c) return null; var o={}; c.querySelectorAll('[data-add]').forEach(function(b){o[b.getAttribute('data-add')]=1;});"
+                    " return [Object.keys(o).sort(), c.getAttribute('data-shape') || (c.closest('[data-shape=\"live\"]') ? 'live' : '')];})()")
+        if not has:
+            return False, "no #add-capsule on the live page"
+        n0 = len(sboard()["boards"]["after"]["stages"])
+        br.click_el('#add-capsule [data-add="stage"]')
+        time.sleep(0.5)
+        br.type("新阶段甲")
+        br.key("Enter")
+        ok = wait_until(lambda: any(s["name"] == "新阶段甲" for s in sboard()["boards"]["after"]["stages"]), 6)
+        n1 = len(sboard()["boards"]["after"]["stages"])
+        return bool(ok) and n1 == n0 + 1 and has[0] == ["person", "record", "stage", "system"] and has[1] == "live" and not filed_live_bits[0] and filed_live_bits[1] == 0, \
+            {"buttons, shape": has, "stages": (n0, n1), "filed map capsule": filed_live_bits[:2]}
+    pp("PP-24 [14.3] the live After has #add-capsule (person, system, stage, record; live only, absent from the filed map); add stage, a name, Enter: one more stage", pp24)
+
+    def pp21():
+        sel = A + '[data-cell="L4|S6"]'
+        attrs = br.js("(function(){var e=document.querySelector(%s); return e ? e.getAttribute('data-vacant') : null;})()" % json.dumps(sel))
+        if attrs != "yes":
+            return False, {"[data-cell=\"L4|S6\"] data-vacant": attrs}
+        r0, n0 = srev(), len(sboard()["boards"]["after"]["steps"])
+        br.click_el(sel, dbl=True)
+        time.sleep(0.5)
+        br.key("Escape")
+        time.sleep(1.0)
+        r1 = srev()
+        br.click_el(sel, dbl=True)
+        time.sleep(0.5)
+        br.type("补一张卡")
+        br.key("Enter")
+        new = wait_until(lambda: next((s for s in sboard()["boards"]["after"]["steps"] if s["text"] == "补一张卡"), None), 6)
+        return r1 == r0 and new and new["lane"] == "L4" and new["stage"] == "S6" and srev() == r0 + 1 and len(sboard()["boards"]["after"]["steps"]) == n0 + 1, \
+            {"rev after Escape": (r0, r1), "new step": new and (new["lane"], new["stage"])}
+    pp("PP-21 [14.3] a vacant person cell: double click then Escape sends nothing; double click, words, Enter adds one step in that lane and stage", pp21)
+
+    def pp23():
+        sel = A + '[data-stage="S9"][data-edit="stage-name"], ' + A + '[data-stage="S9"] [data-edit="stage-name"]'
+        if not br.rect(sel):
+            return False, "no [data-edit=\"stage-name\"] on stage S9"
+        br.click_el(sel, dbl=True)
+        time.sleep(0.4)
+        br.select_all()
+        br.type("开票改名")
+        br.key("Enter")
+        ok = wait_until(lambda: next(s["name"] for s in sboard()["boards"]["after"]["stages"] if s["id"] == "S9") == "开票改名", 6)
+        r0 = srev()
+        time.sleep(0.6)
+        br.click_el(sel, dbl=True)
+        time.sleep(0.4)
+        br.type("不该存下")
+        br.key("Escape")
+        time.sleep(1.0)
+        return bool(ok) and srev() == r0, {"renamed": ok, "rev after Escape": (r0, srev())}
+    pp("PP-23 [14.3] double click a stage name, type, Enter: the server holds the new name; Escape on a second try sends nothing", pp23)
+
+    def pp32():
+        if not br.rect('[data-edit="title"]'):
+            return False, "no [data-edit=\"title\"]"
+        br.click_el('[data-edit="title"]', dbl=True)
+        time.sleep(0.4)
+        br.select_all()
+        br.type("接单到收款 新版")
+        br.key("Enter")
+        ok = wait_until(lambda: sboard()["meta"].get("title") == "接单到收款 新版", 6)
+        return bool(ok), sboard()["meta"].get("title")
+    pp("PP-32 [14.3] the title is edited in place ([data-edit=\"title\"]) and sends set on meta.title", pp32)
+
+    def pp33():
+        r0 = srev()
+        sel = A + '[data-lane="L3"] [data-edit="lane-name"]'
+        br.click_el(sel if br.rect(sel) else A + '[data-lane="L3"]')
+        time.sleep(0.8)
+        lens = br.js("""(function(){var o={};document.querySelectorAll('[data-board="after"] [data-step]').forEach(function(c){o[c.getAttribute('data-step')]=c.getAttribute('data-lens');});return o;})()""") or {}
+        br.click_el(sel if br.rect(sel) else A + '[data-lane="L3"]')
+        time.sleep(0.8)
+        cleared = br.js("document.querySelectorAll('[data-board=\"after\"] [data-step][data-lens=\"on\"], [data-board=\"after\"] [data-step][data-lens=\"dim\"]').length")
+        bd = sboard()["boards"]["after"]
+        name = next(x["name"] for x in bd["lanes"] if x["id"] == "L3")
+        names = lambda v: [x.strip().lower() for x in re.split(r"[,，、]", v or "") if x.strip()]  # noqa: E731
+        holds = {s["id"]: s["lane"] == "L3" or name.lower() in names(s.get("A")) + names(s.get("C")) + names(s.get("I")) for s in bd["steps"]}
+        wrong = [sid for sid, h in holds.items() if lens.get(sid) != ("on" if h else "dim")]
+        on = [sid for sid, h in holds.items() if h]
+        return bool(on) and len(on) < len(holds) and not wrong and cleared == 0 and srev() == r0, {"wrong lens": wrong, "holds a role (R, A, C or I)": on, "left lit after a second click": cleared}
+    pp("PP-33 [14.3] a click on Raj's lane name lights every card he holds a role on (R lane, A, C or I, from the board) and dims the rest; a second click clears it; rev unchanged", pp33)
+
+    # a real card move: lift, hot cell, settle, then undo and redo
+    samples = {}
+
+    def pp20():
+        o = astep("T17")
+        orig = (o["lane"], o["stage"], sboard()["boards"]["after"]["layout"]["slot"].get("T17"))
+        samples["orig"] = orig
+        a = card_pt("T17")
+        b = at("S10", lane="L1")
+        mid = br.drag(a, b, mid=lambda: br.js("[document.querySelectorAll('[data-dragging=\"yes\"]').length, document.querySelectorAll('[data-hot=\"yes\"]').length]"))
+        seen = []
+        for _ in range(30):
+            v = br.js("(function(){var e=document.querySelector('[data-board=\"after\"] [data-step=\"T17\"]'); if(!e) return null; var c=getComputedStyle(e); return [c.transitionProperty, c.transitionDuration];})()")
+            if v:
+                seen.append(v)
+            time.sleep(0.04)
+        samples["move"] = seen
+        moved = wait_until(lambda: astep("T17")["lane"] == "L1" and astep("T17")["stage"] == "S10", 8)
+        time.sleep(0.6)
+        after = br.js("[document.querySelectorAll('[data-dragging=\"yes\"]').length, document.querySelectorAll('[data-hot=\"yes\"]').length]")
+        return bool(moved) and mid == [1, 1] and after == [0, 0], {"during (dragging, hot)": mid, "after": after, "moved": moved}
+    pp("PP-20 [14.3] during a real mouse drag one card is [data-dragging=\"yes\"] and one cell [data-hot=\"yes\"]; after release neither; the move lands", pp20)
+
+    def pp05b():
+        secs = [pp_transform_secs(p, d) for p, d in samples.get("move", [])]
+        hit = [s for s in secs if s is not None and 0 < s <= 0.4]
+        return bool(hit), {"transform seconds seen during the settle": sorted(set(x for x in secs if x is not None))[:6], "samples": len(secs)}
+    pp("PP-05b [14.1] after a move the card's computed transition includes transform, at most 400 ms, during the settle", pp05b)
+
+    def pp30():
+        if not br.rect("#undo-btn") or not br.rect("#redo-btn"):
+            return False, "no #undo-btn / #redo-btn on the live page"
+        orig = samples.get("orig")
+        br.click_el("#undo-btn")
+        back = wait_until(lambda: (astep("T17")["lane"], astep("T17")["stage"], sboard()["boards"]["after"]["layout"]["slot"].get("T17")) == orig, 8)
+        br.click_el("#redo-btn")
+        fwd = wait_until(lambda: astep("T17")["lane"] == "L1" and astep("T17")["stage"] == "S10", 8)
+        return bool(back) and bool(fwd) and filed_live_bits[2] is False and filed_live_bits[3] is False, \
+            {"undo restored lane, stage, slot": back, "redo": fwd, "filed map has undo or redo": filed_live_bits[2:]}
+    pp("PP-30 [14.3] after a real mouse move, #undo-btn restores the step's lane, stage and slot on the server and #redo-btn puts the move back (live only)", pp30)
+
+    def pp31_05a():
+        en0 = br.js("(function(){var b=document.querySelector('#undo-btn'); return !!b && !b.disabled;})()")
+        rc_, o_ = run([STUDIO_PY, "apply", "--dir", DA, "--rev", str(srev()), json.dumps([{"op": "set", "id": "T13", "field": "text", "value": "会话改了这张卡的字"}])], env=env)
+        t0 = time.time()
+        flash = wait_until(lambda: br.js("!!document.querySelector('[data-board=\"after\"] [data-step=\"T13\"][data-flash=\"yes\"]')"), 3, 0.1)
+        t_flash = time.time() - t0
+        dis = wait_until(lambda: br.js("(function(){var b=document.querySelector('#undo-btn'); return !!b && b.disabled;})()"), 4, 0.2)
+        gone = wait_until(lambda: br.js("!document.querySelector('[data-board=\"after\"] [data-step=\"T13\"][data-flash=\"yes\"]')"), max(0.5, 6 - (time.time() - t0)), 0.1)
+        quiet(DA)
+        samples["flash"] = (bool(flash), round(t_flash, 2), bool(gone) and bool(flash))
+        return rc_ == 0 and en0 and bool(dis), {"undo enabled before": en0, "disabled after the session's apply": dis, "apply": o_[-120:]}
+    pp("PP-31a [14.3] after a session apply arrives, #undo-btn is disabled (it was enabled before)", pp31_05a)
+    pp("PP-05a [14.1] a card the session changed carries data-flash=\"yes\" within 3 s and loses it within 6 s",
+       lambda: (samples.get("flash", (False,))[0] and samples["flash"][2], samples.get("flash")))
+
+    def drop_check(sid, a, b, want, no_lane_field=True):
+        r0, h0 = srev(), len(hist())
+        br.drag(a, b)
+        ok = wait_until(lambda: all(astep(sid).get(k, "") == v for k, v in want.items()), 8)
+        time.sleep(0.4)
+        h = hist()
+        fields = (h[-1].get("fields") or []) if len(h) > h0 else []
+        s = astep(sid)
+        res = {"step": {k: s.get(k) for k in ("lane", "stage", "hand", "hand_name", "batch")}, "rev": (r0, srev()), "fields": fields}
+        good = bool(ok) and srev() == r0 + 1 and len(h) == h0 + 1
+        if no_lane_field:
+            good = good and "%s.hand" % sid in fields and "%s.hand_name" % sid in fields and "%s.lane" % sid not in fields
+        return good, res
+
+    def pp41():
+        lane0 = astep("T16")["lane"]
+        return drop_check("T16", card_pt("T16"), at("S9", mlane="gate:"), {"hand": "Gate bot", "hand_name": "", "lane": lane0})
+    pp("PP-41 [14.4] a card dropped on the Gate bot lane in its own stage: one call setting hand and hand_name, lane kept, nothing about lane in the history", pp41)
+
+    def pp42():
+        lane0 = astep("T13")["lane"]
+        return drop_check("T13", card_pt("T13"), at("S8", lane="L12"), {"hand": "Watcher", "hand_name": "WhatsApp", "lane": lane0})
+    pp("PP-42 [14.4] a card dropped on a channel lane in its own stage: hand Watcher, hand_name the lane's name, lane kept", pp42)
+
+    def pp43():
+        ok, res = drop_check("T12", card_pt("T12"), at("S7", lane="L1"), {"hand": "-", "hand_name": "", "lane": "L1", "stage": "S7"}, no_lane_field=False)
+        return ok, res
+    pp("PP-43 [14.4] a card dragged out of the Gate bot lane into a person lane: one call, hand -, hand_name empty, lane the one dropped on", pp43)
+
+    def pp45():
+        psel = A + '[data-pill="R"][data-pill-step="T18"]'
+        if not br.rect(psel):
+            return False, "no R pill for T18"
+        return drop_check("T18", card_pt("T18", psel), (br.rect(psel)["x"], at("S10", lane="L4")[1]), {"lane": "L4", "stage": "S10", "hand": "Gate bot"}, no_lane_field=False)
+    pp("PP-45 [14.4] dragging a step's R pill into another person's lane sends one move: the lane changes, the hand does not", pp45)
+
+    def pp46():
+        lane0 = astep("T11")["lane"]
+        return drop_check("T11", card_pt("T11"), at("S8", mlane="gate:"), {"lane": lane0, "stage": "S8", "hand": "Gate bot", "hand_name": ""}, no_lane_field=False)
+    pp("PP-46 [14.4] a drag inside the Gate bot lane to another stage: lane, hand and hand_name unchanged, stage the one dropped on", pp46)
+
+    def pp31b():
+        en0 = br.js("(function(){var b=document.querySelector('#undo-btn'); return !!b && !b.disabled;})()")
+        gone_id = next((s["id"] for s in sboard()["boards"]["after"]["steps"] if s["text"] == "补一张卡"), "T17")
+        br.click_el(A + '[data-step="%s"]' % gone_id)
+        time.sleep(0.5)
+        if not br.rect('#insp [data-do="remove"]'):
+            return False, "no #insp [data-do=\"remove\"] for the selected step"
+        br.click_el('#insp [data-do="remove"]')
+        time.sleep(0.4)
+        native = False
+        with contextlib.suppress(Exception):
+            br.cdp.call("Page.handleJavaScriptDialog", accept=False)   # a native confirm is PP-10's failure, never accepted here
+            native = True
+        if native:
+            return False, "a native dialog opened instead of the page's popover"
+        if not br.wait("!!document.querySelector('.pop[role=\"dialog\"] [data-pop=\"yes\"]')", 4):
+            return False, "no popover .pop[role=dialog] [data-pop=yes] after the remove control"
+        br.click_el('.pop[role="dialog"] [data-pop="yes"]')
+        gone = wait_until(lambda: astep(gone_id) is None, 6)
+        dis = wait_until(lambda: br.js("(function(){var b=document.querySelector('#undo-btn'); return !!b && b.disabled;})()"), 4, 0.2)
+        return bool(en0) and bool(gone) and bool(dis), {"undo enabled before": en0, "step removed": gone, "undo disabled after": dis}
+    pp("PP-31b [14.3, 14.12] after removing one step through #insp [data-do=\"remove\"] and the popover's [data-pop=\"yes\"], #undo-btn is disabled (it was enabled before)", pp31b)
+
+    def pp22():
+        order0 = list(sboard()["boards"]["after"]["layout"]["order"]["stages"])
+        first, second = order0[0], order0[1]
+        r0, h0 = srev(), len(hist())
+        s1, s2 = br.rect(A + '[data-stage="%s"]' % first, scroll=True), br.rect(A + '[data-stage="%s"]' % second)
+        br.drag((s2["x"], s2["y"]), (s1["l"] + 6, s1["y"]), steps=20)
+        ok = wait_until(lambda: sboard()["boards"]["after"]["layout"]["order"]["stages"].index(second) < sboard()["boards"]["after"]["layout"]["order"]["stages"].index(first), 8)
+        time.sleep(0.4)
+        return bool(ok) and srev() == r0 + 1 and len(hist()) == h0 + 1, {"order": (order0, sboard()["boards"]["after"]["layout"]["order"]["stages"]), "rev": (r0, srev())}
+    pp("PP-22 [14.3] a real mouse drags the second stage head left of the first: one reorder, the server's order shows the swap", pp22)
+
+    def pp25():
+        sel = A + '[data-grip="S8"]'
+        r = br.rect(sel, scroll=True)
+        if not r:
+            return False, "no [data-grip=\"S8\"]"
+        w0 = br.js("document.querySelector('[data-board=\"after\"] [data-stage=\"S8\"]').getAttribute('data-width')")
+        r0, h0 = srev(), len(hist())
+        br.drag((r["x"], r["y"]), (r["x"] + 80, r["y"]), steps=20)
+        ok = wait_until(lambda: (sboard()["boards"]["after"]["layout"].get("width") or {}).get("S8"), 8)
+        time.sleep(0.5)
+        w1 = br.js("document.querySelector('[data-board=\"after\"] [data-stage=\"S8\"]').getAttribute('data-width')")
+        stored = (sboard()["boards"]["after"]["layout"].get("width") or {}).get("S8")
+        return bool(ok) and w0 and w1 and float(w1) > float(w0) and stored == int(float(w1)) and srev() == r0 + 1 and len(hist()) == h0 + 1, \
+            {"data-width": (w0, w1), "stored": stored, "rev": (r0, srev())}
+    pp("PP-25 [14.3] a real mouse drags a stage grip 80 px right: data-width grows, layout.width holds the new number, one history entry", pp25)
+
+    def pp28a():
+        br.click_el('#view-toggle [data-v="before"]')
+        time.sleep(0.6)
+        sel = '[data-board="before"] [data-grip="S2"]'
+        r = br.rect(sel, scroll=True)
+        try:
+            if not r:
+                return False, "no [data-grip=\"S2\"] on the locked Before"
+            w0 = br.js("document.querySelector('[data-board=\"before\"] [data-stage=\"S2\"]').getAttribute('data-width')")
+            r0 = srev()
+            br.drag((r["x"], r["y"]), (r["x"] + 80, r["y"]), steps=20)
+            time.sleep(1.5)
+            w1 = br.js("document.querySelector('[data-board=\"before\"] [data-stage=\"S2\"]').getAttribute('data-width')")
+            return w0 is not None and w1 is not None and float(w1) > float(w0) and srev() == r0, {"data-width": (w0, w1), "rev": (r0, srev())}
+        finally:
+            br.click_el('#view-toggle [data-v="after"]')
+            time.sleep(0.6)
+    pp("PP-28a [14.3] on the locked Before a grip drag widens the stage for the view and sends nothing (rev unchanged)", pp28a)
+
+    def pp06b():
+        br.media(prefers_reduced_motion="reduce")
+        try:
+            time.sleep(0.3)
+            a = card_pt("T15")
+            b = at("S9", lane="L4")
+            br.drag(a, b)
+            seen = []
+            for _ in range(25):
+                v = br.js("(function(){var e=document.querySelector('[data-board=\"after\"] [data-step=\"T15\"]'); if(!e) return null; return getComputedStyle(e).transitionDuration;})()")
+                if v:
+                    seen.append(max(pp_secs(x) for x in v.split(",")))
+                time.sleep(0.04)
+            moved = wait_until(lambda: astep("T15")["lane"] == "L4", 8)
+        finally:
+            br.media()
+        normal = [pp_transform_secs(p, d) for p, d in samples.get("move", [])]
+        return bool(moved) and seen and max(seen) <= 0.01 and any(x and x > 0.01 for x in normal), {"reduced": sorted(set(seen))[:4], "normal transform": sorted(set(x for x in normal if x))[:4]}
+    pp("PP-06b [14.1] with reduced motion emulated a moved card's transition lasts 0.01 s or less (and more without it)", pp06b)
+
+    def pp55d():
+        br.click_el('#lang-toggle [data-l="zh"]')
+        time.sleep(0.4)
+        br.reload(ready="document.querySelector('[data-board=\"after\"] [data-step]')")
+        got = lang()
+        with contextlib.suppress(Exception):
+            br.click_el('#lang-toggle [data-l="en"]')
+        return got == "zh", got
+    pp("PP-55d [14.7] on the live page a clicked language survives a reload", pp55d)
+    sa_srv.stop()
+
+    # ---- live page B: a floor, a note, an unverified record, a long step, a Watcher with no lane ----------
+    bb = fixture_board(os.path.join(FX, "rules", "CONFIRM-STAFF.trip.json"))
+    bb["records"][0]["unverified"] = True
+    next(s for s in bb["boards"]["after"]["steps"] if s["id"] == "T4")["text"] = PP_LONG
+    DB = pp_folder(os.path.join(P, "live-b"), bb, stage=5, locked={"before": True, "after": False})
+    sb_srv = Server(DB, env)
+    servers.append(sb_srv)
+    sb_srv.start()
+    quiet(DB)
+    br.goto("http://127.0.0.1:%d/?key=%s#after" % (sb_srv.port, sb_srv.key), ready="document.querySelector('[data-board=\"after\"] [data-step=\"T3\"]')")
+    with contextlib.suppress(Exception):
+        br.click_el('#lang-toggle [data-l="en"]')
+        time.sleep(0.3)
+    found = sb_srv.board()["findings"]
+    F = [f for f in found if not f.get("board") or f.get("board") in ("after", "both")]
+    marks = br.js("""Array.prototype.map.call(document.querySelectorAll('[data-board="after"] [data-finding]'),function(e){
+       return [e.getAttribute('data-finding'), e.getAttribute('data-target'), e.getAttribute('data-severity'), (e.textContent||'').trim()];})""") or []
+    rows = br.js("""Array.prototype.map.call(document.querySelectorAll('[data-list-finding]'),function(e){
+       return [e.getAttribute('data-list-finding'), e.getAttribute('data-list-target'), (e.textContent||'').trim(), e.hasAttribute('data-finding')];})""") or []
+    outside = br.js("Array.prototype.filter.call(document.querySelectorAll('[data-finding]'),function(e){return !e.closest('[data-board]');}).length")
+
+    def pp59():
+        bad = [m for m in marks if len(m[3]) > 2 or m[2] not in ("floor", "warn")]
+        conf = any(m[0] == "CONFIRM-STAFF" and m[1] == "T3" for m in marks)
+        return conf and not bad, {"marks with words or no floor/warn severity": bad[:3], "CONFIRM-STAFF on T3": conf}
+    pp("PP-59 [14.8] a floor or warn finding is a mark on the board with at most one symbol of text and data-severity; CONFIRM-STAFF on T3 is one (12r)", pp59)
+
+    def pp60():
+        bad = []
+        for f in F:
+            if f["severity"] in ("floor", "warn"):
+                nm = len([m for m in marks if m[0] == f["rule"] and m[1] == f.get("target")])
+                nr = len([r for r in rows if r[0] == f["rule"] and r[1] == f.get("target")])
+                if (nm, nr) != (1, 1):
+                    bad.append((f["rule"], f.get("target"), nm, nr))
+        return len(rows) == len(F) and not bad and outside == 0 and not any(r[3] for r in rows) and any(f["severity"] == "floor" for f in F), \
+            {"panel rows": len(rows), "server findings": len(F), "not once each": bad, "data-finding outside a board": outside}
+    pp("PP-60 [14.8] the panel lists every finding of the After once ([data-list-finding], never data-finding); each floor and warn has one mark and one row", pp60)
+
+    def pp61():
+        notes = [f for f in F if f["severity"] == "note"]
+        on_board = [m for m in marks if RULE_SEVERITY.get(m[0]) == "note"]
+        in_panel = [f for f in notes if any(r[0] == f["rule"] and r[1] == f.get("target") for r in rows)]
+        return bool(notes) and not on_board and len(in_panel) == len(notes), {"note marks on the board": on_board, "notes in the panel": (len(in_panel), len(notes))}
+    pp("PP-61 [14.8] a note finding has a panel row and no mark on the board", pp61)
+
+    pp("PP-62 [14.8, U51] an unverified record's home box holds [data-flag=\"unverified\"]",
+       lambda: br.js("!!document.querySelector('[data-board=\"after\"] [data-record=\"R1\"][data-box=\"home\"] [data-flag=\"unverified\"]')"))
+
+    def pp19():
+        st = br.js("""Array.prototype.map.call(document.querySelectorAll('[data-board="after"] [data-step]'),function(c){return [c.getAttribute('data-step'), c.scrollHeight, c.clientHeight, (c.textContent||'').length];})""") or []
+        long_ = [x for x in st if x[0] == "T4" and x[3] >= 200]
+        over = [x for x in st if x[1] > x[2] + 1]
+        return bool(long_) and not over, {"overflowing": over, "the 200 character step": long_}
+    pp("PP-19 [14.2] with a step of 200 characters no card's scrollHeight exceeds its clientHeight", pp19)
+
+    def pp36b():
+        s = br.snap("after")
+        c = pp_by(s, "steps", "data-step").get("T3")
+        lr = lane_rect(s, "L2")
+        badge = br.js("!!document.querySelector('[data-board=\"after\"] [data-step=\"T3\"] [data-hand=\"Watcher\"]')")
+        return bool(c and lr and c["a"].get("data-drawn-lane") == "L2" and lr["t"] <= c["r"]["y"] <= lr["b"] and badge), c and c["a"]
+    pp("PP-36b [14.4] a Watcher whose source names no lane (the 12q fixture) stays in its person lane with its hand badge", pp36b)
+
+    def pp56b():
+        f = next((x for x in F if x["rule"] == "CONFIRM-STAFF"), None)
+        sel = '[data-list-finding="CONFIRM-STAFF"][data-list-target="T3"]'
+        if not f or not br.rect(sel):
+            return False, "no panel row for CONFIRM-STAFF on T3"
+        br.click_el('#lang-toggle [data-l="zh"]')
+        time.sleep(0.5)
+        zh = br.js("(document.querySelector(%s)||{}).textContent" % json.dumps(sel)) or ""
+        br.click_el('#lang-toggle [data-l="en"]')
+        time.sleep(0.5)
+        en = br.js("(document.querySelector(%s)||{}).textContent" % json.dumps(sel)) or ""
+        return f["zh"] in zh and f["en"] in en and f["zh"] != f["en"], {"zh row": zh[:80], "en row": en[:80]}
+    pp("PP-56b [14.7] a finding's panel row reads the finding's zh after the switch and its en after switching back", pp56b)
+
+    def pp44():
+        h0 = len(load(os.path.join(DB, "board.json")).get("history") or [])
+        r0 = sb_srv.board()["rev"]
+        c = br.rect('[data-board="after"] [data-step="T3"]', scroll=True)
+        s, ln = br.rect('[data-board="after"] [data-stage="S3"]'), br.rect('[data-board="after"] [data-lane="L3"]')
+        if not (c and s and ln):
+            return False, "card, stage head or lane head missing"
+        br.drag((c["x"], c["y"]), (s["x"], ln["y"]))
+        moved = wait_until(lambda: step_of(sb_srv.board()["board"], "T3")["lane"] == "L3", 8)
+        time.sleep(0.5)
+        st = step_of(sb_srv.board()["board"], "T3")
+        h = load(os.path.join(DB, "board.json")).get("history") or []
+        fields = h[-1].get("fields") if len(h) > h0 else []
+        chip = wait_until(lambda: br.js("!!document.querySelector('[data-finding=\"CONFIRM-STAFF\"][data-target=\"T3\"]')"), 8)
+        return bool(moved) and st["hand"] == "Watcher" and st.get("hand_name") == "订单群" and sb_srv.board()["rev"] == r0 + 1 \
+            and "T3.lane" in fields and not [f for f in fields if f.startswith("T3.hand")] and bool(chip), \
+            {"step": {k: st.get(k) for k in ("lane", "hand", "hand_name")}, "fields": fields, "CONFIRM-STAFF mark": chip}
+    pp("PP-44 [14.4] a Watcher card with no lane to sit in, dragged to another person's lane, sends move only: its hand is not touched (12q, 12r)", pp44)
+    sb_srv.stop()
+
+    def pp12b():
+        hb = copy.deepcopy(main_block["board"])
+        for s_ in hb["boards"]["after"]["steps"]:
+            if s_["id"] == "T17":
+                s_["lane"] = "L1"
+            if s_["id"] == "T16":
+                s_["I"] = "记账员"
+        DH = pp_folder(os.path.join(P, "live-h"), hb, stage=5, locked={"before": True, "after": False})
+        hs = Server(DH, env)
+        servers.append(hs)
+        hs.start()
+        quiet(DH)
+        try:
+            br.goto("http://127.0.0.1:%d/?key=%s#after" % (hs.port, hs.key), ready="document.querySelector('[data-board=\"after\"] [data-step=\"T10\"]')")
+            hl = br.js("""(function(){var o={};document.querySelectorAll('[data-board="after"] [data-lane]').forEach(function(h){o[h.getAttribute('data-lane')]=h.getBoundingClientRect().height;});return o;})()""") or {}
+            pills4 = br.js("document.querySelectorAll('[data-board=\"after\"] [data-pill][data-pill-lane=\"L4\"]').length")
+            cards4 = br.js("document.querySelectorAll('[data-board=\"after\"] [data-step][data-drawn-lane=\"L4\"]').length")
+        finally:
+            hs.stop()
+        br.cdp.call("Emulation.setDeviceMetricsOverride", width=1600, height=1000, deviceScaleFactor=1, mobile=False)
+        try:
+            br.goto(pp_url(fmain, "#after"), ready="document.querySelector('[data-board=\"after\"] [data-step=\"T10\"]')")
+            first = br.js("""(function(){var o={};document.querySelectorAll('[data-board="after"] [data-step]').forEach(function(c){var l=c.getAttribute('data-drawn-lane'), r=c.getBoundingClientRect();
+              if(r.top>=0 && r.top<innerHeight) o[l]=1;});return Object.keys(o);})()""") or []
+        finally:
+            br.cdp.call("Emulation.clearDeviceMetricsOverride")
+        holding = sorted({s_["lane"] for s_ in steps_a.values() if (cards.get(s_["id"]) or {}).get("a", {}).get("data-drawn-lane") == s_["lane"]})
+        missing = [x for x in holding if x not in first]
+        h4, h1 = hl.get("L4"), hl.get("L1")
+        return bool(pills4 and not cards4 and h4 and h4 <= 72 and h1 and h1 > h4 and not missing), \
+            {"pills-only lane L4: pills, cards, height": (pills4, cards4, h4), "a card lane L1": h1,
+             "person lanes with a card not reached by the first 1000 px": missing}
+    pp("PP-12b [14.15] lane heights: a lane holding only pills is at most 72 px (a card lane is taller); at 1600 by 1000 the After's first screen reaches a card of every person lane that holds one (vertical only)", pp12b)
+
+
+# ================================================================== contract 14.9: record editing on the page (E1 to E26)
+#
+# E1 to E16 call apply_ops, the server's stand-in filter and the server itself;
+# E17 to E26 drive the live page in Chrome with a real mouse and keyboard, through
+# the selectors 14.9 section 2 names. `--only editor` runs this part alone.
+
+E_ROUTES_OUT = {"api", "auto-export", "manual-export", "unknown", "none"}
+
+
+def ed_board(mode="vault", stage=5, locked=None):
+    b = copy.deepcopy(fixture_board(os.path.join(FX, "boards", "main.board.json" if mode == "vault" else "no-vault.board.json")))
+    b["meta"]["stage"] = stage
+    b["meta"]["locked"] = locked or {"before": False, "after": False}
+    b.pop("history", None)
+    return b
+
+
+def ed_ok(board, ops, actor="owner"):
+    st_, res, _ = apply_ops(board, ops, actor)
+    if st_ != "ok":
+        raise RuntimeError("refused %s: %s" % (res, _))
+    return res[0]
+
+
+def ed_rec(b, rid):
+    return next((r for r in b["records"] if r["id"] == rid), None)
+
+
+def ed_users(b, rid):
+    return [s["id"] for w in ("before", "after") for s in b["boards"][w]["steps"]
+            if any(x.get("record") == rid for x in s.get("writes", []) + s.get("reads", []))]
+
+
+def ed_findings(b, rule, target=None):
+    return [f for f in lint(b) if f["rule"] == rule and (target is None or f.get("target") == target)]
+
+
+def ed_server_module():
+    spec = importlib.util.spec_from_file_location("studio_server_under_test", SERVER_PY)
+    mod = importlib.util.module_from_spec(spec)
+    sys.path.insert(0, STUDIO)
+    try:
+        spec.loader.exec_module(mod)
+    finally:
+        sys.path.remove(STUDIO)
+    return mod
+
+
+def editor_part(tmp, boards, servers, chrome_procs):
+    P = os.path.join(tmp, "editor")
+    os.makedirs(P, exist_ok=True)
+    bindir = fake_bin(P)
+    env = dict(os.environ)
+    for k in ("SOP_STUDIO_STANDIN", "CLAUDECODE"):
+        env.pop(k, None)
+    env.update({"PATH": bindir + os.pathsep + env.get("PATH", ""), "SOP_STUDIO_STANDIN_AFTER_SECONDS": "3600",
+                "FAKE_STANDIN_REPLY": os.path.join(P, "standin-reply.json"), "FAKE_STANDIN_PROBE": os.path.join(P, "standin-probe.jsonl")})
+    V = ed_board()
+    N = ed_board("no-vault")
+    # main After: L9 Data Hub, L10 and L11 outside, L12 channel; R1 Order and R2 Delivery in the hub, R3 Invoice and R4 Payment (api) in L10
+
+    def e1():
+        nb = ed_ok(V, [{"op": "add-record", "fields": {"name": "Receipt", "born_in": "L10"}}])
+        r = nb["records"][-1]
+        return r["name"] == "Receipt" and r["route"] == "unknown" and not ed_findings(nb, "ROUTE-HOME-MISMATCH", r["id"]), r
+    pp("E1 [14.9 C1] add-record with no route in an outside lane, with a vault: route unknown, no ROUTE-HOME-MISMATCH for it", e1)
+
+    def e2():
+        nb = ed_ok(V, [{"op": "add-record", "fields": {"name": "Stock count", "born_in": "L9"}}])
+        nn = ed_ok(N, [{"op": "add-record", "fields": {"name": "Receipt", "born_in": "L9"}}])
+        r, q = nb["records"][-1], nn["records"][-1]
+        return r["route"] == "-" and q["route"] == "none" and not ed_findings(nn, "NOVAULT-MACHINE-WORD", q["id"]), (r["route"], q["route"])
+    pp("E2 [14.9 C1] add-record with no route in the Data Hub: route -; without a vault in an outside lane: route none, no NOVAULT-MACHINE-WORD", e2)
+
+    def e3():
+        st_, kind, _ = apply_ops(V, [{"op": "add-record", "fields": {"name": "  ORDER ", "born_in": "L10"}}], "owner")
+        taken = ed_ok(V, [{"op": "add-record", "fields": {"name": "Order book", "born_in": "L10"}}])
+        return st_ == "refused" and kind == "invalid" and taken is not None, (st_, kind)
+    pp("E3 [14.9 C2] add-record with a name another record holds (case and spaces aside) is refused, invalid (a new name is taken)", e3)
+
+    def e4():
+        a = apply_ops(V, [{"op": "set", "id": "R2", "field": "name", "value": "order "}], "owner")[:2]
+        b = apply_ops(V, [{"op": "set", "id": "R2", "field": "name", "value": ""}], "owner")[:2]
+        good = ed_ok(V, [{"op": "set", "id": "R2", "field": "name", "value": "Delivery note"}])
+        return a == ("refused", "invalid") and b == ("refused", "invalid") and ed_rec(good, "R2")["name"] == "Delivery note", (a, b)
+    pp("E4 [14.9 C2] set name to a name another record holds, or to empty: refused, invalid (another new name is taken)", e4)
+
+    def e5():
+        bad = []
+        for c in [",", ";", "，", "、", "(", ")", "[", "]", "|"]:
+            a = apply_ops(V, [{"op": "add-record", "fields": {"name": "Tax%sslip" % c, "born_in": "L10"}}], "owner")[:2]
+            s = apply_ops(V, [{"op": "set", "id": "R2", "field": "name", "value": "Tax%sslip" % c}], "owner")[:2]
+            if a != ("refused", "invalid") or s != ("refused", "invalid"):
+                bad.append((c, a, s))
+        dash = apply_ops(V, [{"op": "add-record", "fields": {"name": "-", "born_in": "L10"}}], "owner")[:2]
+        plain = apply_ops(V, [{"op": "add-record", "fields": {"name": "Tax slip", "born_in": "L10"}}], "owner")[0]
+        return not bad and dash == ("refused", "invalid") and plain == "ok", {"taken": bad, "-": dash, "plain name": plain}
+    pp("E5 [14.9 C3] a name holding , ; ， 、 ( ) [ ] | (or the name -) is refused by add-record and set name, invalid", e5)
+
+    def e6():
+        out = ed_ok(V, [{"op": "set", "id": "R1", "field": "born_in", "value": "L10"}])
+        fields = (out.get("history") or [{}])[-1].get("fields") or []
+        back = ed_ok(out, [{"op": "set", "id": "R1", "field": "born_in", "value": "L9"}])
+        side = ed_ok(V, [{"op": "set", "id": "R3", "field": "born_in", "value": "L11"}])
+        ok = (ed_rec(out, "R1")["route"] == "unknown" and "R1.born_in" in fields and "R1.route" in fields
+              and ed_rec(back, "R1")["route"] == "-" and ed_rec(side, "R3")["route"] == ed_rec(V, "R3")["route"])
+        return ok, {"out": ed_rec(out, "R1")["route"], "fields": fields, "back": ed_rec(back, "R1")["route"], "outside to outside": ed_rec(side, "R3")["route"]}
+    pp("E6 [14.9 C5] the route follows a change of home: out of the hub unknown, back -, between outside lanes kept; the history names born_in and route", e6)
+
+    def e7():
+        nb = ed_ok(V, [{"op": "set", "id": "R1", "field": "born_in", "value": "L10"}, {"op": "set", "id": "R1", "field": "route", "value": "api"}])
+        return ed_rec(nb, "R1")["route"] == "api", ed_rec(nb, "R1")
+    pp("E7 [14.9 C5] set born_in with set route in one call: the route is the one the call named", e7)
+
+    def e8():
+        vi = ed_ok(V, [{"op": "add-lane", "board": "after", "fields": {"name": "订单表单", "kind": "system", "sys": "intake"}}], "session")
+        intake = next(x["id"] for x in vi["boards"]["after"]["lanes"] if x.get("sys") == "intake")
+        got = {lid: apply_ops(vi, [{"op": "set", "id": "R3", "field": "born_in", "value": lid}], "owner")[:2] for lid in ("L12", intake, "L2")}
+        nv = apply_ops(N, [{"op": "set", "id": "R1", "field": "born_in", "value": "L10"}], "owner")[0]
+        return all(v == ("refused", "invalid") for v in got.values()) and nv == "ok", {"vault": got, "no vault, channel": nv}
+    pp("E8 [14.9] with a vault set born_in to a channel, intake or person lane is refused, invalid; without a vault a channel home is accepted", e8)
+
+    def e9():
+        w = [{"record": "R99", "verb": "creates", "field": "", "in": ""}]
+        a = apply_ops(V, [{"op": "set", "id": "T13", "field": "writes", "value": w}], "owner")[:2]
+        b = apply_ops(V, [{"op": "add-step", "board": "after", "lane": "L3", "stage": "S8", "after": None,
+                           "fields": {"text": "新的一步", "A": "Tan", "done": "x", "writes": w}}], "owner")[:2]
+        good = apply_ops(V, [{"op": "set", "id": "T13", "field": "writes", "value": [dict(w[0], record="R2")]}], "owner")[0]
+        return a == ("refused", "invalid") and b == ("refused", "invalid") and good == "ok", (a, b, good)
+    pp("E9 [14.9 C6] a write naming a record that does not exist is refused, invalid, by set writes and inside add-step (an existing one is taken)", e9)
+
+    def e10():
+        S6 = ed_board(stage=6)
+        text_ok = apply_ops(S6, [{"op": "set", "id": "T13", "field": "text", "value": "代班改的字"}], "standin")[0]
+        ops = {"set name": {"op": "set", "id": "R1", "field": "name", "value": "Order slip"},
+               "add-record": {"op": "add-record", "fields": {"name": "Receipt", "born_in": "L10"}},
+               "set born_in": {"op": "set", "id": "R3", "field": "born_in", "value": "L11"},
+               "set route": {"op": "set", "id": "R3", "field": "route", "value": "manual-export"},
+               "set writes": {"op": "set", "id": "T13", "field": "writes", "value": []},
+               "remove": {"op": "remove", "id": "R5"}}
+        got = {k: apply_ops(S6, [op], "standin")[:2] for k, op in ops.items()}
+        flt = ed_server_module().Studio.standin_filter(None, S6, [ops["set name"], {"op": "set", "id": "T13", "field": "text", "value": "x"}])
+        ok = (text_ok == "ok" and all(v == ("refused", "standin-refused") for v in got.values())
+              and [o.get("id") for o in flt[1]] == ["R1"] and [o.get("id") for o in flt[0]] == ["T13"])
+        return ok, {"text": text_ok, "apply_ops": {k: v[1] for k, v in got.items()}, "server filter allowed, refused": ([o.get("id") for o in flt[0]], [o.get("id") for o in flt[1]])}
+    pp("E10 [14.9 C4] the stand-in may touch no record: rename, add, home, route, writes and remove refused by apply_ops; the server's filter refuses the rename (a step's text still passes)", e10)
+
+    # ---- over HTTP ----------------------------------------------------------------------------
+    def serve(board, name):
+        d = pp_folder(os.path.join(P, name), board, stage=board["meta"]["stage"], locked=board["meta"]["locked"])
+        s = Server(d, env)
+        servers.append(s)
+        s.start()
+        quiet(d)
+        return d, s
+
+    def post(s, ops):
+        return s.req("POST", "/api/ops", body={"rev": s.board()["rev"], "ops": ops})
+
+    def e11():
+        d, s = serve(ed_board(locked={"before": False, "after": True}), "locked-after")
+        try:
+            h = md5(os.path.join(d, "board.json"))
+            got = {}
+            for k, op in (("add-record", {"op": "add-record", "fields": {"name": "Receipt", "born_in": "L10"}}),
+                          ("set name", {"op": "set", "id": "R1", "field": "name", "value": "Order slip"}),
+                          ("set born_in", {"op": "set", "id": "R3", "field": "born_in", "value": "L11"}),
+                          ("set route", {"op": "set", "id": "R3", "field": "route", "value": "manual-export"}),
+                          ("remove", {"op": "remove", "id": "R5"}),
+                          ("set writes", {"op": "set", "id": "T13", "field": "writes", "value": []})):
+                got[k] = post(s, [op])[0]
+            same = md5(os.path.join(d, "board.json")) == h
+        finally:
+            s.stop()
+        return all(v == 423 for v in got.values()) and same, {"status": got, "board unchanged": same}
+    pp("E11 [14.9] with the After locked every record operation and an After step's writes answer 423 and leave board.json byte identical", e11)
+
+    d12, s12 = serve(ed_board(), "press")
+
+    def e14():
+        st, j = s12.req("GET", "/api/board")
+        re_ = (j or {}).get("record_edit") or {}
+        b = j["board"]
+        lanes = {x["id"]: x for x in b["boards"]["after"]["lanes"]}
+        want_homes = [x for x in b["boards"]["after"]["layout"]["order"]["lanes"] if lanes[x].get("sys") in ("data-hub", "outside")]
+        bad = []
+        for r in b["records"]:
+            got = re_.get("routes", {}).get(r["id"])
+            want = ["-"] if lanes[r["born_in"]].get("sys") == "data-hub" else E_ROUTES_OUT
+            if got is None or set(got) != set(want):
+                bad.append((r["id"], got))
+                continue
+            for route in ["-"] + sorted(E_ROUTES_OUT):
+                nb = ed_ok(b, [{"op": "set", "id": r["id"], "field": "route", "value": route}])
+                if bool(ed_findings(nb, "ROUTE-HOME-MISMATCH", r["id"])) == (route in got):
+                    bad.append((r["id"], route, "listed" if route in got else "not listed"))
+        _, s_n = serve(ed_board("no-vault"), "nv-edit")
+        try:
+            nj = s_n.req("GET", "/api/board")[1]
+        finally:
+            s_n.stop()
+        nre = (nj or {}).get("record_edit") or {}
+        nlanes = {x["id"]: x for x in nj["board"]["boards"]["after"]["lanes"]}
+        nwant = [x for x in nj["board"]["boards"]["after"]["layout"]["order"]["lanes"] if nlanes[x].get("sys") in ("outside", "channel")]
+        ok = st == 200 and re_.get("homes") == want_homes and not bad and nre.get("routes") == {} and nre.get("homes") == nwant
+        return ok, {"homes": (re_.get("homes"), want_homes), "routes wrong": bad[:4], "no vault": nre}
+    pp("E14 [14.9 s4] GET /api/board carries record_edit: the legal homes in lane order, per record the routes that agree with its home (none listed without a vault)", e14)
+
+    def e12():
+        sb = sopboard()
+        st_, kind, payload = apply_ops(s12.board()["board"], [{"op": "remove", "id": "R1"}], "owner")
+        h = md5(os.path.join(d12, "board.json"))
+        st, r = post(s12, [{"op": "remove", "id": "R1"}])
+        pend = [x for x in s12.board().get("pending_press") or [] if (x.get("ids") or []) == ["R1"]]
+        unchanged = md5(os.path.join(d12, "board.json")) == h
+        st2, _ = s12.req("POST", "/api/press", body={"id": pend[0]["id"] if pend else "none"})
+        b = s12.board()["board"]
+        return (st_ == "refused" and kind == "needs-press" and (payload or {}).get("ids") == ["R1"] and st == 202 and len(pend) == 1 and unchanged
+                and st2 == 200 and ed_rec(b, "R1") is None and not ed_users(b, "R1")), \
+            {"apply_ops": (st_, kind, payload), "POST": st, "pending": len(pend), "unchanged": unchanged, "press": st2, "users left": ed_users(b, "R1")}
+    pp("E12 [14.9 C7] removing a record a step uses waits for the press: needs-press, 202, pending_press holds it, board unchanged; the press removes it and every write and read of it", e12)
+    s12.stop()
+
+    def e13():
+        nb = ed_ok(V, [{"op": "add-record", "fields": {"name": "Spare", "born_in": "L10"}}])
+        rid = nb["records"][-1]["id"]
+        st_, res, _ = apply_ops(nb, [{"op": "remove", "id": rid}], "owner")
+        mixed = apply_ops(V, [{"op": "remove", "id": "R1"}, {"op": "set", "id": "T13", "field": "text", "value": "x"}], "owner")[:2]
+        return st_ == "ok" and ed_rec(res[0], rid) is None and mixed == ("refused", "invalid"), (st_, mixed)
+    pp("E13 [14.9 C7] a record no step uses is removed at once; a record in use removed together with another op is refused whole, invalid", e13)
+
+    # ---- round trip and the filed map ------------------------------------------------------------
+    edited = {}
+
+    def e15():
+        b = ed_board()
+        b = ed_ok(b, [{"op": "set", "id": "R3", "field": "name", "value": "Tax invoice"}])
+        b = ed_ok(b, [{"op": "set", "id": "R2", "field": "born_in", "value": "L10"}])
+        b = ed_ok(b, [{"op": "set", "id": "R2", "field": "route", "value": "manual-export"}])
+        t13 = step_of(b, "T13")
+        b = ed_ok(b, [{"op": "set", "id": "T13", "field": "writes", "value": t13["writes"] + [{"record": "R2", "verb": "changes", "field": "", "in": ""}]}])
+        edited["board"] = b
+        d = os.path.join(P, "rt")
+        src = read(os.path.join(MAIN_VAULT, SOP_REL, NOTE + ".md"))
+        draft = os.path.join(d, NOTE + ".md")
+        write(draft, src.replace(tables_region(src), PLACEHOLDER_REGION))
+        bpath = os.path.join(d, NOTE, "board.json")
+        dump(bpath, b)
+        rc, out = tables_into(bpath, draft)
+        first = read(draft)
+        rc2, b3, err = board_cli(draft, bpath)
+        if b3 is None:
+            return False, err
+        recs = lambda x: [(r["id"], r["name"], r["born_in"], r["route"], r["platform"]) for r in x["records"]]  # noqa: E731
+        p2 = os.path.join(d, "again.json")
+        dump(p2, b3)
+        draft2 = os.path.join(d, "again.md")
+        write(draft2, src.replace(tables_region(src), PLACEHOLDER_REGION))
+        tables_into(p2, draft2)
+        return (rc == 0 and rc2 == 0 and projection(b3) == projection(b) and recs(b3) == recs(b) and read(draft2) == first), \
+            {"projection": _proj_diff(projection(b3), projection(b)), "records": (recs(b3), recs(b)) if recs(b3) != recs(b) else "", "reprint": _first_diff(read(draft2), first)}
+    pp("E15 [14.9 s8] after page style edits (rename, home and route, a write) tables then board give the edited board back, ids and platform included; the reprint is byte identical", e15)
+
+    def e16():
+        if "board" not in edited:
+            return False, "E15 made no board"
+        rc, out, page = pp_render(os.path.join(P, "filed"), edited["board"])
+        one = read(page) if os.path.isfile(page) else ""
+        run([SOPFLOW, "render", os.path.join(P, "filed", SOP_REL, NOTE + ".md"), page, "--vault", os.path.join(P, "filed"), "--date", DATE])
+        idx = read(INDEX)
+        controls = ['data-panel="record"', "remove-record", "data-step-records", "data-rec-row"]
+        in_src = [c for c in controls if c in idx]
+        in_page = [c for c in controls + ["record_edit"] if c in one]
+        return rc == 0 and one and read(page) == one and len(in_src) == len(controls) and not in_page, \
+            {"editor controls in index.html": in_src, "in the filed map": in_page, "render twice same": read(page) == one if one else None}
+    pp("E16 [14.9 s4, R9, R10] the filed map from that board has no record_edit and none of the editor controls index.html carries; rendering twice gives the same file", e16)
+
+    if not os.path.exists(CHROME):
+        check("E  headless Chrome not found: the editor's browser checks SKIPPED (not passed)", True)
+        return
+    br = PPBrowser(P, chrome_procs)
+    try:
+        editor_browser(br, P, env, servers, serve, post)
+    finally:
+        br.close()
+
+
+def editor_browser(br, P, env, servers, serve, post):
+    A = '[data-board="after"] '
+    D, s = serve(ed_board(locked={"before": True, "after": False}), "live-edit")
+    sb_ = lambda: s.board()["board"]  # noqa: E731
+    br.goto("http://127.0.0.1:%d/?key=%s#after" % (s.port, s.key), ready="document.querySelector('[data-board=\"after\"] [data-step=\"T10\"]')")
+    with contextlib.suppress(Exception):
+        br.click_el('#lang-toggle [data-l="en"]')
+        time.sleep(0.3)
+    panel = lambda rid: '#insp [data-panel="record"][data-record-id="%s"]' % rid  # noqa: E731
+
+    def pick(sel, value):
+        """Choose an option of a select the way the owner's choice lands: set it and fire change."""
+        return br.js("""(function(s,v){var e=document.querySelector(s); if(!e) return false; e.focus(); e.value=v;
+          e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value===v;})(%s,%s)""" % (json.dumps(sel), json.dumps(value)))
+
+    def box(rid, kind="home"):
+        return A + '[data-record="%s"][data-box="%s"]' % (rid, kind)
+
+    def e17():
+        br.click_el(box("R3"))
+        time.sleep(0.6)
+        st = br.js("""(function(p){var e=document.querySelector(p); if(!e) return null; var r=e.querySelector('[data-f="route"]');
+          return [!!e.querySelector('[data-f="name"]'), !!e.querySelector('[data-f="born_in"]'), r ? Array.prototype.map.call(r.options,function(o){return o.value;}) : null];})(%s)""" % json.dumps(panel("R3")))
+        want = (s.req("GET", "/api/board")[1].get("record_edit") or {}).get("routes", {}).get("R3")
+        return bool(st and st[0] and st[1] and st[2] is not None and want and sorted(st[2]) == sorted(want)), {"panel": st, "record_edit routes": want}
+    pp("E17 [14.9 s2] a click on a record box shows its record panel with Name and Lives in, and a route select whose options are record_edit's routes", e17)
+
+    def e18():
+        if not br.rect('#add-capsule [data-add="record"]'):
+            return False, "no + Record in the capsule"
+        n0 = len(sb_()["records"])
+        br.click_el('#add-capsule [data-add="record"]')
+        time.sleep(0.5)
+        br.click_el('#insp [data-f="name"]')
+        br.type("Receipt")
+        pick('#insp [data-f="born_in"]', "L11")
+        br.click_el('#insp [data-f="name"]')
+        br.key("Enter")
+        r = wait_until(lambda: next((x for x in sb_()["records"] if x["name"] == "Receipt"), None), 6)
+        drawn = r and wait_until(lambda: br.js("(function(s){var b=document.querySelector(s), l=document.querySelector('[data-board=\"after\"] [data-lane=\"L11\"]'); if(!b||!l) return false;"
+                                                " var x=b.getBoundingClientRect(), y=l.getBoundingClientRect(); return x.top+x.height/2>=y.top && x.top+x.height/2<=y.bottom;})(%s)" % json.dumps(box(r["id"]))), 6)
+        return bool(r and r["born_in"] == "L11" and len(sb_()["records"]) == n0 + 1 and drawn), {"record": r, "drawn in L11": drawn}
+    pp("E18 [14.9 s2] + Record, a name typed, a home picked, Enter: the server holds one more record there and its home box is drawn in that lane (confirm assumed to be Enter in the name field)", e18)
+
+    def e19():
+        sel = box("R3") + ' [data-edit="record-name"], ' + box("R3") + '[data-edit="record-name"]'
+        writes0 = {x["id"]: x["writes"] for x in sb_()["boards"]["after"]["steps"]}
+        br.click_el(box("R3"), dbl=True)
+        time.sleep(0.5)
+        if not br.rect(sel) and not br.js("!!document.activeElement && document.activeElement.closest && !!document.activeElement.closest('[data-edit=\"record-name\"]')"):
+            return False, "no [data-edit=\"record-name\"] editor after a double click on the box"
+        br.select_all()
+        br.type("Tax invoice")
+        br.key("Enter")
+        ok = wait_until(lambda: ed_rec(sb_(), "R3")["name"] == "Tax invoice", 6)
+        time.sleep(0.8)
+        labels = br.js("Array.prototype.map.call(document.querySelectorAll('[data-board=\"after\"] [data-record=\"R3\"][data-box]'),function(e){return e.textContent;})") or []
+        table = br.js("(document.querySelector('#master-table')||{}).textContent || ''") or ""
+        same = {x["id"]: x["writes"] for x in sb_()["boards"]["after"]["steps"]} == writes0
+        return bool(ok) and labels and all("Tax invoice" in x for x in labels) and "Tax invoice" in table and same, {"boxes": labels, "table names it": "Tax invoice" in table, "writes untouched": same}
+    pp("E19 [14.9 s2] double click a record box, type, Enter: the server holds the new name, every box and the Master Table show it, no step's writes changed", e19)
+
+    def e20():
+        br.click_el(box("R2"))
+        time.sleep(0.5)
+        if not pick(panel("R2") + ' [data-f="born_in"]', "L10"):
+            return False, "no Lives in select for R2"
+        ok = wait_until(lambda: ed_rec(sb_(), "R2")["born_in"] == "L10", 6)
+        time.sleep(0.8)
+        inlane = br.js("(function(s){var b=document.querySelector(s), l=document.querySelector('[data-board=\"after\"] [data-lane=\"L10\"]'); if(!b||!l) return false;"
+                       " var x=b.getBoundingClientRect(), y=l.getBoundingClientRect(); return x.top+x.height/2>=y.top && x.top+x.height/2<=y.bottom;})(%s)" % json.dumps(box("R2")))
+        shown = br.js("(function(){var e=document.querySelector(%s); return e ? e.value : null;})()" % json.dumps(panel("R2") + ' [data-f="route"]'))
+        return bool(ok) and inlane and shown == ed_rec(sb_(), "R2")["route"], {"moved": ok, "box in L10": inlane, "route shown, stored": (shown, ed_rec(sb_(), "R2")["route"])}
+    pp("E20 [14.9 s2] picking another home: the server holds it, the home box is drawn in the new lane, the route shown is the server's", e20)
+
+    def e21():
+        t0 = step_of(sb_(), "T15")
+        br.click_el(A + '[data-step="T15"]')
+        time.sleep(0.5)
+        row = '#insp [data-step-records] [data-rec-row="R5"]'
+        if not br.rect(row):
+            return False, "no Records list row for R5 in the step inspector"
+        pick(row + " [data-rec-write]", "creates")
+        w = wait_until(lambda: any(x["record"] == "R5" for x in step_of(sb_(), "T15")["writes"]), 6)
+        time.sleep(0.6)
+        br.click_el('#insp [data-step-records] [data-rec-row="R4"] [data-rec-read]')
+        r = wait_until(lambda: any(x["record"] == "R4" for x in step_of(sb_(), "T15")["reads"]), 6)
+        t1 = step_of(sb_(), "T15")
+        new = [x for x in t1["writes"] if x["record"] == "R5"]
+        others_same = [x for x in t1["writes"] if x["record"] != "R5"] == t0["writes"] and [x for x in t1["reads"] if x["record"] != "R4"] == t0["reads"]
+        line = wait_until(lambda: br.js("!!document.querySelector('[data-board=\"after\"] [data-link-kind=\"write\"][data-from=\"T15\"][data-record=\"R5\"]')"), 6)
+        return bool(w and r and new == [{"record": "R5", "verb": "creates", "field": "", "in": ""}] and others_same and line), {"write": new, "read added": r, "others byte identical": others_same, "write line": line}
+    pp("E21 [14.9 s2] in a step's Records list, creates adds one write (empty field and in) and its write line; ticking read adds the read; other entries untouched", e21)
+
+    def e22():
+        users = ed_users(sb_(), "R1")
+        br.click_el(box("R1"))
+        time.sleep(0.5)
+        if not br.rect(panel("R1") + ' [data-do="remove-record"]'):
+            return False, "no Remove record in R1's panel"
+        r0 = s.board()["rev"]
+        br.click_el(panel("R1") + ' [data-do="remove-record"]')
+        entry = wait_until(lambda: br.js("(function(){var e=document.querySelector('[data-press-entry][data-press-kind=\"record\"]'); return e ? e.textContent : null;})()"), 6)
+        same = s.board()["rev"] == r0 and ed_rec(sb_(), "R1") is not None
+        if entry:
+            br.click_el('[data-press-entry][data-press-kind="record"] [data-press]')
+        gone = wait_until(lambda: ed_rec(sb_(), "R1") is None, 6)
+        time.sleep(0.8)
+        left = br.js("document.querySelectorAll('[data-board=\"after\"] [data-record=\"R1\"]').length")
+        return bool(entry and "Order" in entry and str(len(users)) in entry and same and gone and left == 0), {"entry": entry, "users": len(users), "unchanged until the press": same, "gone": gone, "boxes and lines left": left}
+    pp("E22 [14.9 C7] Remove record on a record in use: the press bar names it and its step count; nothing changes until the press; then its box and lines are gone", e22)
+
+    def e23():
+        sel = box("R4")
+        br.click_el(sel, dbl=True)
+        time.sleep(0.5)
+        br.select_all()
+        br.type("Delivery")
+        br.key("Enter")
+        time.sleep(1.5)
+        st, err = post(s, [{"op": "set", "id": "R4", "field": "name", "value": "Delivery"}])
+        sentence = (err or {}).get("error") if isinstance(err, dict) else None
+        text = br.js("document.body.innerText") or ""
+        label = br.js("(document.querySelector(%s)||{}).textContent" % json.dumps(sel)) or ""
+        return bool(st == 400 and sentence and sentence in text and "Payment" in label and ed_rec(sb_(), "R4")["name"] == "Payment"), {"server": (st, sentence), "box": label[:40], "sentence on the page": bool(sentence and sentence in text)}
+    pp("E23 [14.9 s2] a refused rename (a name already taken) shows the server's error sentence, and the box keeps the old name", e23)
+
+    def e25():
+        out = {}
+        undo = lambda: br.click_el("#undo-btn")  # noqa: E731
+        if not br.rect("#undo-btn"):
+            return False, "no #undo-btn"
+        br.click_el(box("R4"), dbl=True)
+        time.sleep(0.4)
+        br.select_all()
+        br.type("Payment slip")
+        br.key("Enter")
+        wait_until(lambda: ed_rec(sb_(), "R4")["name"] == "Payment slip", 6)
+        undo()
+        out["rename"] = bool(wait_until(lambda: ed_rec(sb_(), "R4")["name"] == "Payment", 6))
+        r2 = ed_rec(sb_(), "R2")
+        br.click_el(box("R2"))
+        time.sleep(0.5)
+        pick(panel("R2") + ' [data-f="born_in"]', "L9")
+        wait_until(lambda: ed_rec(sb_(), "R2")["born_in"] == "L9", 6)
+        time.sleep(0.5)
+        undo()
+        out["home and route"] = bool(wait_until(lambda: (ed_rec(sb_(), "R2")["born_in"], ed_rec(sb_(), "R2")["route"]) == (r2["born_in"], r2["route"]), 6))
+        n0 = len(sb_()["records"])
+        br.click_el('#add-capsule [data-add="record"]')
+        time.sleep(0.5)
+        br.click_el('#insp [data-f="name"]')
+        br.type("Spare slip")
+        pick('#insp [data-f="born_in"]', "L11")
+        br.click_el('#insp [data-f="name"]')
+        br.key("Enter")
+        wait_until(lambda: len(sb_()["records"]) == n0 + 1, 6)
+        time.sleep(0.5)
+        undo()
+        out["add"] = bool(wait_until(lambda: len(sb_()["records"]) == n0, 6))
+        nb = post(s, [{"op": "add-record", "fields": {"name": "Unused slip", "born_in": "L11"}}])[1]
+        time.sleep(1.5)
+        rid = next((r["id"] for r in sb_()["records"] if r["name"] == "Unused slip"), None)
+        br.click_el(box("R4"), dbl=True)          # an edit of the page's own, so the stack is not empty before the removal
+        time.sleep(0.4)
+        br.select_all()
+        br.type("Payment 2")
+        br.key("Enter")
+        wait_until(lambda: ed_rec(sb_(), "R4")["name"] == "Payment 2", 6)
+        en = br.js("!document.querySelector('#undo-btn').disabled")
+        br.click_el(box(rid))
+        time.sleep(0.5)
+        br.click_el(panel(rid) + ' [data-do="remove-record"]')
+        wait_until(lambda: ed_rec(sb_(), rid) is None, 6)
+        out["disabled after a removal"] = bool(en) and bool(wait_until(lambda: br.js("document.querySelector('#undo-btn').disabled"), 4))
+        return all(out.values()), out
+    pp("E25 [14.9 s7] undo: a rename comes back; one undo restores both home and route; an added record goes; after a record removal #undo-btn is disabled", e25)
+
+    def e24():
+        run([STUDIO_PY, "lock", "--dir", D, "after"], env=env)
+        time.sleep(1)
+        br.reload(ready="document.querySelector('[data-board=\"after\"] [data-step]')")
+        br.click_el(box("R4"))
+        time.sleep(0.5)
+        pc = br.js("(function(p){var e=document.querySelector(p); if(!e) return null; return Array.prototype.map.call(e.querySelectorAll('[data-f], [data-do]'),function(x){return x.disabled;});})(%s)" % json.dumps(panel("R4")))
+        br.click_el(A + '[data-step="T17"]')
+        time.sleep(0.5)
+        rc = br.js("Array.prototype.map.call(document.querySelectorAll('#insp [data-step-records] [data-rec-write], #insp [data-step-records] [data-rec-read]'),function(x){return x.disabled;})") or []
+        add = br.js("(function(){var b=document.querySelector('#add-capsule [data-add=\"record\"]'); return b ? b.disabled : null;})()")
+        return bool(pc) and all(pc) and bool(rc) and all(rc) and add is True, {"record panel disabled": pc, "Records list disabled": rc[:4], "+ Record disabled": add}
+    pp("E24 [14.9] with the After locked the record panel, the step's Records list and + Record are disabled", e24)
+    s.stop()
+
+    def e26():
+        Dn, sn = serve(ed_board("no-vault", locked={"before": True, "after": False}), "live-nv")
+        try:
+            st, page = sn.req("GET", "/?key=%s" % sn.key, key=None)
+            homes = (sn.req("GET", "/api/board")[1].get("record_edit") or {}).get("homes")
+            br.goto("http://127.0.0.1:%d/?key=%s#after" % (sn.port, sn.key), ready="document.querySelector('[data-board=\"after\"] [data-step]')")
+            br.click_el(box("R1"))
+            time.sleep(0.6)
+            got = br.js("""(function(p){var e=document.querySelector(p); if(!e) return null; var h=e.querySelector('[data-f="born_in"]');
+              return [!!e.querySelector('[data-f="name"]'), h ? Array.prototype.map.call(h.options,function(o){return o.value;}) : null,
+                      e.querySelectorAll('[data-goto]').length, !!e.querySelector('[data-do="remove-record"]'), !!e.querySelector('[data-f="route"]')];})(%s)""" % json.dumps(panel("R1")))
+        finally:
+            sn.stop()
+        src_ok = st == 200 and 'data-f="route"' not in page and "data-f=\\\"route\\\"" not in page and not vault_leaks(page)
+        return bool(src_ok and got and got[0] and got[1] == homes and got[2] > 0 and got[3] and not got[4]), {"source clean": src_ok, "panel": got, "homes": homes}
+    pp("E26 [14.9 s5] without a vault the page has no route control and no vault word; the record panel offers Name, Lives in (the server's homes), used by and Remove record", e26)
+
+
+class _OnlyDone(Exception):
+    """`--only pp` or `--only editor` ran its part; the rest of the run is skipped."""
+
+
 # ================================================================== the run
 
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", action="store_true")
+    ap.add_argument("--only", choices=["pp", "editor"], help="pp: only the contract 14 prototype parity checks (PP-01 to PP-62); editor: only the record editor checks (E1 to E26)")
     args = ap.parse_args()
     tmp = tempfile.mkdtemp(prefix="sop-studio-accept-")
     servers = []
@@ -782,6 +2730,14 @@ def main():
     have_chrome = os.path.exists(CHROME)
     try:
         boards = {k: fixture_board(os.path.join(FX, "boards", "%s.board.json" % k)) for k in ("main", "no-vault", "lim", "lim-r2")}
+        if args.only == "pp":
+            with section("PP prototype parity"):
+                pp_part(tmp, boards, servers, chrome_procs)
+            raise _OnlyDone()
+        if args.only == "editor":
+            with section("E record editor"):
+                editor_part(tmp, boards, servers, chrome_procs)
+            raise _OnlyDone()
 
         # A. fixtures and the schema --------------------------------------------------------------
         with section("A schema"):
@@ -2250,7 +4206,7 @@ def main():
                 udd = os.path.join(tmp, "chrome-live-profile")
                 dport = free_port()
                 url = "http://127.0.0.1:%d/?key=%s#after" % (csrv.port, csrv.key)
-                cp = subprocess.Popen([CHROME, "--headless=new", "--disable-gpu", "--window-size=1500,1100", "--remote-debugging-port=%d" % dport,
+                cp = subprocess.Popen([CHROME, "--headless=new", "--disable-gpu", "--window-size=1500,1100"] + CHROME_FLAGS + ["--remote-debugging-port=%d" % dport,
                                        "--user-data-dir=" + udd, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 chrome_procs.append(cp)
 
@@ -2260,6 +4216,8 @@ def main():
                     return None
                 tg = wait_until(lambda: next((t for t in (targets() or []) if t.get("type") == "page" and "127.0.0.1:%d" % csrv.port in t.get("url", "")), None), 20)
                 cdp = CDP(tg["webSocketDebuggerUrl"])
+                chrome_focus(dport, cdp, tg["id"])
+                unguard = chrome_guard(dport, lambda: tg["id"])
                 try:
                     wait_until(lambda: cdp.js("!!document.querySelector('[data-board=\"after\"] [data-step=\"T3\"]')"), 15)
                     geo = cdp.js("""(function(){function c(e){var r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.top,r.bottom,r.left,r.right];}
@@ -2329,6 +4287,7 @@ def main():
                     check("12x [13.30 W1, R1 F2] the live page shows a row's standin_error beside its message", shown,
                           (cdp.js("document.body.innerText") or "")[-300:])
                 finally:
+                    unguard()
                     cdp.close()
                     cp.terminate()
                     csrv.stop()
@@ -2358,6 +4317,14 @@ def main():
                 page = fh.read()
             check("13f the board row is pinned to the flexible grid track, so a hidden machine strip cannot collapse it",
                   re.search(r"#main\{grid-row:3;", page) is not None)
+
+        # contract 14: prototype parity, after everything above so those checks run as they always have
+        with section("PP prototype parity"):
+            pp_part(tmp, boards, servers, chrome_procs)
+        with section("E record editor"):
+            editor_part(tmp, boards, servers, chrome_procs)
+    except _OnlyDone:
+        pass
     finally:
         for s in servers:
             s.stop()

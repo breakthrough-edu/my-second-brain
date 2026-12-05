@@ -9,7 +9,8 @@ THE BOARD
     draft; the note's tables are printed from it at each lock and at the
     finish. After the finish the note's tables are the source, and the filed
     board.json beside the note holds only what the tables do not carry
-    (lane order, columns, slots, each hand-off's Via, lane sub-kinds).
+    (lane order, columns and their widths, slots, each hand-off's Via,
+    lane sub-kinds).
 
 WHAT IT DOES
     lint      the findings for one board: every rule in references/rules.json
@@ -58,6 +59,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.dirname(HERE)
 RULES_PATH = os.path.join(SKILL, "references", "rules.json")
 PLATFORMS_PATH = os.path.join(SKILL, "references", "platforms.json")
+DUTY_PATH = os.path.join(SKILL, "references", "duty-labels.json")
 PAGE_PATH = os.path.join(SKILL, "studio", "index.html")
 GENERATOR = "sopboard 1"
 
@@ -70,6 +72,8 @@ MACHINE_HANDS = ("Session", "Gate bot", "Watcher")
 CLASSES = ("money", "outward", "approve")
 ROUTES = ("-", "api", "auto-export", "manual-export", "unknown", "none")
 PIPE_ROUTES = ("api", "auto-export", "manual-export")
+WIDTH_MIN, WIDTH_MAX = 244, 640  # a stage's sub-column width on the page, in px (layout.width)
+NAME_BREAKERS = (",", ";", "，", "、", "(", ")", "[", "]", "|")  # a record name holding one cannot be read back
 LANE_SYS = ("data-hub", "outside", "channel", "intake", "today")
 ROLES = ("owner", "super-admin", "lead", "manager", "staff", "")
 RANK = {"owner": 5, "super-admin": 3, "lead": 3, "manager": 2, "staff": 1, "": 1}
@@ -173,6 +177,17 @@ def rules():
         for r in json.loads(read_text(RULES_PATH)):
             _RULES[r["id"]] = r
     return _RULES
+
+
+_DUTY = None
+
+
+def duty_labels():
+    """references/duty-labels.json: the words on a step's R and A pills."""
+    global _DUTY
+    if _DUTY is None:
+        _DUTY = json.loads(read_text(DUTY_PATH))
+    return _DUTY
 
 
 def load_platforms(path=None):
@@ -305,6 +320,15 @@ def born_outside(board, rec):
 
 def is_hub_record(board, rec):
     return born_lane(board, rec).get("sys") == "data-hub"
+
+
+def home_routes(board, rec):
+    """The routes that agree with a record's present home: `-` for the Data
+    Hub, the other five elsewhere. ROUTE-HOME-MISMATCH and the page's route
+    list (record_edit) both read it."""
+    if is_hub_record(board, rec):
+        return ["-"]
+    return [r for r in ROUTES if r != "-"]
 
 
 def born_label(board, rec, mode):
@@ -446,9 +470,9 @@ def _lint_after(board, v, mode, ctx, plats):
         home = born_lane(board, r)
         if home.get("sys") == "channel":
             out.append(finding("BORN-IN-CHANNEL", "after", r["id"], record=r.get("name"), place=home.get("name", "")))
-        elif hub and r.get("route") != "-":
+        elif r.get("route") not in home_routes(board, r) and hub:
             out.append(finding("ROUTE-HOME-MISMATCH", "after", r["id"], variant="hub", record=r.get("name")))
-        elif not hub and r.get("route") == "-":
+        elif r.get("route") not in home_routes(board, r):
             out.append(finding("ROUTE-HOME-MISMATCH", "after", r["id"], record=r.get("name"),
                                born=strip_link(born_label(board, r, mode))))
         if r.get("route") == "unknown":
@@ -804,13 +828,20 @@ def _new_id(board, kind):
     return "%s%d" % (kind, board["hi"][kind])
 
 
-def _check_step_value(field, value):
+def _check_step_value(field, value, board=None):
     if field == "hand" and value not in HANDS:
         _bad("hand %r is not one of %s" % (value, ", ".join(HANDS)))
     if field == "class" and (not isinstance(value, list) or any(c not in CLASSES for c in value)):
         _bad("class is a list from money, outward, approve (external is worked out, never written)")
     if field in ("writes", "reads") and not isinstance(value, list):
         _bad("%s is a list" % field)
+    if field in ("writes", "reads"):
+        if any(not isinstance(x, dict) for x in value):
+            _bad("%s is a list of objects, each naming a record" % field)
+        have = {r.get("id") for r in (board or {}).get("records", [])}
+        for x in value:
+            if board is not None and x.get("record") not in have:
+                _bad("no such record: %s" % x.get("record"))
     if field == "writes":
         for w in value:
             if w.get("verb") not in ("creates", "changes"):
@@ -893,6 +924,49 @@ def _seed_after(board):
         slot[nid] = (b.get("layout", {}).get("slot", {}) or {}).get(old, 0)
 
 
+def _check_record_name(board, value, rid=None):
+    """A record's name: not empty, readable back from the tables, and held by
+    no other record (compared as `norm` compares)."""
+    if not isinstance(value, str) or not value.strip():
+        _bad("a record has a name")
+    if value.strip() == "-" or any(c in value for c in NAME_BREAKERS):
+        _bad("a record's name cannot hold a comma, a semicolon, brackets or a pipe, because the tables could not be read back")
+    for r in board.get("records", []):
+        if r.get("id") != rid and norm(r.get("name")) == norm(value):
+            _bad("a record named `%s` already exists; one kind of record, one row, one home" % r.get("name"))
+
+
+def _default_route(board, home):
+    """The route a record takes when none is named: `-` in the Data Hub,
+    `unknown` elsewhere with a vault, `none` without one."""
+    if home.get("sys") == "data-hub":
+        return "-"
+    return "unknown" if board.get("meta", {}).get("mode") == "vault" else "none"
+
+
+def record_users(board, rid):
+    """The ids of the steps, on either board, that write or read a record."""
+    return [s["id"] for b in board["boards"].values() for s in b["steps"]
+            if any(w.get("record") == rid for w in s.get("writes", []))
+            or any(r.get("record") == rid for r in s.get("reads", []))]
+
+
+def record_edit(board):
+    """What the page may offer when it edits records, so it decides nothing:
+    the legal homes in lane order, and per record the routes that agree with
+    its home (none without a vault). Never printed, never filed."""
+    if not isinstance(board, dict) or "boards" not in board:
+        return {"homes": [], "routes": {}}
+    legal = _birth_lanes(board)
+    homes = [x for x in lane_order(board["boards"]["after"]) if x in legal]
+    homes += sorted((x for x in legal if x not in homes), key=idnum)
+    routes = {}
+    if board.get("meta", {}).get("mode") == "vault":
+        for r in board.get("records", []):
+            routes[r["id"]] = home_routes(board, r)
+    return {"homes": homes, "routes": routes}
+
+
 def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
     """Apply a list of operations, all or nothing.
 
@@ -930,6 +1004,7 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
     if len(removes) >= 2 and not pressed and actor != "standin":
         raise OpRefused("needs-press", {"ids": removes})
 
+    route_named = {o.get("id") for o in ops if o.get("op") == "set" and o.get("field") == "route"}
     for op in ops:
         kind = op.get("op")
         which = op.get("board")
@@ -941,7 +1016,7 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             ok = False
             if kind == "reply":
                 ok = True
-            elif kind == "set" and op.get("field") in TEXT_FIELDS and not (k == "L" and op.get("field") == "name"):
+            elif kind == "set" and op.get("field") in TEXT_FIELDS and not (k in ("L", "R") and op.get("field") == "name"):
                 ok = True
             elif kind == "move" and k == "T" and op.get("lane", obj.get("lane")) == obj.get("lane"):
                 ok = True
@@ -999,7 +1074,7 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             for key, val in f.items():
                 if key not in STEP_FIELDS:
                     _bad("a step has no field %r" % key)
-                _check_step_value(key, val)
+                _check_step_value(key, val, new)
                 step[key] = val
             if which == "before" and step["hand"] != "-":
                 _bad("a Before step's hand is always -")
@@ -1038,7 +1113,7 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             elif k == "T":
                 if field not in STEP_FIELDS:
                     _bad("a step has no field %r" % field)
-                _check_step_value(field, value)
+                _check_step_value(field, value, new)
                 if which == "before" and field == "hand" and value != "-":
                     _bad("a Before step's hand is always -")
                 obj[field] = value
@@ -1063,12 +1138,22 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             elif k == "R":
                 if field not in RECORD_FIELDS:
                     _bad("a record has no field %r" % field)
+                if field == "name":
+                    _check_record_name(new, value, obj["id"])
                 if field == "route" and value not in ROUTES:
                     _bad("route %r is not one of %s" % (value, ", ".join(ROUTES)))
                 if field == "born_in" and value not in _birth_lanes(new):
                     _bad("a record is born in the Data Hub or an outside lane of the After, never a channel, intake or person lane; a chat is only where a record comes from, and the Watcher step that copies it in names the chat")
                 if field == "unverified" and not isinstance(value, bool):
                     _bad("unverified is true or false")
+                if field == "born_in" and obj["id"] not in route_named:
+                    # the route follows a change of home, unless the call names one
+                    lanes = {l["id"]: l for l in new["boards"]["after"]["lanes"]}
+                    was = lanes.get(obj.get("born_in"), {}).get("sys") == "data-hub"
+                    now = lanes.get(value, {}).get("sys") == "data-hub"
+                    if was != now:
+                        obj["route"] = _default_route(new, lanes.get(value, {}))
+                        touched.append((op["id"], "route"))
                 obj[field] = value
             elif k == "S" and field == "name":
                 obj[field] = value
@@ -1148,11 +1233,11 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             changed.append(st["id"])
         elif kind == "add-record":
             f = dict(op.get("fields") or {})
-            if not (f.get("name") or "").strip():
-                _bad("a record has a name")
+            _check_record_name(new, f.get("name"))
             if f.get("born_in") not in _birth_lanes(new):
                 _bad("a record is born in the Data Hub or an outside lane of the After, never a channel, intake or person lane; a chat is only where a record comes from, and the Watcher step that copies it in names the chat")
-            route = f.get("route", "-")
+            home = next(l for l in new["boards"]["after"]["lanes"] if l["id"] == f["born_in"])
+            route = f["route"] if "route" in f else _default_route(new, home)
             if route not in ROUTES:
                 _bad("route %r is not one of %s" % (route, ", ".join(ROUTES)))
             rec = {"id": _new_id(new, "R"), "name": f["name"], "born_in": f["born_in"], "route": route,
@@ -1182,9 +1267,22 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
                     _bad("stage %s still holds steps" % xid)
                 b["stages"] = [x for x in b["stages"] if x["id"] != xid]
                 b["layout"]["order"]["stages"] = [x for x in b["layout"].get("order", {}).get("stages", []) if x != xid]
+                widths = b["layout"].get("width")
+                if isinstance(widths, dict):
+                    widths.pop(xid, None)
+                    if not widths:
+                        b["layout"].pop("width")
             elif k == "K":
                 b["links"] = [x for x in b["links"] if x["id"] != xid]
             elif k == "R":
+                users = record_users(new, xid)
+                if users and len(ops) > 1:
+                    _bad("send the removal of a record that steps still use on its own")
+                if meta.get("locked", {}).get("before") and \
+                        any(s["id"] in users for s in new["boards"]["before"]["steps"]):
+                    raise OpRefused("locked", {"locked": "before"})
+                if users and not pressed:
+                    raise OpRefused("needs-press", {"ids": [xid]})
                 new["records"] = [x for x in new["records"] if x["id"] != xid]
                 for bb in new["boards"].values():
                     for s in bb["steps"]:
@@ -1205,6 +1303,22 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             order += [x for x in have if x not in order]
             b["layout"].setdefault("order", {"lanes": [], "stages": []})[what] = order
             touched.append((which + ":" + what, "order"))
+            changed.append(which)
+        elif kind == "resize":
+            sid, width = op.get("stage"), op.get("width")
+            if sid not in {s["id"] for s in b["stages"]}:
+                _bad("no such stage on the %s board: %r" % (which, sid))
+            if width is not None and (not isinstance(width, int) or isinstance(width, bool)
+                                      or not WIDTH_MIN <= width <= WIDTH_MAX):
+                _bad("a stage's width is a whole number from %d to %d, or null for the default" % (WIDTH_MIN, WIDTH_MAX))
+            widths = b["layout"].setdefault("width", {})
+            if width is None:
+                widths.pop(sid, None)
+            else:
+                widths[sid] = width
+            if not widths:
+                b["layout"].pop("width")
+            touched.append(("%s:width:%s" % (which, sid), "width"))
             changed.append(which)
         else:
             _bad("unknown op %r" % kind)
@@ -1475,6 +1589,11 @@ class _Builder:
             b["layout"]["order"]["stages"] = stage_order(ob)
             oslot = (ob.get("layout") or {}).get("slot", {}) or {}
             known = {s["id"] for s in b["stages"]}
+            owidth = (ob.get("layout") or {}).get("width", {}) or {}
+            widths = {sid: w for sid, w in owidth.items() if sid in known and isinstance(w, int)
+                      and not isinstance(w, bool) and WIDTH_MIN <= w <= WIDTH_MAX}
+            if widths:
+                b["layout"]["width"] = widths
             for st in b["steps"]:
                 if st["id"] not in auto and st["stage"] in known:
                     b["layout"]["slot"][st["id"]] = oslot.get(st["id"], 0)
@@ -2148,6 +2267,30 @@ def _gate_tag(board, v, s):
     return ""
 
 
+def duty_of(board, s, mode):
+    """The words on a step's pills, both languages, from duty-labels.json:
+    r by the step's hand (by hand without a vault, so no machine word reaches
+    that page), a by its classes (derived external included), the `none`
+    row ("answers for it") when it has none, so an A pill always has words;
+    c and i are the same for every step."""
+    lab = duty_labels()
+    hand = (s.get("hand") or "-") if mode == "vault" else "-"
+    r = dict(lab["r"].get(hand, lab["r"]["-"]))
+    cs = [c for c in CLASSES if c in (s.get("class") or [])] + (["external"] if derived_external(board, s) else [])
+    a = dict(lab["a"]["none"])
+    if cs:
+        a = {}
+        for lang in ("en", "zh"):
+            head, tails = None, []
+            for c in cs:
+                h, _, t = lab["a"][c][lang].partition(" · ")
+                head = head or h
+                if t and t not in tails:
+                    tails.append(t)
+            a[lang] = " · ".join([head] + tails)
+    return {"r": r, "a": a, "c": dict(lab["c"]), "i": dict(lab["i"])}
+
+
 def printed(board, vault=None, built=None, numbers=None, date=None, note_name=None, findings=None):
     """What the page shows and does not compute.
     built: a sopflow BuiltState (None: registry not connected); numbers: the
@@ -2299,6 +2442,7 @@ def printed(board, vault=None, built=None, numbers=None, date=None, note_name=No
         "master_table": table,
         "record_labels": labels,
         "gaps": [{"what": g.get("what", ""), "noticed": g.get("noticed", "")} for g in board.get("gaps", [])],
+        "duty": {s["id"]: duty_of(board, s, mode) for which in ("before", "after") for s in board["boards"][which]["steps"]},
     }
     if mode == "vault":
         out["machines"] = machines
