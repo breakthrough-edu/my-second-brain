@@ -1513,9 +1513,7 @@ class _Builder:
                 b["layout"]["order"]["stages"].append(sid)
                 b["layout"]["slot"][st["id"]] = 0
         olinks = (ob or {}).get("links", [])
-        pair = {(k["from"], k["to"]): k for k in olinks if k.get("kind") != "rework"}
-        for a, c in zip(ids, ids[1:]):
-            o = pair.get((a, c))
+        for a, c, o in _handoffs(ids, (ob or {}).get("steps", []), olinks):
             b["links"].append({"id": o["id"] if o else _new_id(self.B, "K"), "from": a, "to": c,
                                "via": (o or {}).get("via", ""), "kind": "handoff"})
         for k in olinks:
@@ -1538,6 +1536,66 @@ class _Builder:
         order = [x for x in want if x in have] + [l["id"] for l in b["lanes"] if l["id"] not in want]
         b["layout"]["order"]["lanes"] = order
         b["lanes"].sort(key=lambda l: order.index(l["id"]))
+
+
+def _handoffs(ids, osteps, olinks):
+    """[(from, to, old link or None)] for a board rebuilt from the note.
+    The note's tables carry the steps in order but not the hand-off graph, so
+    the filed board's hand-offs stand wherever both ends survive (a branch
+    such as "price within RM10 / above RM10" is two hand-offs out of one
+    step, never a chain through both). A step gone from the note is bridged
+    (its senders hand to its receivers); a step new in the note is chained
+    to its neighbours in table order. With no filed board, or none of its
+    steps surviving, the steps chain in table order."""
+    keep = set(ids)
+    old_ids = {s["id"] for s in osteps}
+    hand = [k for k in olinks if k.get("kind") != "rework"]
+    if not hand or not (keep & old_ids):
+        return [(a, c, None) for a, c in zip(ids, ids[1:])]
+    out, seen = [], set()
+
+    def add(a, c, o):
+        if a != c and (a, c) not in seen:
+            seen.add((a, c))
+            out.append((a, c, o))
+    succ = {}
+    for k in hand:
+        succ.setdefault(k["from"], []).append(k)
+
+    def reach(sid, path):
+        """The surviving steps a removed step hands on to."""
+        res = []
+        for k in succ.get(sid, []):
+            t = k["to"]
+            if t in keep:
+                res.append(t)
+            elif t not in path:
+                res += reach(t, path | {t})
+        return res
+    for k in hand:
+        a, c = k["from"], k["to"]
+        if a not in keep:
+            continue
+        if c in keep:
+            add(a, c, k)
+        else:
+            for t in reach(c, {c}):
+                add(a, t, None)
+    new = [i for i in ids if i not in old_ids]
+    for n in new:
+        i = ids.index(n)
+        prev = ids[i - 1] if i else None
+        nxt = ids[i + 1] if i + 1 < len(ids) else None
+        if prev and nxt and (prev, nxt) in seen and prev not in new and nxt not in new:
+            seen.discard((prev, nxt))
+            out = [x for x in out if (x[0], x[1]) != (prev, nxt)]
+        if prev:
+            add(prev, n, None)
+        if nxt:
+            add(n, nxt, None)
+    order = {sid: i for i, sid in enumerate(ids)}
+    out.sort(key=lambda x: (order[x[0]], order[x[1]]))
+    return out
 
 
 def board_from_note(note_path, vault=None, board_json=None, mode=None):

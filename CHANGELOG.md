@@ -2,6 +2,17 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.4.1 · 2026-12-05
+
+### What changes for you
+
+- **The filed SOP map keeps its hand-offs as drawn.** When a step branches (one case goes to one person, the other case to someone else), the map filed at the end of the sitting now shows the same arrows you saw on the page. Before this fix, rebuilding the map from the note joined every step to the next row in order, so branches were lost and arrows appeared between steps that never hand to each other.
+- **A process with no machines no longer squeezes the board.** With no Watcher or bot in the After, the board on the page and on the filed map now fills the window instead of shrinking to a thin strip.
+
+### What you must do after updating
+
+Nothing. A map filed with v5.4.0 is redrawn correctly the next time its SOP is reopened and filed again: the arrows are kept in the board file beside the map, which the fix now reads.
+
 ## v5.4.0 · 2026-12-05
 
 ### What changes for you

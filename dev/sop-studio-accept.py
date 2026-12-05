@@ -2332,6 +2332,32 @@ def main():
                     cdp.close()
                     cp.terminate()
                     csrv.stop()
+
+        # 13. v5.4.1 regressions found by the first full dry run ------------------------------------
+        with section("13 v5.4.1"):
+            H = sopboard()._handoffs
+            st = lambda *ids: [{"id": i} for i in ids]
+            hk = lambda a, c: {"id": "K%s%s" % (a, c), "from": a, "to": c, "via": "v", "kind": "handoff"}
+            pairs = lambda out: sorted((a, c) for a, c, _ in out)
+            # a branch: T2 hands to T3 (one case) and to T4 (the other); both go on to T5
+            olinks = [hk("T1", "T2"), hk("T2", "T3"), hk("T2", "T4"), hk("T3", "T5"), hk("T4", "T5")]
+            ids = ["T1", "T2", "T3", "T4", "T5"]
+            got = H(ids, st(*ids), olinks)
+            check("13a a board rebuilt from the note keeps the filed board's branching hand-offs, none chained by row order",
+                  pairs(got) == sorted((k["from"], k["to"]) for k in olinks), pairs(got))
+            check("13b a kept hand-off keeps its id and Via", all(o is not None and o["via"] == "v" for _, _, o in got))
+            got = H(["T1", "T2", "T4", "T5"], st(*ids), olinks)
+            check("13c a step gone from the note is bridged: its sender hands to its receivers",
+                  pairs(got) == [("T1", "T2"), ("T2", "T4"), ("T2", "T5"), ("T4", "T5")], pairs(got))
+            got = H(["T1", "T9", "T2"], st("T1", "T2"), [hk("T1", "T2")])
+            check("13d a step new in the note is chained between its table neighbours, replacing the direct hand-off",
+                  pairs(got) == [("T1", "T9"), ("T9", "T2")], pairs(got))
+            got = H(["T1", "T2", "T3"], [], [])
+            check("13e with no filed board the steps chain in table order", pairs(got) == [("T1", "T2"), ("T2", "T3")], pairs(got))
+            with open(os.path.join(SKILL, "studio", "index.html"), encoding="utf-8") as fh:
+                page = fh.read()
+            check("13f the board row is pinned to the flexible grid track, so a hidden machine strip cannot collapse it",
+                  re.search(r"#main\{grid-row:3;", page) is not None)
     finally:
         for s in servers:
             s.stop()
