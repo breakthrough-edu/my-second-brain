@@ -375,6 +375,9 @@ svg.tmpwire path{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:ro
   opacity:0;transform:scale(.5);cursor:crosshair;transition:opacity .16s var(--ease), transform .2s var(--ease)}
 .live .card:hover .dot,.live .card.sel .dot{opacity:1;transform:scale(1)}
 .live .card .dot:hover{transform:scale(1.25)}
+.live .card .dot.w{right:auto;left:50%;top:auto;bottom:-4px;margin:0 0 0 -8px;background:var(--rec);box-shadow:0 0 0 1px var(--rec-soft), 0 2px 6px rgba(0,0,0,.18)}
+.live .rbox.target{box-shadow:0 0 0 2px var(--rec), 0 0 0 6px var(--rec-soft)}
+svg.tmpwire.w path{stroke:var(--rec);stroke-dasharray:5 4}
 .live .cell[data-vacant="yes"]::after{content:"+";position:absolute;inset:0;display:grid;place-items:center;font-size:20px;font-weight:300;color:var(--ink3);opacity:0;pointer-events:none;transition:opacity .18s var(--ease)}
 .live .cell[data-vacant="yes"]:hover::after{opacity:.8}
 .live .cell[data-vacant="yes"]:hover::before{border-color:var(--hair)}
@@ -604,7 +607,7 @@ var DICT = {
   'Double click the words on the card to edit them in place. Drag the card to move it; drag its blue dot onto another card to link them.': '双击卡片上的字可以直接改。拖卡片可以移动; 把蓝点拖到另一张卡上就连起来。',
   'Record {0}': '记录 {0}', 'Accountable (A)': '最终负责 (A)', 'Consulted (C)': '事先请教 (C)', 'Informed (I)': '事后通知 (I)', 'New step': '新步骤', 'New record': '新记录', 'Lives in': '放在哪里', 'Used by': '用到它的步骤', 'Records': '记录', 'Remove record': '删除这笔记录',
   'none': '不写', 'creates': '新建', 'changes': '修改', 'reads': '读取', 'unverified': '未核实', 'Software': '软件', 'no step uses it yet': '还没有步骤用到',
-  'record name': '记录名称', 'Type the name, pick where it lives, then press Enter.': '输入名称, 选好放在哪里, 再按 Enter。',
+  'record name': '记录名称', 'Drag to a record, or to an empty cell of a system row: this step writes it': '拖到一笔记录上, 或拖到系统行的空格: 这一步就写入它', 'A record cannot live in this row.': '记录不能放在这一行。', 'Type the name, pick where it lives, then press Enter.': '输入名称, 选好放在哪里, 再按 Enter。',
   'There is no place on the After for a record to live yet.': '之后的做法里还没有可以放记录的地方。',
   'The change was not made:': '没有改成:', 'This removal waits for your press: confirm it above the board.': '这个删除要你按确认: 请在图上方确认。',
   'Remove the record "{0}"? {1} steps write or read it.': '删除记录 "{0}"? 有 {1} 步写入或读取它。'
@@ -784,7 +787,7 @@ function cardHTML(b, which, t, nums, marks){
   var lands = which === 'before' && t.system ? '<div class="lands">' + esc(tr('lands in: {0}', [t.system])) + '</div>' : '';
   if (L.flashing && L.flashing(t.id)) attrs += ' data-flash="yes"';
   return '<div class="card" data-step="' + esc(t.id) + '"' + attrs + ' tabindex="0">' + head + lands +
-    (foot.length ? '<div class="foot">' + foot.join('') + '</div>' : '') + (L.dot || '') + '</div>';
+    (foot.length ? '<div class="foot">' + foot.join('') + '</div>' : '') + (L.dot || '') + (which === 'after' && L.wdot ? L.wdot() : '') + '</div>';
 }
 function linkFrom(b, id){ var k = arr(b.links).filter(function(x){ return x.id === id; })[0]; return k ? k.from : null; }
 function rowFor(which, id){ return arr(obj(P().master_table)[which]).filter(function(r){ return r.step === id; })[0] || null; }
@@ -1491,6 +1494,8 @@ L.DICT = {
 L.key = '';
 L.tableNote = function(){ return 'Live draft, rev ' + esc(S.rev) + '.'; };
 L.dot = '<span class="dot" title="Drag to the next step"></span>';
+/* the write handle: drag it onto a record box (this step writes that record) or an empty cell of a system row (a new record there) */
+L.wdot = function(){ return '<span class="dot w" data-wdot title="' + esc(tr('Drag to a record, or to an empty cell of a system row: this step writes it')) + '"></span>'; };
 L.chatHTML = '<div id="chat-head"><b data-t="Your session">Your session</b><span id="listen-pill" data-on="no">not listening</span>' +
   '<button type="button" id="standin-toggle" aria-pressed="false" title="The stand-in answers small things (wording, moving a card, a question) while your session is away. It never locks a stage, never removes steps, and every reply it gives is marked as the stand-in\'s.">Stand-in: off</button></div>' +
   '<div id="chat-log"></div><div id="chat-notice" hidden></div>' +
@@ -1841,10 +1846,12 @@ L.recUsers = function(rid){
   return out;
 };
 /* + Record: a short form in the inspector; Enter in the name sends add-record with the home picked */
-L.addRecord = function(anchor){
-  if (!arr(obj(S.recEdit).homes).length){ toast('There is no place on the After for a record to live yet.'); return; }
+L.addRecord = function(anchor, pend){
+  var homes = arr(obj(S.recEdit).homes);
+  if (!homes.length){ toast('There is no place on the After for a record to live yet.'); return; }
+  if (pend && homes.indexOf(pend.home) < 0){ toast(tr('A record cannot live in this row.')); return; }
   if (S.view !== 'after'){ S.view = 'after'; render(); }
-  S.sel = {type: 'newrec'}; L.afterSelect();
+  S.sel = {type: 'newrec'}; S.pendWrite = pend || null; L.afterSelect();
   var n = document.querySelector('#insp [data-panel="newrec"] [data-f="name"]'); if (n) n.focus();
 };
 L.homeSelect = function(cur, dis){
@@ -1967,7 +1974,7 @@ L.inspect = function(){
     var nd = isLocked('after') ? ' disabled' : '';
     h += '<div data-panel="newrec"><div class="sh">' + esc(tr('New record')) + '</div>' +
       '<div class="row"><label>' + esc(tr('Name')) + '</label><input data-f="name" placeholder="' + esc(tr('record name')) + '"' + nd + '></div>' +
-      '<div class="row"><label>' + esc(tr('Lives in')) + '</label>' + L.homeSelect(arr(obj(S.recEdit).homes)[0], nd) + '</div>' +
+      '<div class="row"><label>' + esc(tr('Lives in')) + '</label>' + L.homeSelect(S.pendWrite ? S.pendWrite.home : arr(obj(S.recEdit).homes)[0], nd) + '</div>' +
       '<div class="hint">' + esc(tr('Type the name, pick where it lives, then press Enter.')) + '</div></div>';
   } else {
     h += '<div class="sh">' + esc(tr('Board')) + '</div>' + field('title', 'Title', 'input', null, meta().title) +
@@ -2087,8 +2094,11 @@ L.wireInspector = function(){
     var p = e.target.closest('[data-panel="newrec"]'), name = e.target.value.trim(), home = (p.querySelector('[data-f="born_in"]') || {}).value;
     if (!name || !home) return;
     e.target.blur();
+    var pw = S.pendWrite; S.pendWrite = null;
     L.send([{op: 'add-record', fields: {name: name, born_in: home}}]).then(function(body){
       var id = body && arr(body.changed).filter(function(x){ return /^R\d+$/.test(x); })[0];
+      var st = id && pw ? stepById(B('after'), pw.step) : null;
+      if (st) L.send([{op: 'set', id: st.id, field: 'writes', value: arr(st.writes).concat([{record: id, verb: 'creates', field: '', 'in': ''}])}]);
       S.sel = id ? {type: 'record', id: id} : null; L.afterSelect();
     });
   });
@@ -2155,13 +2165,22 @@ L.cellEl = function(which, key, stage){
   return w ? w.querySelector('[data-cell="' + v + '"]') : null;
 };
 L.drag = function(e, el, id, mode){
-  var which = S.view, x0 = e.clientX, y0 = e.clientY, moved = false, ghost = null, tmp = null, hot = null;
+  var which = S.view, x0 = e.clientX, y0 = e.clientY, moved = false, ghost = null, tmp = null, hot = null, wt = null;
+  /* what a write handle is over: a record box, or an empty cell of a system row */
+  function writeAt(cx, cy){
+    var u = document.elementFromPoint(cx, cy), rb = u && u.closest('.rbox[data-record]');
+    if (rb && rb.closest('.boardwrap[data-board="' + which + '"]')) return {box: rb};
+    if (u && u.closest('.card,.pill,.rbox')) return null;
+    var hw = L.hit(which, cx, cy);
+    return hw && hw.row.kind === 'system' ? {row: hw.row, cell: L.cellEl(which, hw.row.key, hw.stage)} : null;
+  }
+  function unmark(){ if (wt){ wt.classList.remove('target'); wt.removeAttribute('data-hot'); wt = null; } }
   var canvas = el.closest('.canvas');
   function mv(ev){
     if (!moved && Math.abs(ev.clientX - x0) + Math.abs(ev.clientY - y0) < 6) return;
     if (!moved){
       moved = true; L.busy = true;
-      if (mode === 'link'){ tmp = document.createElementNS(NS, 'svg'); tmp.setAttribute('class', 'tmpwire'); canvas.appendChild(tmp); }
+      if (mode === 'link' || mode === 'write'){ tmp = document.createElementNS(NS, 'svg'); tmp.setAttribute('class', mode === 'write' ? 'tmpwire w' : 'tmpwire'); canvas.appendChild(tmp); }
       else {
         var r = el.getBoundingClientRect();
         ghost = el.cloneNode(true);
@@ -2180,18 +2199,28 @@ L.drag = function(e, el, id, mode){
     if (tmp){
       var c = canvas.getBoundingClientRect(), A = rect(el, c);
       tmp.setAttribute('width', canvas.offsetWidth); tmp.setAttribute('height', canvas.offsetHeight);
-      tmp.innerHTML = '<path d="M' + A.r + ' ' + A.cy + 'L' + (ev.clientX - c.left) + ' ' + (ev.clientY - c.top) + '"/>';
+      tmp.innerHTML = '<path d="M' + (mode === 'write' ? A.cx + ' ' + A.b : A.r + ' ' + A.cy) + 'L' + (ev.clientX - c.left) + ' ' + (ev.clientY - c.top) + '"/>';
+    }
+    if (mode === 'write'){
+      var at = writeAt(ev.clientX, ev.clientY), nt = at ? (at.box || at.cell) : null;
+      if (nt !== wt){ unmark(); wt = nt; if (wt){ if (at.box) wt.classList.add('target'); else wt.setAttribute('data-hot', 'yes'); } }
     }
   }
   function up(ev){
     removeEventListener('pointermove', mv, {passive: true}); removeEventListener('pointerup', up, {passive: true});
-    if (ghost) ghost.remove(); if (tmp) tmp.remove(); if (hot) hot.removeAttribute('data-hot');
+    if (ghost) ghost.remove(); if (tmp) tmp.remove(); if (hot) hot.removeAttribute('data-hot'); unmark();
     el.classList.remove('lifted'); el.removeAttribute('data-dragging');
     L.busy = false;
     var stale = L.stale; L.stale = false;
     if (!moved){ if (stale) L.loadBoard(); return; }
     var ops = [], t = stepById(B(which), id);
-    if (mode === 'link'){
+    if (mode === 'write' && t){
+      var dw = writeAt(ev.clientX, ev.clientY);
+      if (dw && dw.box){
+        var rid = dw.box.getAttribute('data-record');
+        if (!arr(t.writes).some(function(w){ return w.record === rid; })) ops = [{op: 'set', id: id, field: 'writes', value: arr(t.writes).concat([{record: rid, verb: 'creates', field: '', 'in': ''}])}];
+      } else if (dw && dw.row){ render(); L.addRecord(null, {home: dw.row.key, step: id}); return; }
+    } else if (mode === 'link'){
       var under = document.elementFromPoint(ev.clientX, ev.clientY), to = under && under.closest('.card[data-step]');
       if (to && to.getAttribute('data-step') !== id) ops = [{op: 'link', board: which, from: id, to: to.getAttribute('data-step'), via: '', kind: 'handoff'}];
       else if (!to){
@@ -2244,7 +2273,7 @@ L.wireBoard = function(){
     var id = card.getAttribute('data-step');
     S.sel = {type: 'step', id: id}; L.afterSelect();
     if (locked) return;
-    L.drag(e, card, id, e.target.closest('.dot') ? 'link' : 'card');
+    L.drag(e, card, id, e.target.closest('[data-wdot]') ? 'write' : e.target.closest('.dot') ? 'link' : 'card');
   });
   scroll.addEventListener('dblclick', function(e){
     var which = S.view; if (isLocked(which)) return;

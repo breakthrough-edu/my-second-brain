@@ -2,6 +2,17 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.5.1 · 2026-12-06
+
+### What changes for you
+
+- **You can connect a step to a record by dragging again.** On the After board, a small dot in the record colour sits at the bottom of each step card. Drag it onto a record box and the step writes that record (the same as choosing "creates" in the side panel). Drag it onto an empty cell of a system row and the new record form opens with that row as its home: type the name, press Enter, and the record is made and connected to the step. v5.5.0 left this dot out, so the side panel was the only way.
+
+### What you must do after updating
+
+1. Run `npx skills update -g my-second-brain`.
+2. Nothing else.
+
 ## v5.5.0 · 2026-12-06
 
 ### What changes for you

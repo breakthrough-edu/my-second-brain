@@ -2680,6 +2680,69 @@ def editor_browser(br, P, env, servers, serve, post):
         return all(out.values()), out
     pp("E25 [14.9 s7] undo: a rename comes back; one undo restores both home and route; an added record goes; after a record removal #undo-btn is disabled", e25)
 
+    # ---- v5.5.1: the write handle (the prototype's teal dot, missing from the 14.x gap table) ----
+    def center(sel):
+        r = br.rect(sel, scroll=True)
+        return (r["x"], r["y"]) if r and r.get("w") else None
+
+    def free_sys_cell(lane):
+        """A cell of a system lane with no record box at its centre: the point to drop on, or None."""
+        return br.js("""(function(lane){var cs=document.querySelectorAll('[data-board="after"] [data-cell^="'+lane+'|"]');
+          for (var i=0;i<cs.length;i++){var c=cs[i]; c.scrollIntoView({block:'nearest',inline:'nearest'}); var r=c.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2,
+            e=document.elementFromPoint(x,y); if (e && !e.closest('.rbox,.card,.pill')) return {x:x, y:y, cell:c.getAttribute('data-cell')};}
+          return null;})(%s)""" % json.dumps(lane))
+
+    def e27():
+        b = sb_()
+        t = next((x for x in b["boards"]["after"]["steps"] if not any(w["record"] == "R4" for w in x["writes"]) and br.rect(A + '[data-step="%s"]' % x["id"])), None)
+        if not t:
+            return False, "no After step without a write of R4"
+        h = center(A + '.card[data-step="%s"] [data-wdot]' % t["id"])
+        if not h:
+            return False, "no write handle [data-wdot] on the card of %s" % t["id"]
+        to = center(box("R4"))
+        if not to:
+            return False, "no home box of R4"
+        n0 = len(b["boards"]["after"]["steps"])
+        lit = br.drag(h, to, mid=lambda: br.js("!!document.querySelector('[data-board=\"after\"] .rbox[data-record=\"R4\"].target')"))
+        w = wait_until(lambda: [x for x in step_of(sb_(), t["id"])["writes"] if x["record"] == "R4"], 6)
+        others = [x for x in step_of(sb_(), t["id"])["writes"] if x["record"] != "R4"] == t["writes"]
+        line = wait_until(lambda: br.js("!!document.querySelector('[data-board=\"after\"] [data-link-kind=\"write\"][data-from=\"%s\"][data-record=\"R4\"]')" % t["id"]), 6)
+        # the blue dot still makes a step on a person cell, as before
+        c = br.js("""(function(){var cs=document.querySelectorAll('[data-board="after"] [data-cell^="L1|"]'); for (var i=0;i<cs.length;i++){var r=cs[i].getBoundingClientRect(),
+          x=r.left+r.width/2, y=r.top+r.height/2, e=document.elementFromPoint(x,y); if (e && !e.closest('.card,.pill,.rbox')) return {x:x,y:y};} return null;})()""")
+        d = center(A + '.card[data-step="%s"] .dot:not([data-wdot])' % t["id"])
+        added = False
+        if c and d:
+            br.drag(d, (c["x"], c["y"]))
+            added = wait_until(lambda: len(sb_()["boards"]["after"]["steps"]) == n0 + 1, 6)
+            br.key("Escape")
+            time.sleep(0.5)
+        return bool(w and w == [{"record": "R4", "verb": "creates", "field": "", "in": ""}] and others and line and lit and added), {
+            "step": t["id"], "write": w, "others untouched": others, "write line": line, "box lit while over it": lit, "blue dot still adds a step": added}
+    pp("E27 [v5.5.1] a real mouse drags a card's write handle onto a record box: the box lights, the server's step gains that write (creates, empty field and in, as the Records list sends), its line is drawn; the blue dot on a person cell still adds a step", e27)
+
+    def e28():
+        b = sb_()
+        t = b["boards"]["after"]["steps"][0]
+        h = center(A + '.card[data-step="%s"] [data-wdot]' % t["id"])
+        cell = free_sys_cell("L11")
+        if not h or not cell:
+            return False, {"handle": h, "free cell in L11": cell}
+        n0 = len(b["records"])
+        br.drag(h, (cell["x"], cell["y"]))
+        opened = wait_until(lambda: br.js("!!document.querySelector('#insp [data-panel=\"newrec\"]')"), 4)
+        home = br.js("(function(){var e=document.querySelector('#insp [data-panel=\"newrec\"] [data-f=\"born_in\"]'); return e ? e.value : null;})()")
+        if not opened:
+            return False, "no new record panel after a drop on an empty L11 cell"
+        br.click_el('#insp [data-panel="newrec"] [data-f="name"]')
+        br.type("Packing list")
+        br.key("Enter")
+        r = wait_until(lambda: next((x for x in sb_()["records"] if x["name"] == "Packing list"), None), 6)
+        w = r and wait_until(lambda: [x for x in step_of(sb_(), t["id"])["writes"] if x["record"] == r["id"]], 6)
+        return bool(r and r["born_in"] == "L11" and home == "L11" and len(sb_()["records"]) == n0 + 1 and w), {"panel home": home, "record": r, "write": w}
+    pp("E28 [v5.5.1] dropping the write handle on an empty cell of a system lane opens + Record with that lane as its home; Enter creates the record there and the step writes it", e28)
+
     def e24():
         run([STUDIO_PY, "lock", "--dir", D, "after"], env=env)
         time.sleep(1)
@@ -2693,6 +2756,17 @@ def editor_browser(br, P, env, servers, serve, post):
         add = br.js("(function(){var b=document.querySelector('#add-capsule [data-add=\"record\"]'); return b ? b.disabled : null;})()")
         return bool(pc) and all(pc) and bool(rc) and all(rc) and add is True, {"record panel disabled": pc, "Records list disabled": rc[:4], "+ Record disabled": add}
     pp("E24 [14.9] with the After locked the record panel, the step's Records list and + Record are disabled", e24)
+
+    def e29():
+        t = sb_()["boards"]["after"]["steps"][1]
+        h = center(A + '.card[data-step="%s"] [data-wdot]' % t["id"])
+        to = center(box("R4"))
+        bj = md5(os.path.join(D, "board.json"))
+        if h and to:
+            br.drag(h, to)
+            time.sleep(1.2)
+        return md5(os.path.join(D, "board.json")) == bj, {"handle shown": bool(h), "board unchanged": md5(os.path.join(D, "board.json")) == bj}
+    pp("E29 [v5.5.1] with the After locked a write handle drag onto a record box changes nothing (board.json byte identical)", e29)
     s.stop()
 
     def e26():
