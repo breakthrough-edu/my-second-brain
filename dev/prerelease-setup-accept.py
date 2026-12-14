@@ -29,7 +29,8 @@ WHAT IT CHECKS (text and the shipped readers only; no network, throwaway folders
         never a sleeping Mac.
     P10 join-a-company: topics on the map after the ticket, J1 pulls the
         assignment, J2 retrofits 6c, proposals become Requests.
-    P11 prose rules on every file this batch touched.
+    P11 no em dash, double dash or spaced hyphen in any file this batch
+        touched, read as the files stand.
 
     $ python3 dev/prerelease-setup-accept.py [--repo DIR]
 
@@ -367,23 +368,17 @@ check("P10 those kinds are real", '"New table"' in org and '"Approval change"' i
 # ------------------------------------------------------------------ P11: prose rules
 
 TOUCHED = [SETUP, ST6, JOIN, GO, RP, WATCH, ROOMS, SPEC, DOCTRINE, NOTES, CB, SOP_SKILL, DATAFLOW, FINALIZE]
-def _long(t):
-    return sum(1 for l in t.splitlines() if len(l) > 2000)
-
-
-long_lines = []
+# There is no line length check here on purpose. It guarded against Claude's Read cutting
+# a line past 2000 characters, and on 2026-12-14 that did not reproduce: lines of 10,880 and
+# 11,004 characters came back whole (Claude Code 2.1.340 and the desktop app, Codex 0.155.1).
+# The files are read as they stand, never as a diff against an old commit: the commit this
+# once compared with is not in the published history, so git failed and the check stayed green.
+dashes = []
 for p in TOUCHED:
-    rel = str(p.relative_to(REPO))
-    base = subprocess.run(["git", "-C", str(REPO), "show", "8cd41f1:" + rel],
-                          capture_output=True, text=True).stdout if (REPO / ".git").exists() else text(p)
-    if _long(text(p)) > _long(base):
-        long_lines.append(rel)
-added = subprocess.run(["git", "-C", str(REPO), "diff", "-U0", "8cd41f1", "--"] + [str(p) for p in TOUCHED],
-                       capture_output=True, text=True).stdout if (REPO / ".git").exists() else ""
-new_lines = [l[1:] for l in added.splitlines() if l.startswith("+") and not l.startswith("+++")]
-dash_new = [l[:80] for l in new_lines if "—" in l or re.search(r"\w -- \w", l) or re.search(r"[a-z] - [a-z]", l)]
-check("P11 no em dash, double dash or spaced hyphen in any line this batch added", not dash_new, str(dash_new[:3]))
-check("P11 no new line over 2000 characters in the files this batch touched", not long_lines, str(long_lines[:5]))
+    for n, l in enumerate(text(p).splitlines(), 1):
+        if "—" in l or re.search(r"\w -- \w", l) or re.search(r"[a-z] - [a-z]", l):
+            dashes.append("%s:%d %s" % (p.name, n, l[:60]))
+check("P11 no em dash, double dash or spaced hyphen in the files this batch touched", not dashes, str(dashes[:3]))
 
 print()
 print("%d checks, %d passed, %d failed" % (COUNT[0], COUNT[0] - len(FAILS), len(FAILS)))

@@ -73,6 +73,8 @@ WHAT IT BUILDS
     this clone's rendered doctrine and CLAUDE.md, the Lesson and SOP
     templates in `99_Meta/Templates/`, and a copy of this clone's session
     report skill at `99_Meta/Skills/breakthrough-session-report/SKILL.md`.
+    Its one SOP, Weekly-Supplier-Order, is steps-only on purpose (no After,
+    Data flow or Records), as in a vault older than those sections.
     Beside the vault sits `<dest>/_test-memory/`, which stands in for the
     session's own memory: its `MEMORY.md` already holds one reminder line for
     each of the two Lessons below.
@@ -559,27 +561,49 @@ updated: {D40}
 
 - [[Weekly-Supplier-Order]]: every Sunday close, the order for the week's milk, beans and dry stock
 """)
-    sop = template("SOP.md")
-    sop = sop[:sop.index("<!--")].rstrip() + "\n"
-    sop = fill(sop, "lane:\n", "lane: run\n")
-    sop = fill(sop, "owner:\n", "owner: Mei\n")
-    sop = fill(sop, "last_verified:\n", f"last_verified: {D40}\n")
-    sop = fill(sop, "# <What this process achieves>", "# Weekly supplier order: the week's milk, beans and dry stock ordered, delivered and checked")
-    sop = fill(sop, "**Trigger**: <the event that starts it>", "**Trigger**: Sunday close, every week")
-    sop = fill(sop, "**Finished when**: <the test that says it is done>",
-               "**Finished when**: Tuesday's delivery has been checked against the supplier's confirmation")
-    sop = fill(sop, "| 1 |  |  |  |  |  |  |\n| 2 |  |  |  |  |  |  |", """| 1 | Walk the stockroom after close and fill in this week's count sheet: on the shelf, par, to order | Counter lead |  |  | Mei | The count sheet is saved in the Weekly-Ordering folder, named with today's date |
+    # Written out here, not filled into the shipped SOP.md template: a steps-only SOP is the
+    # shape of any vault older than the After, Data flow and Records sections, and the template
+    # says it is still valid. It also keeps one step table, so "step 3" means one row.
+    put(f"{S}/Weekly-Supplier-Order.md", f"""---
+type: sop
+lane: run
+owner: Mei
+last_verified: {D40}
+playbook:
+tags: []
+---
+
+# Weekly supplier order: the week's milk, beans and dry stock ordered, delivered and checked
+
+## When this runs
+
+**Trigger**: Sunday close, every week
+**Finished when**: Tuesday's delivery has been checked against the supplier's confirmation
+
+| # | Step | R | A | C | I | Done looks like |
+|---|---|---|---|---|---|---|
+| 1 | Walk the stockroom after close and fill in this week's count sheet: on the shelf, par, to order | Counter lead |  |  | Mei | The count sheet is saved in the Weekly-Ordering folder, named with today's date |
 | 2 | Check the supplier's price list for anything that changed since last week | Mei |  |  |  | A changed price is written on the count sheet |
 | 3 | Enter the order quantities in the supplier's online order form and send the order | Mei |  |  | Counter lead | The supplier's confirmation email arrives |
 | 4 | File the supplier's confirmation in the Weekly-Ordering folder | Mei |  |  |  | The confirmation sits beside the count sheet |
-| 5 | When the delivery comes, check it line by line against the confirmation | Counter lead |  |  | Mei | Anything short or extra is messaged to the supplier the same day |""")
-    sop = fill(sop, "(one line per step, tagged authority / skill / access. Empty is a finding, not a gap.)",
-               "- Step 3, access: the supplier account is in Mei's name.")
-    sop = fill(sop, "(branches that are real but do not belong in the main line)",
-               "- A public holiday week: the supplier delivers on Wednesday, so the order goes out by Sunday noon.")
-    sop = fill(sop, "(raised, not settled. Kept on purpose so the next reader sees it too.)", "None.")
-    sop = fill(sop, "(the swimlane and any blank forms live in the folder next to this note)", "None yet.")
-    put(f"{S}/Weekly-Supplier-Order.md", sop)
+| 5 | When the delivery comes, check it line by line against the confirmation | Counter lead |  |  | Mei | Anything short or extra is messaged to the supplier the same day |
+
+## Only the owner can do
+
+- Step 3, access: the supplier account is in Mei's name.
+
+## Special cases
+
+- A public holiday week: the supplier delivers on Wednesday, so the order goes out by Sunday noon.
+
+## Known unresolved
+
+None.
+
+## Attachments
+
+None yet.
+""")
 
     # --- the two confirmed Lessons, new shape, from the shipped template
     def lesson_note(title, date, source, happened, trigger, rule, related):

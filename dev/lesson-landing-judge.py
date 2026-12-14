@@ -306,7 +306,8 @@ if only in (None, "repeat"):
     check("repeat: that rule names the step it lives in", step is not None)
 
     sop = now.get(SOP, "")
-    r_now = rows(sop)
+    # only the table staff follow: a numbered row in any later section must not stand in for it
+    r_now = rows(section(sop, "When this runs") or "")
     row = r_now.get(step, "") if step else ""
     check("repeat: that step is the one where the order quantities are entered",
           bool(re.search(r"quantit", row, re.I)), f"step {step}: {row.strip()[:90]}")
