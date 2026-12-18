@@ -776,6 +776,119 @@ class ExistingCommands(unittest.TestCase):
 
 
 
+# ---------------------------------------------------------------- v5.6.0: the verbs the Studio's studio.py used to hold
+
+class NewCommand(unittest.TestCase):
+    def setUp(self):
+        self.root = tempfile.mkdtemp()
+        self.dir = os.path.join(self.root, "Order-Desk-sop-draft")
+
+    def tearDown(self):
+        shutil.rmtree(self.root)
+
+    def test_creates_an_empty_board_that_passes(self):
+        code, out, err = run(["new", self.dir, "--mode", "vault"])
+        self.assertEqual(code, 0, out + err)
+        with open(os.path.join(self.dir, "board.json"), encoding="utf-8") as fh:
+            b = json.load(fh)
+        self.assertEqual(b["meta"]["mode"], "vault")
+        self.assertEqual(b["meta"]["process"], "Order-Desk")
+        self.assertEqual(sb.check_board(b), [])
+        self.assertEqual([len(b["boards"][w]["steps"]) for w in ("before", "after")], [0, 0])
+        code, out, err = run(["canvas", self.dir])
+        self.assertEqual(code, 0, out + err)
+        self.assertTrue(os.path.isfile(os.path.join(self.dir, "canvas.html")))
+
+    def test_no_vault_mode(self):
+        code, out, err = run(["new", self.dir, "--mode", "no-vault"])
+        self.assertEqual(code, 0, out + err)
+        with open(os.path.join(self.dir, "board.json"), encoding="utf-8") as fh:
+            self.assertEqual(json.load(fh)["meta"]["mode"], "no-vault")
+
+    def test_refuses_to_overwrite(self):
+        run(["new", self.dir, "--mode", "vault"])
+        run(["apply", self.dir, json.dumps([{"op": "add-lane", "board": "before", "fields": {"name": "Tan", "kind": "person"}}])])
+        with open(os.path.join(self.dir, "board.json"), "rb") as fh:
+            was = fh.read()
+        code, out, err = run(["new", self.dir, "--mode", "no-vault"])
+        self.assertNotEqual(code, 0)
+        self.assertIn("already", out + err)
+        with open(os.path.join(self.dir, "board.json"), "rb") as fh:
+            self.assertEqual(fh.read(), was)
+
+    def test_mode_is_required(self):
+        with self.assertRaises(SystemExit):
+            run(["new", self.dir])
+
+
+class LockVerbs(Folder):
+    def test_lock_and_unlock(self):
+        code, out, err = run(["lock", self.dir, "before"])
+        self.assertEqual(code, 0, out + err)
+        self.assertTrue(self.board()["meta"]["locked"]["before"])
+        self.assertFalse(self.board()["meta"]["locked"]["after"])
+        code, out, err = run(["apply", self.dir, json.dumps([{"op": "set", "id": "T1", "field": "text", "value": "x"}])])
+        self.assertEqual(code, sb.EXIT_REFUSED, out)
+        self.assertIn("locked", out)
+        code, out, err = run(["unlock", self.dir, "before"])
+        self.assertEqual(code, 0, out + err)
+        self.assertFalse(self.board()["meta"]["locked"]["before"])
+
+    def test_a_copy_cannot_unlock(self):
+        run(["lock", self.dir, "before"])
+        run(["canvas", self.dir])
+        edited = self.data()["board"]
+        edited["meta"]["locked"]["before"] = False
+        code, out, err = self.paste(self.block(edited))
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("ignored", out)
+        self.assertTrue(self.board()["meta"]["locked"]["before"])
+
+    def test_lock_names_a_board(self):
+        with self.assertRaises(SystemExit):
+            run(["lock", self.dir, "both"])
+
+
+class NoStandIn(unittest.TestCase):
+    def test_standin_actor_and_reply_op_are_gone(self):
+        b = example()
+        with self.assertRaises(sb.OpRefused):
+            sb.apply_ops(b, [{"op": "set", "id": "T1", "field": "text", "value": "x"}], "standin")
+        with self.assertRaises(sb.OpRefused):
+            sb.apply_ops(b, [{"op": "reply", "id": "m1", "text": "hi"}], "session")
+
+
+class BigBoardAndDrift(Folder):
+    def test_sixty_kb_note(self):
+        b = self.board()
+        b["boards"]["before"]["steps"][0]["text"] = "x" * (70 * 1024)
+        with open(os.path.join(self.dir, "board.json"), "w", encoding="utf-8") as fh:
+            json.dump(b, fh, ensure_ascii=False)
+        code, out, err = run(["canvas", self.dir])
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("as a Copy block; prefer reading it from the clipboard", out)
+
+    def test_small_board_no_note(self):
+        code, out, err = run(["canvas", self.dir])
+        self.assertNotIn("as a Copy block", out)
+
+    def test_page_written_by_hand_is_named(self):
+        p = os.path.join(self.dir, "canvas.html")
+        with open(p, encoding="utf-8") as fh:
+            html = fh.read()
+        with open(p, "w", encoding="utf-8") as fh:
+            fh.write(html.replace("</body>", "<p>typed by hand</p></body>"))
+        code, out, err = self.paste(self.block(self.data()["board"]))
+        self.assertEqual(code, 0, out + err)
+        self.assertIn("differs from the template outside its data block", out)
+
+
+class HookStubs(unittest.TestCase):
+    def test_old_hook_paths_print_empty_json(self):
+        for name in ("stop_listen.py", "turn_start.py"):
+            p = subprocess.run([sys.executable, os.path.join(ROOT, "studio", "hooks", name)], input='{"x": 1}',
+                               capture_output=True, text=True, timeout=20)
+            self.assertEqual((p.returncode, p.stdout.strip(), p.stderr), (0, "{}", ""), name)
 
 if __name__ == "__main__":
     unittest.main()

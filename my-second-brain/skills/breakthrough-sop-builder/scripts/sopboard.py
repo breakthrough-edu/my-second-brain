@@ -24,6 +24,11 @@ WHAT IT DOES
               After removed is deleted; board.json follows and the map is
               reprinted. Refused when nothing matches or the machine is not built
     buildpack <sop_home>/<Process-Name>/Build-Pack.md, whole, every time
+    new       the working folder's first board.json, both boards empty
+    canvas    <folder>/canvas.html, the page the owner plays on, from board.json
+    apply     the session's own changes to board.json, as a JSON op list
+    canvas-in the owner's Copy block: checked, replayed through apply_ops, taken
+    lock      a board becomes view only (unlock opens it again); the session only
 
     Two calls other scripts use: lint(board, mode) -> [finding] and
     apply_ops(board, ops, actor) -> (board, changed_ids). sopflow.py check
@@ -37,9 +42,12 @@ USAGE
     python3 sopboard.py land <note.md> <After step number> [--vault DIR] [--built-state FILE]
     python3 sopboard.py land <note.md> --removed <Before step number> [--vault DIR]
     python3 sopboard.py buildpack <note.md> [--vault DIR] [--built-state FILE]
+    python3 sopboard.py new <folder> --mode vault|no-vault
     python3 sopboard.py canvas <folder> [--open]
     python3 sopboard.py apply <folder> '<json ops>' [--pressed]
     python3 sopboard.py canvas-in <folder> [--file F]
+    python3 sopboard.py lock <folder> before|after
+    python3 sopboard.py unlock <folder> before|after
 
 EXIT CODES
     0  done (findings may still be printed)
@@ -132,10 +140,9 @@ def relay_re():
 
 class OpRefused(Exception):
     """An apply_ops call that lands nothing. kind is one of
-    conflict, locked, standin-refused, needs-press (the server answers 409,
-    423, 403, 202) or invalid (an op that does not read; 400). payload is a
-    dict: {"conflict": [{"id", "field", "current"}]}, {"locked": "before"},
-    {"refused": [ops]}, {"ids": [...]} or {"error": text}."""
+    conflict, locked, needs-press or invalid (an op that does not read).
+    payload is a dict: {"conflict": [{"id", "field", "current"}]},
+    {"locked": "before"}, {"ids": [...]} or {"error": text}."""
 
     def __init__(self, kind, payload):
         Exception.__init__(self, "%s: %s" % (kind, json.dumps(payload, ensure_ascii=False)))
@@ -1139,7 +1146,7 @@ def record_edit(board):
 def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
     """Apply a list of operations, all or nothing.
 
-    actor: owner (the page), session (the CLI) or standin. rev: the rev the
+    actor: owner (the canvas, through canvas-in) or session (apply). rev: the rev the
     caller read; when older than the board's, the call lands only if no op
     touches a field changed since then (per field). The history is the
     board's own `history` array, written into the board returned, so every
@@ -1160,8 +1167,8 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
         held = [e.get("rev", 0) for e in log]
     if not isinstance(ops, list):
         _bad("ops is a list")
-    if actor not in ("owner", "session", "standin"):
-        _bad("actor %r is not owner, session or standin" % actor)
+    if actor not in ("owner", "session"):
+        _bad("actor %r is not owner or session" % actor)
     new = copy.deepcopy(board)
     meta = new["meta"]
     touched, changed = [], []
@@ -1170,7 +1177,7 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
     removes = [o.get("id") for o in ops if o.get("op") == "remove" and str(o.get("id", "")).startswith("T")]
     if len(removes) >= 2 and len(ops) > len(removes) and not pressed:
         raise OpRefused("invalid", {"error": "send the removals of two or more steps on their own"})
-    if len(removes) >= 2 and not pressed and actor != "standin":
+    if len(removes) >= 2 and not pressed:
         raise OpRefused("needs-press", {"ids": removes})
 
     route_named = {o.get("id") for o in ops if o.get("op") == "set" and o.get("field") == "route"}
@@ -1181,18 +1188,6 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             k, which, obj = _locate(new, op.get("id"), op.get("board"))
             if obj is None:
                 _bad("no such id: %r" % op.get("id"))
-        if actor == "standin":
-            ok = False
-            if kind == "reply":
-                ok = True
-            elif kind == "set" and op.get("field") in TEXT_FIELDS and not (k in ("L", "R") and op.get("field") == "name"):
-                ok = True
-            elif kind == "move" and k == "T" and op.get("lane", obj.get("lane")) == obj.get("lane"):
-                ok = True
-            if not ok or meta.get("stage") == 5 or (which and meta.get("locked", {}).get(which)):
-                raise OpRefused("standin-refused", {"refused": [op]})
-        if kind == "reply":
-            continue
         if kind in ("lock", "unlock"):
             if actor != "session":
                 _bad("only the session locks or unlocks a board")
@@ -3080,8 +3075,6 @@ def refusal_words(exc):
         return "removing %s needs the owner's yes first (after he says so, run apply again with --pressed)" % ", ".join(p.get("ids", []))
     if exc.kind == "conflict":
         return "the same field was changed by someone else since: %s" % ", ".join("%s %s" % (c.get("id"), c.get("field")) for c in p.get("conflict", []))
-    if exc.kind == "standin-refused":
-        return "the stand-in may not make this change"
     return str(p.get("error") or exc.kind)
 
 
@@ -3891,6 +3884,35 @@ def cmd_canvas(folder, open_it=False, template=None):
     return 0
 
 
+def cmd_new(folder, mode):
+    """The first board.json of a sitting: both boards empty, in the mode the
+    folder question settled. Refused when a board is already there."""
+    P = _canvas_paths(folder)
+    if os.path.exists(P["board"]):
+        print("new: REFUSED, %s already holds a board.json. Nothing was written." % folder)
+        return 1
+    os.makedirs(folder, exist_ok=True)
+    board = empty_board(mode)
+    process = os.path.basename(os.path.normpath(os.path.abspath(folder)))
+    if process.endswith("-sop-draft"):
+        process = process[: -len("-sop-draft")]
+    board["meta"]["process"] = process
+    _write_json(P["board"], board)
+    print("new: %s (%s), both boards empty. Draw the Before with `apply`, then write the page with `canvas`."
+          % (os.path.abspath(P["board"]), mode))
+    return 0
+
+
+def cmd_lock(folder, which, value):
+    """lock and unlock: one lock op through apply_ops, as the session."""
+    code = cmd_apply(folder, json.dumps([{"op": "lock", "board": which, "value": value}]))
+    if code == 0:
+        print("the %s is %s. On the page it is %s once you run `canvas` and he reloads."
+              % ("Before" if which == "before" else "After", "locked" if value else "open again",
+                 "view only" if value else "editable"))
+    return code
+
+
 def cmd_apply(folder, ops_text, pressed=False):
     P = _canvas_paths(folder)
     board = _load_board(P["board"])
@@ -4115,6 +4137,9 @@ def main(argv=None):
     p.add_argument("note")
     p.add_argument("--vault")
     p.add_argument("--built-state", dest="built")
+    p = sub.add_parser("new", help="the working folder's first board.json, both boards empty")
+    p.add_argument("folder")
+    p.add_argument("--mode", required=True, choices=("vault", "no-vault"))
     p = sub.add_parser("canvas", help="write <folder>/canvas.html from <folder>/board.json")
     p.add_argument("folder")
     p.add_argument("--open", action="store_true", help="open it in the default browser")
@@ -4125,8 +4150,16 @@ def main(argv=None):
     p = sub.add_parser("canvas-in", help="take the owner's Copy block (clipboard, or --file)")
     p.add_argument("folder")
     p.add_argument("--file")
+    for verb in ("lock", "unlock"):
+        p = sub.add_parser(verb, help="%s one board (the session only)" % verb)
+        p.add_argument("folder")
+        p.add_argument("which", choices=("before", "after"))
     args = ap.parse_args(argv)
     try:
+        if args.cmd == "new":
+            return cmd_new(args.folder, args.mode)
+        if args.cmd in ("lock", "unlock"):
+            return cmd_lock(args.folder, args.which, args.cmd == "lock")
         if args.cmd == "canvas":
             return cmd_canvas(args.folder, args.open)
         if args.cmd == "apply":
