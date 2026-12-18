@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SOP Studio</title>
 <style>
-/* One page, two modes. Live: served by studio/server.py during the sitting. Read-only: the filed map, opened from file://.
+/* One page, two modes. Canvas: written into canvas.html by sopboard.py canvas and opened by double click. Read-only: the filed map, opened from file://.
    Every colour is a custom property on :root, redefined for dark. Glass, washes and icons are CSS and inline SVG:
    nothing here loads from the network, no font file, no image. */
 :root{
@@ -712,7 +712,8 @@ function numbers(which){
   if ((rows.length && !(typeof CV !== 'undefined' && CV.on)) || RO) return m;
   return L.flow ? L.flow(which) : m;
 }
-function findings(){ return RO ? arr(P().findings) : arr(S.findings); }
+/* JW 19/12: findings are Claude's to raise in the conversation, so neither the canvas nor the filed map shows any */
+function findings(){ return RO ? [] : arr(S.findings); }
 function findingsOn(which){ return findings().filter(function(f){ return !f.board || f.board === which || f.board === 'both'; }); }
 /* landed marks, from printed.landed (keyed by step id; ids are unique across both boards) */
 function landedOf(id){
@@ -1547,6 +1548,8 @@ V.unbuiltFilter = function(which){
 function startReadOnly(){
   document.body.classList.add('ro');
   document.querySelectorAll('[data-shape="live"]').forEach(function(e){ e.remove(); });
+  /* the side panel held only the findings on a filed map (JW 19/12): nothing is left on it */
+  $('side').style.display = 'none';
   var b = obj(RAW.board);
   S.board = b.boards ? b : null;
   S.printed = obj(RAW.printed);
@@ -3080,7 +3083,7 @@ L.start = function(){
 /*/live*/
 
 if (RO) startReadOnly();
-else if ($('studio-data') && !(RAW.board && obj(RAW.board).boards && CV.check(RAW.board))){
+else if ($('studio-data') && !(RAW.board && obj(RAW.board).boards && (typeof CV === 'undefined' || CV.check(RAW.board)))){
   document.body.classList.add('ro');
   $('stagearea').innerHTML = '<div id="nolive">' + esc(tr('This file is damaged or was not written by the canvas command. Ask Claude to write it again.')) + '</div>';
 }
