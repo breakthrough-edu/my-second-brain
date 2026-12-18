@@ -359,32 +359,6 @@ svg.tmpwire path{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:ro
 #findings-box .fchip{margin-bottom:5px;cursor:pointer;transition:box-shadow .15s var(--ease)}
 #findings-box .fchip:hover{box-shadow:0 0 0 2px var(--accent-ring)}
 /*live*/
-#chat-box{display:flex;flex-direction:column;min-height:0;flex:1}
-#chat-head{display:flex;align-items:center;gap:8px;padding:12px 16px 4px;flex-wrap:wrap}
-#chat-head b{font-size:12.5px;font-weight:600;color:var(--ink2)}
-#listen-pill{font-size:11px;padding:1px 9px;border-radius:99px;background:var(--fill);color:var(--ink3);display:inline-flex;align-items:center;gap:5px}
-#listen-pill::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.7}
-#listen-pill[data-on="yes"]{background:var(--same-soft);color:var(--same)}
-#standin-toggle{margin-left:auto;font-size:11.5px;padding:3px 10px;border-radius:99px}
-#standin-toggle[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent-ink)}
-#chat-log{flex:1;min-height:80px;overflow:auto;padding:8px 14px 12px;display:flex;flex-direction:column;gap:8px}
-.msg{display:flex;flex-direction:column;gap:4px;animation:msgIn .24s var(--ease) both}
-@keyframes msgIn{from{opacity:0;transform:translateY(5px)}}
-.bub{padding:8px 12px;border-radius:17px;max-width:88%;white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;line-height:1.45}
-.bub.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:5px}
-.bub.them{align-self:flex-start;background:var(--bubble);border-bottom-left-radius:5px}
-.bub.them small{display:block;font-size:10.5px;color:var(--ink3);margin-bottom:2px}
-.mstate{align-self:flex-end;font-size:11px;color:var(--ink3);max-width:88%;text-align:right}
-.mstate.stopped{color:var(--warn)}
-.mstate.failed{color:var(--floor)}
-#chat-notice{margin:0 14px 8px;padding:9px 12px;border-radius:14px;background:var(--warn-soft);color:var(--warn);font-size:12px;line-height:1.45}
-#chat-notice button{margin-top:6px;font-size:11.5px}
-#composer{padding:8px 12px 6px;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:end;border-top:1px solid var(--hair)}
-#chat-input{min-height:36px;height:36px;max-height:160px;resize:none;border-radius:18px;padding:8px 14px}
-#chat-input::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#chat-send{width:32px;height:32px;padding:0;border-radius:50%;margin-bottom:2px}
-#chat-send svg{stroke-width:2;width:16px;height:16px}
-#chat-hint{grid-column:1 / -1;font-size:10.5px;color:var(--ink3);padding:0 6px 4px}
 
 /* live editing */
 .live .card{cursor:grab;touch-action:none}
@@ -630,8 +604,6 @@ var DICT = {
   'Removing more than one step waits for your press: confirm it above the board.': '一次删除多步要你按确认: 请在图上方确认。',
   "A lane's name holds on both boards, and the Before is locked.": '泳道名称两张图共用, 而之前已锁定。',
   'Confirm removal': '确认删除',
-  'listening': '在听', 'busy': '忙碌中', 'not listening': '没在听', 'Stand-in: on': '代班: 开', 'Stand-in: off': '代班: 关',
-  'Enter to send · Shift+Enter for a new line': 'Enter 发送 · Shift+Enter 换行',
   "Double click an empty cell in a person's row to add a step there. Double click a name to rename it. Click a card, a lane name, a stage name or a line to change it.": '双击某人那一行的空格, 在那里加一步。双击名称可以改名。点卡片、泳道名、阶段名或连线可以修改。',
   "Drag the lane's name up or down to move it. Click the name to light this person's cards.": '上下拖泳道名可以移动。点名称会亮出这个人的卡片。',
   "Drag the stage's name left or right to move it; drag its right edge to widen it.": '左右拖阶段名可以移动; 拖它的右边可以加宽。',
@@ -664,7 +636,7 @@ function setLang(l){
   document.documentElement.setAttribute('data-lang', l);
   document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-Hans' : 'en');
   paintStatic();
-  if (S.board){ render(); if (L.paintChat) L.paintChat(); }
+  if (S.board) render();
   if (typeof CV !== 'undefined' && CV.on) CV.paintPill();
 }
 document.documentElement.setAttribute('data-lang', S.lang);
@@ -1570,16 +1542,10 @@ L.DICT = {
   'Your session': '你的会话',
   'Tell your session what to change, or ask it something': '告诉你的会话要改什么, 或问它问题'
 };
-L.key = '';
 L.tableNote = function(){ return 'Live draft, rev ' + esc(S.rev) + '.'; };
 L.dot = '<span class="dot" title="Drag to the next step"></span>';
 /* the write handle: drag it onto a record box (this step writes that record) or an empty cell of a system row (a new record there) */
 L.wdot = function(which){ return '<span class="dot w" data-wdot title="' + esc(tr(which === 'before' ? 'Drag to a system row: this step lands there' : 'Drag to a record, or to an empty cell of a system row: this step writes it')) + '"></span>'; };
-L.chatHTML = '<div id="chat-head"><b data-t="Your session">Your session</b><span id="listen-pill" data-on="no">not listening</span>' +
-  '<button type="button" id="standin-toggle" aria-pressed="false" title="The stand-in answers small things (wording, moving a card, a question) while your session is away. It never locks a stage, never removes steps, and every reply it gives is marked as the stand-in\'s.">Stand-in: off</button></div>' +
-  '<div id="chat-log"></div><div id="chat-notice" hidden></div>' +
-  '<div id="composer"><textarea id="chat-input" rows="1" data-t-ph="Tell your session what to change, or ask it something" placeholder="Tell your session what to change, or ask it something"></textarea>' +
-  '<button type="button" class="primary" id="chat-send" aria-label="Send" title="Send">' + ic('send') + '</button><div id="chat-hint"></div></div>';
 /*vault*/
 /* live editing of the fields that exist only with a vault */
 V.inspectStep = function(t, field){
@@ -1599,46 +1565,33 @@ V.inspectRecord = function(rec, dis){
   }).join('') + '</select></div>';
 };
 /*/vault*/
-L.rows_ = [];
-L.standin = false;
-L.timer = null;
 L.busy = false;
 L.status = function(){
   var d = new Date(), pad = function(n){ return (n < 10 ? '0' : '') + n; };
   return 'DRAFT · ' + d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
 };
-L.call = function(method, path, body){
-  var init = {method: method, cache: 'no-store', headers: {'X-Studio-Key': L.key}};
-  if (body !== undefined){ init.headers['Content-Type'] = 'application/json'; init.body = JSON.stringify(body); }
-  return fetch(path, init).then(function(r){
-    return r.json().catch(function(){ return {}; }).then(function(j){ return {status: r.status, ok: r.ok, body: j}; });
-  }, function(){ return {status: 0, ok: false, body: {}}; });
-};
+/* every call is answered inside the page by CV.call (the canvas has no server) */
+L.call = function(){ return Promise.resolve({status: 0, ok: false, body: {}}); };
 L.trouble = function(res){
-  if (res.status === 403 && res.body && res.body.refused) toast('That change is not one the page may make.');
-  else if (res.status === 403) toast('The page has no key. Open it from the address your session printed.');
-  else if (res.status === 0) toast('The Studio server is not answering. Ask your session to start it again.');
-  else if (res.status === 413) toast('That is too long to send in one go.');
-  else if (res.body && typeof res.body.error === 'string' && res.body.error) toast(tr('The change was not made:') + ' ' + res.body.error);
-  else toast('The server said no (' + res.status + ').');
+  if (res.body && typeof res.body.error === 'string' && res.body.error) toast(tr('The change was not made:') + ' ' + res.body.error);
+  else toast(tr('The change was not made:') + ' ' + res.status);
 };
 L.loadBoard = function(){
   return L.call('GET', '/api/board').then(function(res){
     if (!res.ok){ L.trouble(res); return; }
     var j = res.body;
-    if (j.listening) S.listening = j.listening;
     L.paintPress(arr(j.pending_press));
     /* the same rev is the same board: nothing to redraw, so nothing the owner is typing is touched */
-    if (S.board && j.rev === S.rev){ L.paintChat(); return; }
+    if (S.board && j.rev === S.rev) return;
     /* a drag or an in-place edit is under way: keep the news and draw it when that ends */
-    if (L.busy){ L.stale = true; L.paintChat(); return; }
+    if (L.busy){ L.stale = true; return; }
     var prev = S.board, own = L.own; L.own = false;
     S.board = obj(j.board); S.rev = j.rev || 0; S.findings = arr(j.findings);
     if (prev && !own){ L.markFlash(prev, S.board); L.clearUndo(); }
     if (j.printed) S.printed = obj(j.printed);
     S.recEdit = obj(j.record_edit);
     if (S.sel && S.sel.type !== 'board' && !L.exists(S.sel)) S.sel = null;
-    render(); L.paintChat();
+    render();
   });
 };
 L.exists = function(sel){
@@ -2478,84 +2431,6 @@ L.editInPlace = function(id, txt){
   ta.addEventListener('blur', function(){ finish(true); });
 };
 
-/* the chat: a queue the session answers; the page only shows the true state */
-L.since = function(){
-  var i = 0; while (i < L.rows_.length && L.rows_[i].state === 'answered') i++;
-  return i > 0 ? L.rows_[i - 1].id : '';
-};
-L.merge = function(list){
-  var changed = false, answeredNow = false;
-  arr(list).forEach(function(r){
-    if (!r || r.id == null) return;
-    var old = L.rows_.filter(function(x){ return String(x.id) === String(r.id); })[0];
-    if (!old){ L.rows_.push(r); changed = true; if (r.state === 'answered') answeredNow = true; return; }
-    if (old.state !== r.state || old.reply !== r.reply || JSON.stringify(old.standin_error || null) !== JSON.stringify(r.standin_error || null)){ if (r.state === 'answered' && old.state !== 'answered') answeredNow = true; Object.assign(old, r); changed = true; }
-  });
-  return {changed: changed, answered: answeredNow};
-};
-L.pending = function(){ return L.rows_.some(function(r){ return r.state !== 'answered'; }); };
-L.poll = function(){
-  if (L.timer) return;
-  L.timer = setInterval(L.tick, 2000);
-};
-L.tick = function(){
-  if (!L.pending()){ clearInterval(L.timer); L.timer = null; return; }
-  Promise.all([L.call('GET', '/api/inbox?since=' + encodeURIComponent(L.since())), L.call('GET', '/api/status')]).then(function(res){
-    var m = {changed: false, answered: false};
-    if (res[0].ok) m = L.merge(res[0].body);
-    if (res[1].ok){ L.applyStatus(res[1].body); }
-    L.paintChat();
-    var claimed = L.rows_.some(function(r){ return r.state === 'claimed'; });
-    if ((m.answered || claimed) && !L.busy) L.loadBoard();
-  });
-};
-L.applyStatus = function(st){
-  if (!st) return;
-  if (st.listening) S.listening = st.listening;
-  if (typeof st.standin === 'boolean') L.standin = st.standin;
-};
-L.paintChat = function(){
-  var log = $('chat-log'); if (!log) return;
-  $('side').setAttribute('data-chat', L.rows_.length ? 'full' : 'empty');
-  /* "busy": the session is in a turn; it reads the queue when the turn ends. Not "stopped", so no stand-in offer */
-  var on = S.listening === 'yes', busy = S.listening === 'busy';
-  var pill = $('listen-pill'); pill.setAttribute('data-on', on || busy ? 'yes' : 'no'); pill.textContent = tr(on ? 'listening' : busy ? 'busy' : 'not listening');
-  var st = $('standin-toggle'); st.setAttribute('aria-pressed', String(!!L.standin)); st.textContent = tr(L.standin ? 'Stand-in: on' : 'Stand-in: off');
-  log.innerHTML = L.rows_.map(function(r){
-    var state = r.state === 'answered' ? 'answered' : r.state === 'claimed' ? 'claimed' : 'queued', words = '', cls = '';
-    if (state === 'claimed') words = 'your session has it';
-    else if (state === 'queued' && on) words = 'waiting for your session';
-    else if (state === 'queued' && busy) words = 'Your session is busy. Your message is saved, and it will see it when it finishes what it is doing.';
-    else if (state === 'queued'){ words = 'Your session stopped listening. Your message is saved. Type anything in your session to pick it up.'; cls = ' stopped'; }
-    var reply = state === 'answered' ? '<div class="bub them"><small>' + (r.by === 'standin' ? 'the stand-in' : 'your session') + '</small>' + esc(r.reply || '') + '</div>' : '';
-    /* the stand-in tried and failed: said beside the message, which stays queued for the session */
-    var se = state !== 'answered' && r.standin_error ? obj(r.standin_error) : null;
-    var fail = se ? '<div class="mstate failed" data-standin-error>' + esc('The stand-in could not answer this: ' + String(se.text || 'no reason given').replace(/[.\s]+$/, '') + '. Your message is still saved.') + '</div>' : '';
-    return '<div class="msg" data-msg-state="' + state + '" data-msg="' + esc(r.id) + '"><div class="bub me">' + esc(r.text) + '</div>' + (words ? '<div class="mstate' + cls + '">' + esc(words) + '</div>' : '') + fail + reply + '</div>';
-  }).join('');
-  log.scrollTop = log.scrollHeight;
-  var stopped = !on && !busy && L.rows_.some(function(r){ return r.state === 'queued'; });
-  var nb = $('chat-notice');
-  nb.hidden = !stopped || L.standin;
-  if (stopped && !L.standin) nb.innerHTML = 'Nobody is answering right now. The stand-in can take small things (wording, moving a card, a question) until your session is back.<br><button type="button" data-standin-on>Switch the stand-in on</button>';
-  $('chat-hint').textContent = tr(on ? 'to type in your session while it listens, press Esc first, or wait up to 15 minutes' : 'Enter to send · Shift+Enter for a new line');
-};
-L.sendChat = function(){
-  var ta = $('chat-input'), text = ta.value.trim(); if (!text) return;
-  ta.value = ''; ta.style.height = '';
-  L.call('POST', '/api/inbox', {text: text}).then(function(res){
-    if (!res.ok){ ta.value = text; L.trouble(res); return; }
-    L.rows_.push({id: res.body.id, text: text, state: res.body.state || 'queued', reply: '', by: ''});
-    L.paintChat(); L.poll();
-    L.call('GET', '/api/status').then(function(s){ if (s.ok){ L.applyStatus(s.body); L.paintChat(); } });
-  });
-};
-L.setStandin = function(on){
-  L.call('POST', '/api/standin', {on: on}).then(function(res){
-    if (!res.ok){ L.trouble(res); return; }
-    L.standin = !!res.body.on; L.paintChat();
-  });
-};
 L.wireChat = function(){
   $('press-bar').addEventListener('click', function(e){ var b = e.target.closest('[data-press]'); if (b){ b.disabled = true; L.press(b.getAttribute('data-press')); } });
 };
@@ -3048,14 +2923,8 @@ if (CV.on){
 L.start = function(){
   document.body.classList.add('live');
   if (CV.on) document.body.classList.add('canvas');
-  try {
-    var u = new URL(location.href), k = u.searchParams.get('key');
-    /* the key stays in the address too: the server asks for it on the page itself, so a reload still opens */
-    if (k) sessionStorage.setItem('studio-key', k);
-    L.key = sessionStorage.getItem('studio-key') || '';
-  } catch (e) { L.key = ''; }
-  if (location.protocol === 'file:' && !CV.on){
-    $('stagearea').innerHTML = '<div id="nolive">This is the Studio page with no board in it. During a sitting, open it from the address your session printed; a filed map carries its board inside.</div>';
+  if (!CV.on){
+    $('stagearea').innerHTML = '<div id="nolive">' + esc(tr('This page has no board in it.')) + '</div>';
     $('side').remove(); return;
   }
   applyHash();
@@ -3065,9 +2934,6 @@ L.start = function(){
   $('add-capsule').addEventListener('click', function(e){ var a = e.target.closest('[data-add]'); if (a) L.addThing(a.getAttribute('data-add'), a); });
   $('t-title').addEventListener('dblclick', function(){ L.editName($('t-title'), meta().title || '', function(v){ L.send([{op: 'set', id: 'meta', field: 'title', value: v}]); }); });
   L.loadBoard().then(function(){ openAllIfAsked(); });
-  L.call('GET', '/api/status').then(function(s){ if (s.ok){ L.applyStatus(s.body); L.paintChat(); } });
-  /* a quiet board poll: a change made by the session or the stand-in shows (and flashes) within a few seconds */
-  if (!CV.on) setInterval(function(){ if (!L.busy && !L.sending) L.loadBoard(); }, 2000);
   if (CV.on){
     $('cv-copy').addEventListener('click', function(){ CV.copyDialog(''); });
     CV.paintPill(); L.paintUndo();
@@ -3077,7 +2943,6 @@ L.start = function(){
   document.addEventListener('visibilitychange', function(){
     if (document.visibilityState !== 'visible' || L.busy) return;
     L.loadBoard();
-    L.call('GET', '/api/status').then(function(s){ if (s.ok){ L.applyStatus(s.body); L.paintChat(); } });
   });
 };
 /*/live*/
