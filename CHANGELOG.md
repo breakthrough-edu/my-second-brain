@@ -2,6 +2,24 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.6.0 · 2026-12-19
+
+### What changes for you
+
+- **The SOP Studio is now the SOP canvas.** Claude writes one page, `canvas.html`, in your SOP's working folder, and you open it by double-clicking. Nothing runs in the background, nothing is installed, and no server, port or address is involved, so it opens the same way on Mac and Windows.
+- **You play on it, then hand it back.** Drag cards, edit words, draw hand-offs, and drag a card's teal dot to the system it lands in (hold Alt while dragging to mark a system it reads from). A new card goes where you drop it. Every delete can be undone, and only a row, stage or record that still holds something asks before it goes. When you want Claude to see your changes, press **Copy for Claude**, add a note if you like, and paste the block into your chat. Claude checks the block, applies your changes and tells you exactly what it took.
+- **A copy is never merged behind your back.** If the board changed after you opened the page, Claude shows you the difference and asks before using any of it. A copy that was already taken is never applied twice.
+- **Claude raises the findings in the conversation, one at a time.** They no longer appear on the page or on the filed map. The filed map keeps the Master Table and the machine counts.
+- **Before steps can name the systems they read from**, and each step's lands-in and reads-from boxes sit in their own column under that step. A step with a Read first page shows it on the card with a 📖.
+- **The chat box and the stand-in are gone from the page.** You talk to Claude in your chat, as everywhere else.
+- **Fixed: Chinese text on Windows.** Card words in Chinese no longer crash the script's report on Windows, so a change is never written without telling you what it was.
+
+### What you must do after updating
+
+1. Run `npx skills update -g my-second-brain`.
+2. If an old SOP Studio tab is still open in your browser, close it. If you have an SOP draft in progress, ask Claude to carry on: it writes the new page for you, and boards drawn with v5.5 open unchanged.
+3. Codex users only: the two SOP Studio hook entries in your Codex hooks file now do nothing, and you may delete them. They stay harmless until v5.7.
+
 ## v5.5.1 · 2026-12-06
 
 ### What changes for you

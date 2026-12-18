@@ -150,6 +150,7 @@ The page ships inside this skill as `canvas/template.html`, and one script write
 **The hand-back.** When he presses **Copy for Claude**, the page copies one block (`SOP-CANVAS-COPY 1` up to `SOP-CANVAS-END`) with an optional note to you, and he pastes it here. ⛔ Never read a pasted block by eye, and never retype it: run `canvas-in <folder>`. It reads the block from the clipboard itself, checks it, works out exactly what he changed, applies it through the same rules as `apply`, and prints the change list in plain words, his note, and the findings. If the clipboard cannot be read (some sandboxes block it), save the pasted text to a file in the working folder and run `canvas-in <folder> --file <that file>`; the block's `sum` line catches any slip. What it answers:
 
 - exit 0, taken: answer what he changed and what his note says, here; change the board with `apply` if your answer needs it; then `canvas` and "reload the tab".
+- exit 2, could not read the clipboard or the file: say what the message names in one line, then run it again through the `--file` route above. If that answers exit 5, the first run had already taken the copy: tell him his change is in, and run `canvas` so the page shows it.
 - exit 3, cut off or mangled: ask him to press Copy again and paste the whole block.
 - exit 4, another SOP's block: say which folder it belongs to, and ask which SOP he is working on.
 - exit 5, an older copy than one already taken: nothing to do; say so in one line.

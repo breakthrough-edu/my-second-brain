@@ -3163,7 +3163,7 @@ def _field(line, key):
 def parse_copy_block(text):
     """The last Copy block in some text, checked: frame, sum, chars, parse.
     Raises CopyRefused(EXIT_DAMAGED) on any of them."""
-    lines = (text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    lines = (text or "").replace("\ufeff", "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
     starts = [i for i, l in enumerate(lines) if l.strip() == COPY_HEAD]
     if not starts:
         raise CopyRefused(EXIT_DAMAGED, "no SOP-CANVAS-COPY block found. Press Copy on the canvas again.")
@@ -4112,6 +4112,13 @@ def _load_board(path):
 
 
 def main(argv=None):
+    # Windows pipes default to the ANSI code page; Chinese card text would crash
+    # the report after the board was already written (v5.6.0 review).
+    for _s in (sys.stdout, sys.stderr):
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(description="The SOP board: lint, print the tables, rebuild a board from a note, write and read the canvas.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("lint", help="the findings for one board")

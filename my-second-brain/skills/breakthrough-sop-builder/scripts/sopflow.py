@@ -1483,6 +1483,13 @@ def render_new(args, note, built, numbers):
 
 
 def main(argv=None):
+    # Windows pipes default to the ANSI code page; Chinese card text would crash
+    # the report after the board was already written (v5.6.0 review).
+    for _s in (sys.stdout, sys.stderr):
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
     ap = argparse.ArgumentParser(description="Check an SOP note's three tables, or stamp them into its map.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     for name in ("check", "render"):
