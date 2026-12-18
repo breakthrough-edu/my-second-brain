@@ -1,0 +1,39 @@
+{
+ "extra": {},
+ "fixture": "example",
+ "gesture": "title-edit",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 69f2d4c5 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 0 removed | 1 changed",
+     "sum: b2f1fe6d | chars: 12620"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 1 change, 0 refused. board.json is now rev 1.",
+     "BOARD",
+     "~ title: \"滤芯订单从接单到收款\" -> \"Filter orders, order to cash\"",
+     "findings: 0 floor, 0 warn, 20 note (was 0 floor, 0 warn, 20 note).",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "meta.title",
+     "Filter orders, order to cash"
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

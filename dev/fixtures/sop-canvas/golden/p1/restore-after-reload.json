@@ -1,0 +1,67 @@
+{
+ "extra": {
+  "pill": "1 not copied",
+  "toast": "Restored your changes from <time>"
+ },
+ "fixture": "example",
+ "gesture": "restore-after-reload",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: fa008054 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 1 added | 0 removed | 0 changed",
+     "sum: 975c600c | chars: 12838"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 1 change, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "+ step T19 in 记账员 / 接单: \"Kept across a reload\"   (will be step 2)",
+     "findings: 0 floor, 2 warn, 20 note (was 0 floor, 0 warn, 20 note). New: LINK-DEAD-END before T19; LINK-ORPHAN before T19",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.layout.slot.T19",
+     0
+    ],
+    [
+     "boards.before.steps[T19]",
+     {
+      "A": "Tan",
+      "C": "-",
+      "I": "-",
+      "class": [],
+      "done": "",
+      "hand": "-",
+      "id": "T19",
+      "lane": "L4",
+      "read_first": "-",
+      "reads": [],
+      "stage": "S1",
+      "system": "",
+      "text": "Kept across a reload",
+      "writes": []
+     }
+    ],
+    [
+     "hi.T",
+     19
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": [
+  "Restored your changes from <time>"
+ ]
+}

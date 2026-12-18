@@ -1,0 +1,52 @@
+{
+ "extra": {},
+ "fixture": "example",
+ "gesture": "panel-lands-and-reads",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: f06568e0 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 0 removed | 1 changed",
+     "sum: d5df0fdf | chars: 12694"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 2 changes, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "~ step T3 (step 3) lands in: + Excel 订单簿",
+     "~ step T3 (step 3) reads from: + 会计软件",
+     "findings: 0 floor, 0 warn, 19 note (was 0 floor, 0 warn, 20 note).",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.steps[T3].lands_in",
+     [
+      "L5"
+     ]
+    ],
+    [
+     "boards.before.steps[T3].reads_from",
+     [
+      "L7"
+     ]
+    ],
+    [
+     "boards.before.steps[T3].system",
+     "Excel 订单簿"
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

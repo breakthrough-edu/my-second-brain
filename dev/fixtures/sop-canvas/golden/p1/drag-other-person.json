@@ -1,0 +1,47 @@
+{
+ "extra": {
+  "toast": ""
+ },
+ "fixture": "example",
+ "gesture": "drag-other-person",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 4a5ecbb4 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 0 removed | 1 changed",
+     "sum: 7a37229e | chars: 12652"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 1 change, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "~ step T3 (step 3) moved: Raj / 备货 -> Mei / 备货        R: Raj -> Mei",
+     "findings: 0 floor, 0 warn, 20 note (was 0 floor, 0 warn, 20 note). New: LINK-NO-VIA before K3",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.layout.slot.T3",
+     1
+    ],
+    [
+     "boards.before.steps[T3].lane",
+     "L2"
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": [
+  ""
+ ]
+}

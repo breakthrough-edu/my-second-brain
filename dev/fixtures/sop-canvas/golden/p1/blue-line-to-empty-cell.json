@@ -1,0 +1,91 @@
+{
+ "extra": {
+  "editor": true,
+  "numbers": {
+   "T1": "1",
+   "T19": "2",
+   "T2": "3",
+   "T3": "4",
+   "T4": "5",
+   "T5": "6",
+   "T6": "7",
+   "T7": "8",
+   "T8": "9",
+   "T9": "10"
+  }
+ },
+ "fixture": "example",
+ "gesture": "blue-line-to-empty-cell",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 8af86dd5 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 2 added | 0 removed | 0 changed",
+     "sum: d75d10a0 | chars: 12899"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 2 changes, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "+ step T19 in 记账员 / 接单: \"Branch: check stock\"   (will be step 2)",
+     "+ hand-off T1 -> T19",
+     "findings: 0 floor, 1 warn, 21 note (was 0 floor, 0 warn, 20 note). New: LINK-DEAD-END before T19; LINK-NO-VIA before K17",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.layout.slot.T19",
+     0
+    ],
+    [
+     "boards.before.links[K17]",
+     {
+      "from": "T1",
+      "id": "K17",
+      "kind": "handoff",
+      "to": "T19",
+      "via": ""
+     }
+    ],
+    [
+     "boards.before.steps[T19]",
+     {
+      "A": "Tan",
+      "C": "-",
+      "I": "-",
+      "class": [],
+      "done": "",
+      "hand": "-",
+      "id": "T19",
+      "lane": "L4",
+      "read_first": "-",
+      "reads": [],
+      "stage": "S1",
+      "system": "",
+      "text": "Branch: check stock",
+      "writes": []
+     }
+    ],
+    [
+     "hi.K",
+     17
+    ],
+    [
+     "hi.T",
+     19
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

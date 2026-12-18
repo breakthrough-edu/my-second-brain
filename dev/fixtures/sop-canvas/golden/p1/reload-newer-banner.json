@@ -1,0 +1,68 @@
+{
+ "extra": {
+  "banner": "You changed things on the earlier version that Claude has not seen.",
+  "banner_gone": true
+ },
+ "fixture": "example",
+ "gesture": "reload-newer-banner",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 962ad792 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 1 added | 0 removed | 1 changed",
+     "sum: c7ccc641 | chars: 12840"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 6,
+    "report": [
+     "canvas-in: rev 0, copy 1: STALE, it was copied from the file of rev 0, and the file now on disk is rev 1. Nothing was written; the block is kept at <folder>/.canvas/stale/copy-<n>-rev-<r>.txt.",
+     "What this copy changes, relative to the board last taken from the file of rev 0 (marked: also changed on disk since, by Claude or by a later copy):",
+     "BEFORE",
+     "+ step T19 in 记账员 / 接单: \"Made before the reload\"   (will be step 2)",
+     "Ready ops that touch nothing Claude changed (apply with `apply`):",
+     "[{\"op\": \"add-step\", \"board\": \"before\", \"id\": \"T19\", \"lane\": \"L4\", \"stage\": \"S1\", \"fields\": {\"text\": \"Made before the reload\", \"A\": \"Tan\", \"C\": \"-\", \"I\": \"-\", \"done\": \"\", \"read_first\": \"-\", \"hand\": \"-\", \"writes\": [], \"reads\": [], \"class\": []}, \"slot\": 0}]",
+     "Ops that touch what Claude also changed (ask the owner first):",
+     "[]"
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.layout.slot.T19",
+     0
+    ],
+    [
+     "boards.before.steps[T19]",
+     {
+      "A": "Tan",
+      "C": "-",
+      "I": "-",
+      "class": [],
+      "done": "",
+      "hand": "-",
+      "id": "T19",
+      "lane": "L4",
+      "read_first": "-",
+      "reads": [],
+      "stage": "S1",
+      "system": "",
+      "text": "Made before the reload",
+      "writes": []
+     }
+    ],
+    [
+     "hi.T",
+     19
+    ]
+   ],
+   "label": "the old changes",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

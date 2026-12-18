@@ -1,0 +1,57 @@
+{
+ "extra": {
+  "ask": "Steps still use this record: step 5, step 6. Remove it from them too?"
+ },
+ "fixture": "example",
+ "gesture": "after-delete-used-record",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 43f11cf0 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 1 removed | 2 changed",
+     "sum: 31e36460 | chars: 12474"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 3 changes, 0 refused. board.json is now rev 1.",
+     "AFTER",
+     "~ step T14 (step 5) writes: Delivery creates -> none",
+     "~ step T15 (step 6) reads: Order, Delivery -> Order",
+     "- record R2 \"Delivery\"",
+     "findings: 0 floor, 0 warn, 20 note (was 0 floor, 0 warn, 20 note).",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.after.steps[T14].writes",
+     []
+    ],
+    [
+     "boards.after.steps[T15].reads",
+     [
+      {
+       "lane": "",
+       "record": "R1",
+       "view": ""
+      }
+     ]
+    ],
+    [
+     "records[R2]",
+     "<gone>"
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "after"
+  }
+ ],
+ "toasts": []
+}

@@ -1,0 +1,51 @@
+{
+ "extra": {
+  "numbers": {
+   "T1": "1",
+   "T2": "2",
+   "T3": "3",
+   "T4": "4",
+   "T5": "5",
+   "T6": "6",
+   "T7": "7",
+   "T8": "8",
+   "T9": "9"
+  }
+ },
+ "fixture": "example",
+ "gesture": "drag-slot-same-cell",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 28642155 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 0 removed | 0 changed",
+     "sum: 7bf407d3 | chars: 12652"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 0 changes, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "layout only (not counted): step T5 slot 1 -> 0",
+     "findings: 0 floor, 0 warn, 20 note (was 0 floor, 0 warn, 20 note).",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.layout.slot.T5",
+     0
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

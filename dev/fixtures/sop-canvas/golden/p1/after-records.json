@@ -1,0 +1,78 @@
+{
+ "extra": {},
+ "fixture": "example",
+ "gesture": "after-records",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: ef157b54 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 1 added | 0 removed | 2 changed",
+     "sum: 621e9aba | chars: 12838"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 4 changes, 0 refused. board.json is now rev 1.",
+     "AFTER",
+     "~ step T13 (step 4) writes: none -> Delivery note changes",
+     "~ step T13 (step 4) reads: none -> Payment",
+     "~ record R2 name: \"Delivery\" -> \"Delivery note\"",
+     "+ record R6 \"Receipt\", born in 会计软件",
+     "findings: 0 floor, 0 warn, 22 note (was 0 floor, 0 warn, 20 note). New: ROUTE-UNKNOWN after R6; PLAT-UNVERIFIED after R6",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.after.steps[T13].reads",
+     [
+      {
+       "lane": "",
+       "record": "R4",
+       "view": ""
+      }
+     ]
+    ],
+    [
+     "boards.after.steps[T13].writes",
+     [
+      {
+       "field": "",
+       "in": "",
+       "record": "R2",
+       "verb": "changes"
+      }
+     ]
+    ],
+    [
+     "hi.R",
+     6
+    ],
+    [
+     "records[R2].name",
+     "Delivery note"
+    ],
+    [
+     "records[R6]",
+     {
+      "born_in": "L10",
+      "id": "R6",
+      "name": "Receipt",
+      "platform": "",
+      "route": "unknown",
+      "unverified": false
+     }
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "after"
+  }
+ ],
+ "toasts": []
+}

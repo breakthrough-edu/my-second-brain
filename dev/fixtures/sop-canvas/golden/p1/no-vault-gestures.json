@@ -1,0 +1,75 @@
+{
+ "extra": {
+  "hand_field": false
+ },
+ "fixture": "no-vault",
+ "gesture": "no-vault-gestures",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: c6d878ca | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 1 added | 0 removed | 1 changed",
+     "sum: b9b5e7a9 | chars: 12497"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 2 changes, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "~ step T3 (step 3) lands in: + 纸本 · 公司群",
+     "+ step T19 in 记账员 / 接单: \"No vault step\"   (will be step 2)",
+     "findings: 0 floor, 2 warn, 11 note (was 0 floor, 0 warn, 12 note). New: LINK-DEAD-END before T19; LINK-ORPHAN before T19",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.layout.slot.T19",
+     0
+    ],
+    [
+     "boards.before.steps[T3].lands_in",
+     [
+      "L6"
+     ]
+    ],
+    [
+     "boards.before.steps[T3].system",
+     "纸本 · 公司群"
+    ],
+    [
+     "boards.before.steps[T19]",
+     {
+      "A": "Tan",
+      "C": "-",
+      "I": "-",
+      "class": [],
+      "done": "",
+      "hand": "-",
+      "id": "T19",
+      "lane": "L4",
+      "read_first": "-",
+      "reads": [],
+      "stage": "S1",
+      "system": "",
+      "text": "No vault step",
+      "writes": []
+     }
+    ],
+    [
+     "hi.T",
+     19
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "after"
+  }
+ ],
+ "toasts": []
+}

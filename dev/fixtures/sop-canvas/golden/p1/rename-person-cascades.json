@@ -1,0 +1,60 @@
+{
+ "extra": {},
+ "fixture": "example",
+ "gesture": "rename-person-cascades",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 718ad1a8 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 0 removed | 5 changed",
+     "sum: c129de24 | chars: 12677"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 5 changes, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "~ row L2 renamed: \"Mei\" -> \"Mei Ling\"",
+     "~ step T3 (step 3) C: \"Mei\" -> \"Mei Ling\"",
+     "~ step T6 (step 6) I: \"Mei\" -> \"Mei Ling\"",
+     "AFTER",
+     "~ row L2 renamed: \"Mei\" -> \"Mei Ling\"",
+     "~ step T15 (step 6) I: \"Mei\" -> \"Mei Ling\"",
+     "findings: 0 floor, 0 warn, 20 note (was 0 floor, 0 warn, 20 note).",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.after.lanes[L2].name",
+     "Mei Ling"
+    ],
+    [
+     "boards.after.steps[T15].I",
+     "Mei Ling"
+    ],
+    [
+     "boards.before.lanes[L2].name",
+     "Mei Ling"
+    ],
+    [
+     "boards.before.steps[T3].C",
+     "Mei Ling"
+    ],
+    [
+     "boards.before.steps[T6].I",
+     "Mei Ling"
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

@@ -1,0 +1,55 @@
+{
+ "extra": {
+  "toast": "Removed. Cmd or Ctrl + Z brings it back."
+ },
+ "fixture": "example",
+ "gesture": "delete-empty-row",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: c3e0ccc3 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 1 removed | 0 changed",
+     "sum: d1a65d44 | chars: 12571"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 1 change, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "- row L8 \"网上银行\"",
+     "findings: 0 floor, 0 warn, 20 note (was 0 floor, 0 warn, 20 note).",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.lanes[L8]",
+     "<gone>"
+    ],
+    [
+     "boards.before.layout.order.lanes",
+     [
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L5",
+      "L6",
+      "L7"
+     ]
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": [
+  "Removed. Cmd or Ctrl + Z brings it back."
+ ]
+}

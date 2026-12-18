@@ -1,0 +1,34 @@
+{
+ "extra": {
+  "says": "Nothing drawn yet."
+ },
+ "fixture": "empty",
+ "gesture": "empty-board",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: bf42e5f1 | process: new-process | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 0 removed | 0 changed",
+     "sum: fa2fd02e | chars: 562"
+    ],
+    "payload_lines": 1
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 0 changes, 0 refused. board.json is still rev 0.",
+     "findings: 0 floor, 0 warn, 0 note (was 0 floor, 0 warn, 0 note).",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

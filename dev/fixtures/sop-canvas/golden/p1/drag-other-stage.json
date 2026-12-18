@@ -1,0 +1,39 @@
+{
+ "extra": {},
+ "fixture": "example",
+ "gesture": "drag-other-stage",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 9a8f41e6 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 0 removed | 1 changed",
+     "sum: 0456d603 | chars: 12652"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 1 change, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "~ step T6 (step 6) moved: Tan / 开票 -> Tan / 收款",
+     "findings: 0 floor, 0 warn, 20 note (was 0 floor, 0 warn, 20 note).",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.steps[T6].stage",
+     "S5"
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

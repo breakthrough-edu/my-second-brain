@@ -1,0 +1,83 @@
+{
+ "extra": {
+  "ask": "送货 holds 2 steps. Delete the stage with its steps and their lines?"
+ },
+ "fixture": "example",
+ "gesture": "delete-stage-with-cards",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: e19c514f | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 6 removed | 0 changed",
+     "sum: e0f5188a | chars: 11603"
+    ],
+    "payload_lines": 12
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 6 changes, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "- stage S3 \"送货\"",
+     "- step T4 (was step 4) in Raj / 送货: \"送到客户店里, 客户在送货单上签名\"",
+     "- step T5 (was step 5) in Raj / 送货: \"把签好的送货单拍照发到公司群\"",
+     "- hand-off T3 -> T4",
+     "- hand-off T4 -> T5",
+     "- hand-off T5 -> T6",
+     "findings: 0 floor, 2 warn, 19 note (was 0 floor, 0 warn, 20 note). New: LINK-DEAD-END before T3; LINK-ORPHAN before T6",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.layout.order.stages",
+     [
+      "S1",
+      "S2",
+      "S4",
+      "S5"
+     ]
+    ],
+    [
+     "boards.before.layout.slot.T4",
+     "<gone>"
+    ],
+    [
+     "boards.before.layout.slot.T5",
+     "<gone>"
+    ],
+    [
+     "boards.before.links[K3]",
+     "<gone>"
+    ],
+    [
+     "boards.before.links[K4]",
+     "<gone>"
+    ],
+    [
+     "boards.before.links[K5]",
+     "<gone>"
+    ],
+    [
+     "boards.before.stages[S3]",
+     "<gone>"
+    ],
+    [
+     "boards.before.steps[T4]",
+     "<gone>"
+    ],
+    [
+     "boards.before.steps[T5]",
+     "<gone>"
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

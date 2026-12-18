@@ -1,0 +1,44 @@
+{
+ "extra": {},
+ "fixture": "example",
+ "gesture": "rename-stage-and-system",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 7f3a4152 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 0 removed | 2 changed",
+     "sum: 3a87b274 | chars: 12674"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 2 changes, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "~ row L6 renamed: \"纸本 · 公司群\" -> \"纸本 · 公司 WhatsApp 群\"",
+     "~ stage S2 renamed: \"备货\" -> \"备货装车\"",
+     "findings: 0 floor, 0 warn, 20 note (was 0 floor, 0 warn, 20 note).",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.lanes[L6].name",
+     "纸本 · 公司 WhatsApp 群"
+    ],
+    [
+     "boards.before.stages[S2].name",
+     "备货装车"
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

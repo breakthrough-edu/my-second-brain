@@ -1,0 +1,33 @@
+{
+ "extra": {},
+ "fixture": "example",
+ "gesture": "copy-note",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: b0c9f646 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 0 removed | 0 changed",
+     "sum: 5a94eb5e | chars: 12696"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 0 changes, 0 refused. board.json is still rev 0.",
+     "NOTE FROM OWNER: \"About step 5: Raj forgets this half the time\"",
+     "findings: 0 floor, 0 warn, 20 note (was 0 floor, 0 warn, 20 note).",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [],
+   "label": "copy 1",
+   "note": "About step 5: Raj forgets this half the time",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

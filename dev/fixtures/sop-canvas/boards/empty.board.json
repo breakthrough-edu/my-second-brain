@@ -1,0 +1,58 @@
+{
+ "schema": 1,
+ "rev": 0,
+ "meta": {
+  "process": "new-process",
+  "title": "",
+  "trigger": "",
+  "finished_when": "",
+  "mode": "vault",
+  "owner_lane": "L1",
+  "stage": 3,
+  "locked": {
+   "before": false,
+   "after": false
+  }
+ },
+ "boards": {
+  "before": {
+   "lanes": [],
+   "stages": [],
+   "steps": [],
+   "links": [],
+   "layout": {
+    "order": {
+     "lanes": [],
+     "stages": []
+    },
+    "slot": {}
+   }
+  },
+  "after": {
+   "lanes": [],
+   "stages": [],
+   "steps": [],
+   "links": [],
+   "layout": {
+    "order": {
+     "lanes": [],
+     "stages": []
+    },
+    "slot": {}
+   }
+  }
+ },
+ "records": [],
+ "gaps": [],
+ "special_cases": [],
+ "only_owner": [],
+ "unresolved": [],
+ "hi": {
+  "L": 0,
+  "S": 0,
+  "T": 0,
+  "K": 0,
+  "R": 0,
+  "G": 0
+ }
+}

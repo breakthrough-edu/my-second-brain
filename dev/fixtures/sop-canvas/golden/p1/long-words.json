@@ -1,0 +1,41 @@
+{
+ "extra": {
+  "overflow": false
+ },
+ "fixture": "longzh",
+ "gesture": "long-words",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: fd2a9758 | process: long-words | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 0 removed | 1 changed",
+     "sum: a94318b5 | chars: 32548"
+    ],
+    "payload_lines": 33
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 1 change, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "~ step T2 (step 2) words: \"对客户订单的型号数量和送货地址并在群里确认清楚再排单装车送货开票收款对账核对客户订单的型号数量和送货地址并在群里确认清楚再排单装车送货开票收款对账核对客户订单的型号数量和送货地址并在群里确认清楚再排单装车送货开票收款对账核对客户订单的型号数量和送货地址并在群里确认清楚再排单装车送货开票收款对账核对客户订单的型号数量和送货地址并在群里确认清楚再排单装车送货开票收款对账核对客户订单的型号数量和送货地址 https://example.com/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\" -> \"短\"",
+     "findings: 0 floor, 0 warn, 20 note (was 0 floor, 0 warn, 19 note). New: CHANGE-COUNT after L1",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.steps[T2].text",
+     "短"
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

@@ -1,0 +1,44 @@
+{
+ "extra": {},
+ "fixture": "example",
+ "gesture": "line-remove",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 7dc863f1 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 2 removed | 0 changed",
+     "sum: 97bd3fa9 | chars: 12532"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 2 changes, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "- hand-off T2 -> T3",
+     "- hand-off T3 -> T4",
+     "findings: 0 floor, 4 warn, 19 note (was 0 floor, 0 warn, 20 note). New: LINK-DEAD-END before T2; LINK-DEAD-END before T3; LINK-ORPHAN before T3; LINK-ORPHAN before T4",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.links[K2]",
+     "<gone>"
+    ],
+    [
+     "boards.before.links[K3]",
+     "<gone>"
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

@@ -1,0 +1,67 @@
+{
+ "extra": {},
+ "fixture": "example",
+ "gesture": "delete-step-keys",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: b3d0dd81 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 5 removed | 0 changed",
+     "sum: 27df1737 | chars: 11592"
+    ],
+    "payload_lines": 12
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 5 changes, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "- step T7 (was step 7) in Mei / 开票: \"从会计软件下载 invoice PDF, 发到客户的 WhatsApp\"",
+     "- step T9 (was step 9) in Mei / 收款: \"每周一看哪几张 invoice 过了 30 天还没收到, 逐个 WhatsApp 催\"",
+     "- hand-off T6 -> T7",
+     "- hand-off T7 -> T8",
+     "- hand-off T8 -> T9",
+     "findings: 0 floor, 2 warn, 17 note (was 0 floor, 0 warn, 20 note). New: LINK-DEAD-END before T6; LINK-ORPHAN before T8",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.layout.slot.T7",
+     "<gone>"
+    ],
+    [
+     "boards.before.layout.slot.T9",
+     "<gone>"
+    ],
+    [
+     "boards.before.links[K6]",
+     "<gone>"
+    ],
+    [
+     "boards.before.links[K7]",
+     "<gone>"
+    ],
+    [
+     "boards.before.links[K8]",
+     "<gone>"
+    ],
+    [
+     "boards.before.steps[T7]",
+     "<gone>"
+    ],
+    [
+     "boards.before.steps[T9]",
+     "<gone>"
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

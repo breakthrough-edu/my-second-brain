@@ -1,0 +1,76 @@
+{
+ "extra": {},
+ "fixture": "big60",
+ "gesture": "big-board",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 3bceb3c0 | process: big-board | rev: 0 | copy: 1 | at: <time>",
+     "changed: 1 added | 0 removed | 1 changed",
+     "sum: 988698fa | chars: 17392"
+    ],
+    "payload_lines": 18
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 2 changes, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "~ step T5 (step 5) moved: Dewi / Stage 1 -> Ana / Stage 1        R: Dewi -> Ana",
+     "+ step T61 in Gus / Stage 1: \"Extra step\"   (will be step 5)",
+     "layout only (not counted): step T6 slot 0 -> 1",
+     "findings: 0 floor, 2 warn, 58 note (was 0 floor, 0 warn, 59 note). New: LINK-DEAD-END before T61; LINK-ORPHAN before T61",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.layout.slot.T5",
+     1
+    ],
+    [
+     "boards.before.layout.slot.T6",
+     1
+    ],
+    [
+     "boards.before.layout.slot.T61",
+     0
+    ],
+    [
+     "boards.before.steps[T5].lane",
+     "L2"
+    ],
+    [
+     "boards.before.steps[T61]",
+     {
+      "A": "Owner",
+      "C": "-",
+      "I": "-",
+      "class": [],
+      "done": "",
+      "hand": "-",
+      "id": "T61",
+      "lane": "L8",
+      "read_first": "-",
+      "reads": [],
+      "stage": "S1",
+      "system": "",
+      "text": "Extra step",
+      "writes": []
+     }
+    ],
+    [
+     "hi.T",
+     61
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

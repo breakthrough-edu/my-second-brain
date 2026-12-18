@@ -1,0 +1,59 @@
+{
+ "after": {
+  "After cards": true,
+  "machine rows on the After": true,
+  "record boxes": true,
+  "writes lines": true
+ },
+ "canvas": {
+  "A pill in its own row": true,
+  "Before and After toggle": true,
+  "Copy for Claude": true,
+  "EN and 中文 toggle": true,
+  "RACI toggle": true,
+  "a card's R duty": true,
+  "a card's number": true,
+  "a card's words": true,
+  "a lands-in box under its own step": true,
+  "add capsule": true,
+  "blue handle": true,
+  "each with its own dashed line": true,
+  "frozen left column": true,
+  "hand-off curves": true,
+  "legend": true,
+  "no Master Table toggle on the canvas": false,
+  "no chat box": false,
+  "no counts on the canvas": false,
+  "no findings on the canvas": false,
+  "no press bar": false,
+  "no session pill": false,
+  "no stand-in button": false,
+  "right edge fade": true,
+  "side panel": true,
+  "teal handle": true,
+  "the Read first book mark": true,
+  "the not copied yet pill": true,
+  "top bar title": true,
+  "undo and redo": true
+ },
+ "dialog": {
+  "Copy dialog": true,
+  "its Copy button": true,
+  "its note field": true
+ },
+ "filed": {
+  "Before and After toggle": true,
+  "Master Table toggle": true,
+  "cards": true,
+  "landed count": true,
+  "no Copy button": false,
+  "no add capsule": false,
+  "no chat box": false,
+  "no findings on the filed map": false,
+  "the machine counts": true
+ },
+ "reads": {
+  "its arrow runs into the card": true,
+  "one reads-from box per step": true
+ }
+}

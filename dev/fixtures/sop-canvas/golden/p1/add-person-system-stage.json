@@ -1,0 +1,96 @@
+{
+ "extra": {},
+ "fixture": "example",
+ "gesture": "add-person-system-stage",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 3b15cd57 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 3 added | 0 removed | 0 changed",
+     "sum: 03305cf6 | chars: 12820"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 3 changes, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "+ row L13 \"Siti\" (person)",
+     "+ row L14 \"Google Sheet\" (system: today)",
+     "+ stage S11 \"Follow up\"",
+     "findings: 0 floor, 0 warn, 20 note (was 0 floor, 0 warn, 20 note).",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.lanes[L13]",
+     {
+      "id": "L13",
+      "kind": "person",
+      "name": "Siti",
+      "role": ""
+     }
+    ],
+    [
+     "boards.before.lanes[L14]",
+     {
+      "id": "L14",
+      "kind": "system",
+      "name": "Google Sheet",
+      "sys": "today"
+     }
+    ],
+    [
+     "boards.before.layout.order.lanes",
+     [
+      "L1",
+      "L2",
+      "L3",
+      "L4",
+      "L5",
+      "L6",
+      "L7",
+      "L8",
+      "L13",
+      "L14"
+     ]
+    ],
+    [
+     "boards.before.layout.order.stages",
+     [
+      "S1",
+      "S2",
+      "S3",
+      "S4",
+      "S5",
+      "S11"
+     ]
+    ],
+    [
+     "boards.before.stages[S11]",
+     {
+      "id": "S11",
+      "name": "Follow up"
+     }
+    ],
+    [
+     "hi.L",
+     14
+    ],
+    [
+     "hi.S",
+     11
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

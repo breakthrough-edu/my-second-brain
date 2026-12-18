@@ -1,0 +1,72 @@
+{
+ "extra": {
+  "ask": "记账员 holds 1 steps. Delete the row with its steps and their lines?"
+ },
+ "fixture": "example",
+ "gesture": "delete-row-with-cards",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 65a245df | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 4 removed | 0 changed",
+     "sum: 4214a164 | chars: 11998"
+    ],
+    "payload_lines": 12
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 4 changes, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "- row L4 \"记账员\"",
+     "- step T8 (was step 8) in 记账员 / 收款: \"对银行户口, 在会计软件把收到的款记到对应的 invoice\"",
+     "- hand-off T7 -> T8",
+     "- hand-off T8 -> T9",
+     "findings: 0 floor, 2 warn, 18 note (was 0 floor, 0 warn, 20 note). New: LINK-DEAD-END before T7; LINK-ORPHAN before T9",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.lanes[L4]",
+     "<gone>"
+    ],
+    [
+     "boards.before.layout.order.lanes",
+     [
+      "L1",
+      "L2",
+      "L3",
+      "L5",
+      "L6",
+      "L7",
+      "L8"
+     ]
+    ],
+    [
+     "boards.before.layout.slot.T8",
+     "<gone>"
+    ],
+    [
+     "boards.before.links[K7]",
+     "<gone>"
+    ],
+    [
+     "boards.before.links[K8]",
+     "<gone>"
+    ],
+    [
+     "boards.before.steps[T8]",
+     "<gone>"
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

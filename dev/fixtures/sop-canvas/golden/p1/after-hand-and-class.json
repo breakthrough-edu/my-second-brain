@@ -1,0 +1,59 @@
+{
+ "extra": {
+  "machine_rows": 2
+ },
+ "fixture": "example",
+ "gesture": "after-hand-and-class",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: d4bf38df | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 0 added | 0 removed | 1 changed",
+     "sum: bdc24158 | chars: 12691"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 4 changes, 0 refused. board.json is now rev 1.",
+     "AFTER",
+     "~ step T13 (step 4) hand: \"-\" -> \"Gate bot\"",
+     "~ step T13 (step 4) hand's name: \"\" -> \"Raj\"",
+     "~ step T13 (step 4) approval class: none -> money, approve",
+     "~ step T13 (step 4) approve rule: \"\" -> \"Over RM 5,000\"",
+     "findings: 0 floor, 0 warn, 20 note (was 0 floor, 0 warn, 20 note).",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.after.steps[T13].approve_rule",
+     "Over RM 5,000"
+    ],
+    [
+     "boards.after.steps[T13].class",
+     [
+      "money",
+      "approve"
+     ]
+    ],
+    [
+     "boards.after.steps[T13].hand",
+     "Gate bot"
+    ],
+    [
+     "boards.after.steps[T13].hand_name",
+     "Raj"
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "after"
+  }
+ ],
+ "toasts": []
+}

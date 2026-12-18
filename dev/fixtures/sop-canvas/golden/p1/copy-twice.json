@@ -1,0 +1,146 @@
+{
+ "extra": {
+  "again": {
+   "exit": 5,
+   "report": [
+    "canvas-in: rev 0, copy 2: REFUSED, this is an older copy than the one I already have (copy 2 taken). Nothing was written."
+   ]
+  }
+ },
+ "fixture": "example",
+ "gesture": "copy-twice",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 0663412e | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 1 added | 0 removed | 0 changed",
+     "sum: 538abbe1 | chars: 12834"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 1 change, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "+ step T19 in 记账员 / 接单: \"First round step\"   (will be step 2)",
+     "findings: 0 floor, 2 warn, 20 note (was 0 floor, 0 warn, 20 note). New: LINK-DEAD-END before T19; LINK-ORPHAN before T19",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.layout.slot.T19",
+     0
+    ],
+    [
+     "boards.before.steps[T19]",
+     {
+      "A": "Tan",
+      "C": "-",
+      "I": "-",
+      "class": [],
+      "done": "",
+      "hand": "-",
+      "id": "T19",
+      "lane": "L4",
+      "read_first": "-",
+      "reads": [],
+      "stage": "S1",
+      "system": "",
+      "text": "First round step",
+      "writes": []
+     }
+    ],
+    [
+     "hi.T",
+     19
+    ]
+   ],
+   "label": "first",
+   "note": "",
+   "view": "before"
+  },
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 0663412e | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 2 | at: <time>",
+     "changed: 1 added | 0 removed | 0 changed",
+     "sum: 2c008652 | chars: 13017"
+    ],
+    "payload_lines": 14
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 2: clean. 1 change, 0 refused. board.json is now rev 2.",
+     "BEFORE",
+     "+ step T20 in 记账员 / 备货: \"Second round step\"   (will be step 5)",
+     "findings: 0 floor, 4 warn, 20 note (was 0 floor, 2 warn, 20 note). New: LINK-DEAD-END before T20; LINK-ORPHAN before T20",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.layout.slot.T19",
+     0
+    ],
+    [
+     "boards.before.layout.slot.T20",
+     0
+    ],
+    [
+     "boards.before.steps[T19]",
+     {
+      "A": "Tan",
+      "C": "-",
+      "I": "-",
+      "class": [],
+      "done": "",
+      "hand": "-",
+      "id": "T19",
+      "lane": "L4",
+      "read_first": "-",
+      "reads": [],
+      "stage": "S1",
+      "system": "",
+      "text": "First round step",
+      "writes": []
+     }
+    ],
+    [
+     "boards.before.steps[T20]",
+     {
+      "A": "Tan",
+      "C": "-",
+      "I": "-",
+      "class": [],
+      "done": "",
+      "hand": "-",
+      "id": "T20",
+      "lane": "L4",
+      "read_first": "-",
+      "reads": [],
+      "stage": "S2",
+      "system": "",
+      "text": "Second round step",
+      "writes": []
+     }
+    ],
+    [
+     "hi.T",
+     20
+    ]
+   ],
+   "label": "second",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}

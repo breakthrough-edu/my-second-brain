@@ -1,0 +1,49 @@
+{
+ "extra": {},
+ "fixture": "example",
+ "gesture": "blue-line-card-to-card",
+ "rounds": [
+  {
+   "block": {
+    "end": "SOP-CANVAS-END",
+    "head": [
+     "SOP-CANVAS-COPY 1",
+     "uid: 5ec2f028 | process: \\u63a5\\u5355\\u5230\\u6536\\u6b3e | rev: 0 | copy: 1 | at: <time>",
+     "changed: 1 added | 0 removed | 0 changed",
+     "sum: 98b4d290 | chars: 12713"
+    ],
+    "payload_lines": 13
+   },
+   "canvas_in": {
+    "exit": 0,
+    "report": [
+     "canvas-in: rev 0, copy 1: clean. 1 change, 0 refused. board.json is now rev 1.",
+     "BEFORE",
+     "+ hand-off T1 -> T3",
+     "findings: 0 floor, 0 warn, 21 note (was 0 floor, 0 warn, 20 note). New: LINK-NO-VIA before K17",
+     "canvas.html not rewritten. Run `canvas` when you have answered."
+    ]
+   },
+   "delta": [
+    [
+     "boards.before.links[K17]",
+     {
+      "from": "T1",
+      "id": "K17",
+      "kind": "handoff",
+      "to": "T3",
+      "via": ""
+     }
+    ],
+    [
+     "hi.K",
+     17
+    ]
+   ],
+   "label": "copy 1",
+   "note": "",
+   "view": "before"
+  }
+ ],
+ "toasts": []
+}
