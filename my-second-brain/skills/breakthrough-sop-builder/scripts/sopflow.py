@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 sopflow.py: read an SOP note's tables, check them, count what they need, and
-print the filed map beside the note: the Studio page with the board inside.
+print the filed map beside the note: the canvas page, read-only, with the board inside.
 
 WHAT IT READS
     One SOP note (markdown). Its tables, found by their headings and headers:

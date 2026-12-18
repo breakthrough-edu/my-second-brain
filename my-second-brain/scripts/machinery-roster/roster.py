@@ -26,7 +26,7 @@ WHAT IT IS
 
     When it prints, it also re-stamps the data block of every SOP's map with
     the wing's machine numbers and the built count, so the number on a map
-    and the `#` here are one number. A new page (the Studio page, with a
+    and the `#` here are one number. A new page (the canvas page, with a
     `studio-data` block) is reprinted through `sopflow.py render`, which fills
     `printed.machines` and `printed.built`; an old map (a `sop-data` block
     only) is stamped the old way through `sopflow.py render --restamp-old`

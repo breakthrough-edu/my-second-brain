@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "breakthrough-sop-builder/canvas/board.schema.json",
-  "title": "SOP Studio board",
+  "title": "SOP canvas board",
   "description": "One file holds the Before and After boards of one SOP. The fields and what each means are described in references/swimlane.md. Cross-field rules (mode, hands, lanes) are checked by scripts/sopboard.py; this schema fixes the shape and the closed values.",
   "type": "object",
   "additionalProperties": false,
