@@ -35,7 +35,7 @@ WHAT IT CHECKS
        read-only mode is written from the note plus the closet's board.json;
        only its data block changes, twice the same, and a step with no card
        is placed and named by LAYOUT-AUTO-PLACED, never refused.
-    6. The page and studio/index.html share their style and renderer; the
+    6. The page and canvas/template.html share their style and renderer; the
        shipped example board validates; the page loads nothing from the network.
     7. In headless Chrome (skipped, and said so, when Chrome is not there),
        through the page's DOM contract (contract 12.6, check map 7b): the
@@ -111,8 +111,8 @@ SOPFLOW = os.path.join(SKILL, "scripts", "sopflow.py")
 ROSTER = os.path.join(PAYLOAD, "scripts", "machinery-roster", "roster.py")
 PRINTER = os.path.join(HERE, "print-standalone-sop-builder.py")
 FIXTURE = os.path.join(HERE, "fixtures", "sop-flow", "vault")
-STUDIO = os.path.join(SKILL, "studio")
-INDEX = os.path.join(STUDIO, "index.html")
+STUDIO = os.path.join(SKILL, "canvas")
+INDEX = os.path.join(STUDIO, "template.html")
 EXAMPLE = os.path.join(STUDIO, "example-board.json")
 SCHEMA = os.path.join(STUDIO, "board.schema.json")
 NV_BOARD = os.path.join(HERE, "fixtures", "sop-studio", "boards", "no-vault.board.json")
@@ -380,7 +380,7 @@ def main():
         page_code = lambda t: re.sub(r"\s+", " ", re.sub(r'<script type="application/json" id="studio-data">.*?</script>', "", t, flags=re.S)).strip()  # noqa: E731
         live_cut = re.sub(r"\s+", " ", ssa().strip_live(idx)).strip()
         run([SOPFLOW, "render", note, html, "--vault", vault, "--date", "2026-12-31"])
-        check("5b [SF-026] render changes nothing outside the data block: the page is studio/index.html less its /*live*/ blocks and data-shape=\"live\" elements (13.27)",
+        check("5b [SF-026] render changes nothing outside the data block: the page is canvas/template.html less its /*live*/ blocks and data-shape=\"live\" elements (13.27)",
               page_code(read(html)) == page_code(after) == live_cut)
         run([SOPFLOW, "render", note, html, "--vault", vault, "--date", DATE])
         data = ssa()._block(read(html)) or {}
@@ -425,13 +425,13 @@ def main():
         idx_live_cut = ssa().strip_live(idx)
         for label, pat in (("style", r"<style>.*?</style>"), ("renderer", r'<script id="studio-page">.*?</script>')):
             a, b = part(idx_live_cut, pat), part(after, pat)
-            check("6  [SF-030] the exported page and studio/index.html share the %s (less /*live*/ parts)" % label, a is not None and a == b)
+            check("6  [SF-030] the exported page and canvas/template.html share the %s (less /*live*/ parts)" % label, a is not None and a == b)
         try:
             ex = json.loads(read(EXAMPLE))
             exerr = ssa().validate(ex, json.loads(read(SCHEMA))) + ssa().board_ids_consistent(ex)
         except ValueError as e:
             exerr = [str(e)]
-        check("6  [SF-031] studio/example-board.json parses and validates against board.schema.json; no travel board", not exerr
+        check("6  [SF-031] canvas/example-board.json parses and validates against board.schema.json; no travel board", not exerr
               and not re.search(r"(?i)travel|flight|hotel", read(EXAMPLE)), exerr[:3])
         exported = re.sub(r'<script type="application/json" id="studio-data">.*?</script>', "", after, flags=re.S)
         net = re.findall(r'(?:src|href)\s*=\s*"(?:https?:)?//', after) + re.findall(r"@import|fetch\(|XMLHttpRequest|EventSource|WebSocket", exported)
@@ -1208,7 +1208,7 @@ def main():
         check("17e R3-5 an earlier own check that reminds this step's person by name produces the reminder: not warned", told == [], str(told))
         check("17e R3-5 an earlier step that reminds customers produces nothing for this step's person: warned (the judge's step 16 probe)", len(cust) == 1, str(cust))
         # R3-6: Gaps today drawn under the Before board, never on the After
-        # SF-171: the read-only renderer in studio/index.html has its gaps host on the Before board only
+        # SF-171: the read-only renderer in canvas/template.html has its gaps host on the Before board only
         idx = read(INDEX)
         check("17f [SF-171] R3-6 the renderer draws the Before's Gaps today on the Before board only",
               idx.count('class="gapshost"') == 1 and re.search(r'data-board="before">[^\n]*class="gapshost"', idx) is not None

@@ -17,14 +17,16 @@ WHAT THIS IS
     that itself.
 
     The standalone works with no vault, so it must carry everything the
-    Studio needs on its own: `studio/` whole (the page, the server, the
-    session verbs, the Stop hook, the schema and the shipped example),
-    `scripts/sopboard.py` beside `scripts/sopflow.py`, and the references
-    the rules and the method read. A payload missing any of them is refused
-    before anything is written (REQUIRED). The old map template
-    (`references/flow-template.html`, ruling U44) is never printed, even
-    while the payload still holds it, and a standalone that has it is told
-    to remove it (RETIRED).
+    canvas needs on its own: `canvas/` (the page template, the Copy format,
+    the schema and the shipped example), `scripts/sopboard.py` (which writes
+    and reads the canvas) beside `scripts/sopflow.py`, the two retired hook
+    stubs an old Codex hooks.json may still name, and the references the
+    rules and the method read. A payload missing any of them is refused
+    before anything is written (REQUIRED). What left the product is never
+    printed, even while the payload still holds it, and a standalone that
+    has it is told to remove it (RETIRED): the old map template
+    (`references/flow-template.html`, ruling U44) and, from v5.6.0, the
+    Studio's page, server and session verbs.
 
 USAGE
     python3 dev/print-standalone-sop-builder.py --target <standalone clone>
@@ -54,16 +56,17 @@ REPO = os.path.dirname(HERE)
 SOURCE = os.path.join(REPO, "my-second-brain", "skills", "breakthrough-sop-builder")
 NAME = "breakthrough-sop-builder"
 IGNORE = ("__pycache__", ".DS_Store")
-# What a vault-less owner's Studio cannot run without (contract 1, 8, 12.7)
+# What a vault-less owner's canvas cannot run without (contract 1, 8, 12.7; v5.6.0)
 REQUIRED = (
     "SKILL.md",
     "scripts/sopflow.py", "scripts/sopboard.py",
-    "studio/index.html", "studio/server.py", "studio/studio.py", "studio/hooks/stop_listen.py",
-    "studio/board.schema.json", "studio/example-board.json",
+    "canvas/template.html", "canvas/COPY-FORMAT.md", "canvas/board.schema.json", "canvas/example-board.json",
+    "studio/hooks/stop_listen.py", "studio/hooks/turn_start.py",
     "references/rules.json", "references/duty-labels.json", "references/platforms.json", "references/resolve-method.md",
 )
-# Left the product: never printed, removed from the standalone (U44)
-RETIRED = ("references/flow-template.html",)
+# Left the product: never printed, removed from the standalone (U44; the Studio, v5.6.0)
+RETIRED = ("references/flow-template.html", "studio/index.html", "studio/server.py", "studio/studio.py",
+           "studio/board.schema.json", "studio/example-board.json")
 
 
 def files_under(root, skip=()):

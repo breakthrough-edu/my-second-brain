@@ -1,93 +1,85 @@
 #!/usr/bin/env python3
 """
-sop-studio-accept.py: acceptance harness for the SOP Studio (the next
-breakthrough-sop-builder): the board, the linter and printers (sopboard.py), the
-server and its CLI (studio/server.py, studio/studio.py), the Stop hook
-(studio/hooks/stop_listen.py), the stand-in, the read-only page, platforms.json
-and the build pack.
+sop-studio-accept.py: acceptance harness for the SOP board behind the canvas
+(breakthrough-sop-builder): the board, the linter and the printers
+(sopboard.py, sopflow.py), the session's verbs in their own process, the filed
+read-only page, platforms.json and the build pack. The canvas page itself (its
+gestures, its parts, its look, its words, its Copy block) is checked by
+dev/sop-canvas-accept.py against goldens recorded from the approved page; the
+canvas verbs' edge cases by dev/sop-canvas-unit.py.
 
-Written by agent V from the build contract (kept outside this repo) (section 13 wins over earlier
-sections) and Plan section 7.4, BEFORE the code existed. It tests the contract's
-interfaces only. Each section runs on its own, so a piece that has not landed yet
-fails its own checks and leaves the rest running.
+The file keeps its old name so the sop-flow and station-6 harnesses, which
+load its helpers (probe_page, strip_live, _block, validate,
+board_ids_consistent), and every note that names it stay right.
 
 WHAT IT RUNS AGAINST
     dev/fixtures/sop-studio/: board.json fixtures written by
     make-fixture-boards.py (the filter-cartridge trader's 接单到收款 with and
     without a vault, Station 6's Lim before and after alignment, and one
-    tripping and one clean board per lint rule), plus fake-standin.py.
-    The fixture notes it pairs them with are read from dev/fixtures/sop-flow/
-    and dev/fixtures/station-6/ and copied first. Every test that writes,
-    writes into a throwaway folder; nothing in the repo is written.
+    tripping and one clean board per lint rule). The fixture notes are read
+    from dev/fixtures/sop-flow/ and dev/fixtures/station-6/ and copied first.
+    Every test that writes, writes into a throwaway folder.
 
-WHAT IT CHECKS (Plan 7.4 items, and check map rows where they land here)
-     1. Each rule: its tripping board trips that id, its clean twin does not, the
-        two differ by that id alone, the clean twin has no floor or warn, and the
-        base boards trip nothing at all. Rule fixtures for the fixture notes.
-     2. Round trip: tables(board) is the fixture note's tables byte for byte;
-        board(note) printed again is the same; board(tables(B)) equals B on
-        every field the tables carry.
-     3. Single source: no rule sentence in index.html; every id cited by
-        resolve-method.md exists; every id (but the layout ones) is cited; every
-        severity the method names equals rules.json (13.13); the gap probes are
-        the same sentences in question-bank.md 2b and the method's section 5
-        (13.13); the method's no-vault cut has no machine word.
-     4. Server: a missing or short key, a broken body, a half body and an
-        oversized body are refused; loopback only; the key never in the log.
-     5. Queue: a claim abandoned past its lease returns to queued; two waiters
-        never both get one row; a reply answers once.
-     6. Operations: two edits to different cards from one revision both land;
-        the same field conflicts; removing two steps waits for the owner's
-        press. apply_ops: ids from the high-water marks; the stand-in's closed
-        set (contract 3, 13.7, O6).
-     7. Locks: a locked board refuses every operation, page and session alike.
-     8. No vault: the served page, the printed tables and the build pack carry
-        none of Session, bot, Lark, Data Hub, Watcher, Pipe.
-     9. Platforms: closed values; every `checked` entry dated within 180 days and
-        sourced (generic entries exempt from sources, 13.12; `snippet` entries
-        are not held to the gate); an unknown name prints the fallback and the
-        three vendor questions; PLAT-NEVER on a Gate bot writing into WhatsApp.
-    10. Build pack: twice identical; packs in dependency order; no vault, pack 0 only.
-    11. Red lines on shipped text: no em or en dash, no double dash in prose, no
-        private names (MSB_PRIVATE_NAMES, MSB_PRIVATE_NAMES_FILE), no "travel",
-        no path under a home directory, no old placeholder phrases.
-    12. Headless Chrome (skipped, and said so, when Chrome is absent): the
-        read-only page's DOM (contract 12.6, check map 7b) for the old map's
-        rendered checks; on the live page, a real mouse drags a card and the
-        linter's chip appears, and a typed chat message shows as queued.
-    Also: the Stop hook (env guard, folder search two levels deep, dead pid,
-    stage 7, strikes, the 30 ceiling, the self-exit, block reason shape and
-    never the same twice), the stand-in run end to end against a fake model,
-    studio.py's verbs and its refusals under SOP_STUDIO_STANDIN=1, render into
-    the read-only page (LAYOUT-AUTO-PLACED, LAYOUT-STALE-DROPPED), FLOOR-LOOSER
-    through `sopflow.py check --built-state`, a floor making `sopflow.py check`
-    exit 1 (13.19), render refusing an old map unless --convert (13.17), the
-    filed page's printed shape (13.16), the lock op (13.15), OpRefused kinds
-    (13.14) and the board's own merge history seen across processes (13.18).
-
-KNOBS THE WRITERS HONOUR (defaults in brackets; the script sets short values)
-    studio.py start --port N            first port tried, scanning up [8840]; this script uses 8850 up
-    SOP_STUDIO_LEASE_SECONDS            a claim's lease with no activity [300]
-    SOP_STUDIO_LISTEN_SECONDS           the Stop hook's longest wait [900]
-    SOP_STUDIO_STANDIN_AFTER_SECONDS    stale heartbeat before the stand-in starts [30]
-    The stand-in is started as `claude` or `codex` found on PATH; this script
-    puts fakes first on PATH, so no model is ever called.
-
-CI
-    With CI=1 nothing already running is reused, and the first port tried moves
-    to 8850 plus ten times (pid mod 40), so parallel runs do not meet.
-
-    Green means the code holds the contract's shape. Whether a clean session can
-    run a real sitting in the Studio is a question only a clean session answers.
+v5.6.0: WHAT HAPPENED TO EACH CHECK OF THE STUDIO HARNESS (573 checks at 6ed5b37)
+    section (checks then, now)                fate
+    A schema, A example (5+2, 5+2)            kept; the files are canvas/board.schema.json and canvas/example-board.json
+    1 rules (142, 146)                        kept; LINK-CYCLE (approved 19/12, a note) joins with its trip and clean fixtures
+    3 single source (12, 12)                  kept; "no rule sentence in the page" reads canvas/template.html
+    2 round trip x4, 2 printer pins,
+      13.30 approve rule (35, 35)             kept as they were
+    6 apply_ops (38, 27)                      kept; the stand-in's closed set (4 may, 11 may not) becomes the owner's
+                                              4 and one refusal of actor standin; reply op refused; the lock and
+                                              two-removals checks lose their standin row
+    13.21 ops (23, 17)                        kept; the six standin rows and "stand-in refused at stage 5" leave
+    13.21 hook command (2)                    replaced by 13.21 hooks retired (3): no hooks in the frontmatter, both
+                                              hook files are stubs that print {} and exit 0
+    4 server start, 4 server refusals,
+      6 operations over HTTP (3+12+10)        retired with the server (no port, no key, no HTTP). The op merge and
+                                              conflict rules stay in 6 apply_ops (6q, 6r, 6s); a page edit against a
+                                              changed board is canvas-in exit 6, in sop-canvas-unit.py and the
+                                              canvas harness's stale and two-tabs gestures
+    13.18 history across processes (2, 1)     6u kept through `sopboard.py apply` in its own process; 6t (the page's
+                                              409) retired with the server, covered as above
+    7 locks (6, 4)                            kept through `sopboard.py lock` and `unlock`; 7a2 and 7b (the page's
+                                              lock op and 423) became the canvas harness's locked-refuses gesture and
+                                              sop-canvas-unit.py's "a Copy cannot unlock"
+    studio.py verbs, 13.22 stale pid,
+      studio.py first start (9+2+1)           retired with studio.py; `new`, `lock`, `unlock` are unit-tested in
+                                              sop-canvas-unit.py (NewCommand, LockVerbs)
+    5 queue and listening, 5 lease,
+      H stop hook guards, delivery,
+      strikes (13+3+5+10+5)                   retired with the live link (no inbox, no Stop hook, no listening)
+    S stand-in, 13.30 codex stand-in (13+1)   retired with the stand-in
+    8 no vault (1, 1)                         kept on the canvas `sopboard.py canvas` writes, not a served page
+    9 platforms, 10 build pack, R render,
+      R layout findings, 13.24 land, 13.30
+      comment, R old map, 13.22 should-fix,
+      R no-vault page, R lim page,
+      FLOOR-LOOSER, 11 red lines (69, 69)     kept as they were; R10 compares the filed page with canvas/template.html
+                                              less its /*live*/ parts; Q2 now expects a person's rename on both boards
+                                              (the approved canvas cascades it, light d8dbf46)
+    12 read-only page in Chrome (17, 17)      kept
+    12 live page in Chrome (7)                moved to sop-canvas-accept.py: the real-mouse drag (P1 drag-other-
+                                              person), the chips (findings leave the page, JW 19/12), the chat,
+                                              busy line and standin_error (retired with the live link)
+    13 v5.4.1 (6, 6)                          kept; 13f reads canvas/template.html
+    PP prototype parity (91, 19 here)         the source and data checks stay here (PP source and data: 01a, 04a,
+                                              06a, 53b, 49, 51b, 57, 26a, 26b, 27a to 27g, 50, 58a, 29a, plus the
+                                              setup line); PP-10 (no confirm() in the page) is dropped: the approved
+                                              canvas confirms a delete with the browser's dialog; PP-27e expects
+                                              invalid; PP-58a reads the written canvas. Every browser PP check
+                                              (look, layout, drag, lanes, language) moved to sop-canvas-accept.py
+                                              P1 to P4, which hold the approved page's own behaviour, not the
+                                              Studio's: where they differ the approved page wins (JW 19/12)
+    E record editor (29)                      moved to sop-canvas-accept.py: the after-records, after-teal-to-record,
+                                              after-delete-used-record and after-hand-and-class gestures, and P2's
+                                              record panel parts; the op rules for records stay in 6 apply_ops (6w to 6z)
 
 USAGE
-    python3 dev/sop-studio-accept.py [--keep] [--only pp|editor]
-    --only pp runs only the contract 14 prototype parity checks (PP-01 to PP-62);
-    --only editor only the record editor checks (E1 to E26)
+    python3 dev/sop-studio-accept.py [--keep]
 """
 
 import argparse
-import base64
 import contextlib
 import copy
 import datetime
@@ -97,14 +89,12 @@ import json
 import os
 import re
 import shutil
-import socket
-import struct
 import subprocess
 import sys
 import tempfile
-import time
-import urllib.error
-import urllib.request
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from sop_chrome import CHROME, PROBE, probe_page  # noqa: E402,F401  (sop-flow-accept reads probe_page through this module)
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
@@ -113,10 +103,8 @@ SKILL = os.path.join(PAYLOAD, "skills", "breakthrough-sop-builder")
 SCRIPTS = os.path.join(SKILL, "scripts")
 SOPBOARD = os.path.join(SCRIPTS, "sopboard.py")
 SOPFLOW = os.path.join(SCRIPTS, "sopflow.py")
-STUDIO = os.path.join(SKILL, "studio")
-STUDIO_PY = os.path.join(STUDIO, "studio.py")
-INDEX = os.path.join(STUDIO, "index.html")
-HOOK = os.path.join(STUDIO, "hooks", "stop_listen.py")
+STUDIO = os.path.join(SKILL, "canvas")
+INDEX = os.path.join(STUDIO, "template.html")
 SCHEMA = os.path.join(STUDIO, "board.schema.json")
 EXAMPLE = os.path.join(STUDIO, "example-board.json")
 REFS = os.path.join(SKILL, "references")
@@ -124,7 +112,6 @@ RULES = os.path.join(REFS, "rules.json")
 PLATFORMS = os.path.join(REFS, "platforms.json")
 METHOD = os.path.join(REFS, "resolve-method.md")
 RESOLVE = os.path.join(REFS, "resolve.md")
-SERVER_PY = os.path.join(STUDIO, "server.py")
 QBANK = os.path.join(REFS, "question-bank.md")
 FX = os.path.join(HERE, "fixtures", "sop-studio")
 MAIN_VAULT = os.path.join(HERE, "fixtures", "sop-flow", "vault")
@@ -133,10 +120,6 @@ NOTE = "接单到收款"
 LIM_DIRS = {"lim": os.path.join(HERE, "fixtures", "station-6", "lim"), "lim-r2": os.path.join(HERE, "fixtures", "station-6", "lim-r2")}
 NV_NOTE = os.path.join(FX, "notes", "no-vault", NOTE + ".md")
 DATE = "2026-12-04"
-CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
-CI = os.environ.get("CI") == "1"
-PORT_BASE = 8850 + (10 * (os.getpid() % 40) if CI else 0)
-NEVER_PORT = 8840
 
 # Names that must never appear in shipped text: from MSB_PRIVATE_NAMES (comma
 # separated) and the file MSB_PRIVATE_NAMES_FILE names (one per line, # starts a
@@ -152,7 +135,7 @@ RULE_SEVERITY = {
     "GATE-EXT-NO-APPROVER": "floor", "GATE-EXT-NOT-ON-MENU": "note", "HAND-WATCHER-CHANGES": "warn",
     "CONFIRM-STAFF": "floor", "APPROVE-SELF": "floor", "APPROVE-SELF-BY-HAND": "warn", "APPROVE-STAFF": "floor",
     "SPEAKER-NONE": "floor", "FLOOR-LOOSER": "warn", "LINK-NO-VIA": "note", "LINK-DEAD-END": "warn",
-    "LINK-ORPHAN": "warn", "LINK-RELAY": "note", "LOAD-CARDS": "note", "LOAD-ONLY-OWNER": "note",
+    "LINK-ORPHAN": "warn", "LINK-RELAY": "note", "LINK-CYCLE": "note", "LOAD-CARDS": "note", "LOAD-ONLY-OWNER": "note",
     "LOAD-BOTTLENECK": "note", "PLAT-NEVER": "floor", "PLAT-UNVERIFIED": "note", "CHANGE-COUNT": "note",
     "NOVAULT-MACHINE-WORD": "floor", "WATCHER-CREATES-OUTSIDE": "warn", "ROUTE-HOME-MISMATCH": "floor", "BORN-IN-CHANNEL": "floor", "LAYOUT-AUTO-PLACED": "note", "LAYOUT-STALE-DROPPED": "note"}
 LAYOUT_IDS = {"LAYOUT-AUTO-PLACED", "LAYOUT-STALE-DROPPED"}
@@ -531,74 +514,6 @@ def projection(b):
 
 # ------------------------------------------------------------------ HTTP and the server
 
-class Server:
-    def __init__(self, folder, env, mode="vault"):
-        self.folder, self.env, self.mode = folder, env, mode
-        self.port = self.key = self.pid = None
-
-    def start(self):
-        mode = load(os.path.join(self.folder, "board.json"))["meta"]["mode"] if os.path.exists(os.path.join(self.folder, "board.json")) else self.mode
-        rc, out = run([STUDIO_PY, "start", "--dir", self.folder, "--port", str(PORT_BASE), "--mode", mode], env=self.env, timeout=60)
-        info = load(os.path.join(self.folder, ".studio", "studio.json"))
-        self.port, self.pid = int(info["port"]), int(info["pid"])
-        self.key = read(os.path.join(self.folder, ".studio", "key")).strip()
-        last = out.strip().split("\n")[-1] if out.strip() else ""
-        return rc, last
-
-    def stop(self):
-        try:
-            run([STUDIO_PY, "stop", "--dir", self.folder], env=self.env, timeout=30)
-        except Exception:  # noqa: BLE001
-            pass
-        if self.pid:
-            with contextlib.suppress(Exception):
-                os.kill(self.pid, 15)
-
-    def req(self, method, path, body=None, key="__own__", raw=None, ctype="application/json"):
-        url = "http://127.0.0.1:%d%s" % (self.port, path)
-        data = raw if raw is not None else (json.dumps(body).encode() if body is not None else None)
-        r = urllib.request.Request(url, data=data, method=method)
-        if data is not None:
-            r.add_header("Content-Type", ctype)
-        if key == "__own__":
-            key = self.key
-        if key is not None:
-            r.add_header("X-Studio-Key", key)
-        try:
-            with urllib.request.urlopen(r, timeout=20) as resp:
-                status, text = resp.status, resp.read().decode("utf-8", "replace")
-        except urllib.error.HTTPError as e:
-            status, text = e.code, e.read().decode("utf-8", "replace")
-        try:
-            return status, json.loads(text)
-        except ValueError:
-            return status, text
-
-    def board(self):
-        return self.req("GET", "/api/board")[1]
-
-
-def wait_until(fn, seconds, step=0.25):
-    end = time.time() + seconds
-    while time.time() < end:
-        v = fn()
-        if v:
-            return v
-        time.sleep(step)
-    return fn()
-
-
-def quiet(folder):
-    """13.22 item 2: no session work in flight, so listening can read `no`: no busy file, activity long ago."""
-    st_dir = os.path.join(folder, ".studio")
-    with contextlib.suppress(FileNotFoundError):
-        os.remove(os.path.join(st_dir, "busy"))
-    act = os.path.join(st_dir, "activity")
-    if os.path.exists(act):
-        old = time.time() - 600
-        os.utime(act, (old, old))
-
-
 def make_folder(root, board, stage=3, name="Order-Desk"):
     d = os.path.join(root, name + "-sop-draft")
     b = copy.deepcopy(board)
@@ -610,216 +525,8 @@ def make_folder(root, board, stage=3, name="Order-Desk"):
     return d
 
 
-def fake_bin(tmp):
-    """`claude` and `codex` first on PATH, both the fake stand-in."""
-    bindir = os.path.join(tmp, "fakebin")
-    os.makedirs(bindir, exist_ok=True)
-    for name in ("claude", "codex"):
-        p = os.path.join(bindir, name)
-        write(p, '#!/bin/sh\nexec "%s" "%s" "$@"\n' % (sys.executable, os.path.join(FX, "fake-standin.py")))
-        os.chmod(p, 0o755)
-    return bindir
-
-
-def hook(cwd, env, active=False, timeout=60):
-    payload = json.dumps({"session_id": "accept", "transcript_path": "", "cwd": cwd,
-                          "hook_event_name": "Stop", "stop_hook_active": active})
-    t0 = time.time()
-    p = subprocess.run([sys.executable, HOOK], input=payload, capture_output=True, text=True, env=env, timeout=timeout)
-    return p.returncode, p.stdout.strip(), time.time() - t0
-
-
-def block_id(out):
-    try:
-        d = json.loads(out)
-    except ValueError:
-        return None
-    m = re.search(r"SOP Studio page message (\S+?),", d.get("reason", "")) if d.get("decision") == "block" else None
-    return m.group(1) if m else None
-
-
-# ------------------------------------------------------------------ headless Chrome: a probe for the read-only page, CDP for the live one
-
-# Every headless Chrome this script starts: no update or browser checks that open a tab of their own, and no
-# throttling of a page that Chrome thinks is in the background (a drag or a timer then stalls).
-CHROME_FLAGS = ["--no-first-run", "--no-default-browser-check", "--disable-component-update", "--disable-background-timer-throttling",
-                "--disable-renderer-backgrounding", "--disable-backgrounding-occluded-windows", "--disable-features=CalculateNativeWinOcclusion"]
-
-
-def chrome_guard(dport, keep):
-    """For the life of one Chrome: every half second close any page that is not the one under test (Chrome 158
-    opens chrome://settings/help by itself some time after start, which puts the tested page in the background).
-    keep() gives the page id to keep. Returns the stop function."""
-    import threading
-    stop = threading.Event()
-
-    def loop():
-        while not stop.wait(0.5):
-            with contextlib.suppress(Exception):
-                for tg in json.loads(urllib.request.urlopen("http://127.0.0.1:%d/json/list" % dport, timeout=3).read()):
-                    if tg.get("type") in ("page", "background_page", "other") and tg.get("id") != keep():
-                        urllib.request.urlopen("http://127.0.0.1:%d/json/close/%s" % (dport, tg["id"]), timeout=3).read()
-    threading.Thread(target=loop, daemon=True).start()
-    return stop.set
-
-
-def chrome_focus(dport, cdp, keep_id):
-    """Close every target but the page under test, then bring that page to the front."""
-    with contextlib.suppress(Exception):
-        for tg in json.loads(urllib.request.urlopen("http://127.0.0.1:%d/json/list" % dport, timeout=5).read()):
-            if tg.get("id") != keep_id and tg.get("type") in ("page", "background_page", "other", "iframe") and tg.get("type") != "iframe":
-                with contextlib.suppress(Exception):
-                    cdp.call("Target.closeTarget", targetId=tg["id"])
-                with contextlib.suppress(Exception):
-                    urllib.request.urlopen("http://127.0.0.1:%d/json/close/%s" % (dport, tg["id"]), timeout=5).read()
-    with contextlib.suppress(Exception):
-        cdp.call("Page.bringToFront")
-
-
-PROBE = """
-<script>
-setTimeout(function(){
-  function q(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s));}
-  function t(s){var e=document.querySelector(s);return e?e.textContent.trim():null;}
-  var out={};
-  ['before','after'].forEach(function(w){
-    var b=document.querySelector('[data-board="'+w+'"]'); var o={present:!!b};
-    if(b){
-      ['handoff','write','feed','copy'].forEach(function(k){o[k]=q('[data-link-kind="'+k+'"]',b).length;});
-      o.steps=q('[data-step]',b).length;
-      o.changes=q('[data-step][data-changes="yes"]',b).length;
-      o.same=q('[data-step][data-landed="same"]',b).length;
-      o.waiting=q('[data-step][data-landed="waiting"]',b).map(function(e){return e.getAttribute('data-waiting');});
-      o.hands=q('[data-hand]',b).map(function(e){return [e.getAttribute('data-hand'),e.getAttribute('data-machine'),e.getAttribute('data-built')];});
-      o.gaps=q('[data-gaps] [data-gap], [data-gap]',b).length;
-      o.records=q('[data-record]',b).map(function(e){var l=e.querySelector('[data-record-label]');return [e.getAttribute('data-record'),e.getAttribute('data-box'),l?l.textContent.trim():''];});
-      o.lanes=q('[data-lane]',b).map(function(e){return e.textContent.trim().slice(0,40);});
-      o.findings=q('[data-finding]',b).map(function(e){return [e.getAttribute('data-finding'),e.getAttribute('data-target')];});
-    }
-    out[w]=o;
-  });
-  out.status=t('#flow-status'); out.built=t('#built-count'); out.landed=t('#landed-count');
-  out.machines=q('#machine-strip [data-machine]').length;
-  out.table=!!document.querySelector('#master-table'); out.rows=q('#master-table [data-row]').length;
-  out.open=q('#master-table [data-open]').length; out.filters=q('[data-filter]').length;
-  out.toggle=!!document.querySelector('#view-toggle'); out.fade=!!document.querySelector('#board-fade');
-  out.chat=!!document.querySelector('#chat-input'); out.standin=!!document.querySelector('#standin-toggle');
-  out.net=(performance.getEntriesByType('resource')||[]).map(function(e){return e.name;}).filter(function(n){return n.indexOf('file:')!==0;});
-  var pre=document.createElement('pre'); pre.id='v-probe'; pre.textContent=JSON.stringify(out); document.body.appendChild(pre);
-},1500);
-</script>
-"""
-
-
-def probe_page(page, fragment, tmp):
-    """Copy the page, add the probe at the end, dump the DOM in headless Chrome, return the probe's JSON."""
-    copy_path = os.path.join(tmp, "probe-%s.html" % hashlib.md5((page + fragment).encode()).hexdigest()[:8])
-    html = read(page)
-    i = html.rfind("</body>")
-    write(copy_path, (html[:i] + PROBE + html[i:]) if i >= 0 else html + PROBE)
-    p = subprocess.run([CHROME, "--headless=new", "--disable-gpu", "--window-size=1500,1400", "--virtual-time-budget=6000"] + CHROME_FLAGS + [
-                        "--user-data-dir=" + os.path.join(tmp, "chrome-probe"), "--dump-dom", "file://" + copy_path + fragment],
-                       capture_output=True, text=True, timeout=120)
-    m = re.search(r'<pre id="v-probe">(.*?)</pre>', p.stdout, re.S)
-    if not m:
-        return None
-    return json.loads(m.group(1).replace("&quot;", '"').replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&"))
-
-
-class CDP:
-    """A minimal DevTools client on a raw socket (standard library only)."""
-
-    def __init__(self, ws_url):
-        m = re.match(r"ws://([^/:]+):(\d+)(/.*)", ws_url)
-        self.sock = socket.create_connection((m.group(1), int(m.group(2))), timeout=30)
-        key = base64.b64encode(os.urandom(16)).decode()
-        self.sock.sendall(("GET %s HTTP/1.1\r\nHost: %s:%s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"
-                           "Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n\r\n" % (m.group(3), m.group(1), m.group(2), key)).encode())
-        head = b""
-        while b"\r\n\r\n" not in head:
-            head += self.sock.recv(1)
-        if b" 101 " not in head.split(b"\r\n")[0]:
-            raise RuntimeError("no websocket: %r" % head[:200])
-        self.n = 0
-
-    def _send(self, text):
-        data = text.encode()
-        hdr = bytearray([0x81])
-        ln = len(data)
-        if ln < 126:
-            hdr.append(0x80 | ln)
-        elif ln < 65536:
-            hdr.append(0x80 | 126)
-            hdr += struct.pack(">H", ln)
-        else:
-            hdr.append(0x80 | 127)
-            hdr += struct.pack(">Q", ln)
-        mask = os.urandom(4)
-        hdr += mask
-        self.sock.sendall(bytes(hdr) + bytes(b ^ mask[i % 4] for i, b in enumerate(data)))
-
-    def _exact(self, n):
-        buf = b""
-        while len(buf) < n:
-            chunk = self.sock.recv(n - len(buf))
-            if not chunk:
-                raise RuntimeError("socket closed")
-            buf += chunk
-        return buf
-
-    def _recv(self):
-        msg = b""
-        while True:
-            b1, b2 = self._exact(2)
-            ln = b2 & 0x7F
-            if ln == 126:
-                ln = struct.unpack(">H", self._exact(2))[0]
-            elif ln == 127:
-                ln = struct.unpack(">Q", self._exact(8))[0]
-            payload = self._exact(ln)
-            msg += payload
-            if b1 & 0x80:
-                return msg.decode("utf-8", "replace")
-
-    def call(self, method, **params):
-        self.n += 1
-        self._send(json.dumps({"id": self.n, "method": method, "params": params}))
-        while True:
-            d = json.loads(self._recv())
-            if d.get("id") == self.n:
-                if "error" in d:
-                    raise RuntimeError("%s: %s" % (method, d["error"]))
-                return d.get("result", {})
-
-    def js(self, expr):
-        r = self.call("Runtime.evaluate", expression=expr, returnByValue=True, awaitPromise=True)
-        return r.get("result", {}).get("value")
-
-    def close(self):
-        with contextlib.suppress(Exception):
-            self.sock.close()
-
-
-def free_port():
-    s = socket.socket()
-    s.bind(("127.0.0.1", 0))
-    p = s.getsockname()[1]
-    s.close()
-    return p
-
-
-# ================================================================== contract 14: prototype parity (PP-01 to PP-62)
-#
-# Written from contract section 14 before its page writer starts. The checks read
-# the page through the selectors of 12.6 and 14.12 only, and the server and
-# sopboard.py through their contract interfaces. Every absence check is paired
-# with a presence check, so a selector that is simply missing never passes one.
-# The record editor (14.9) is a separate pass. `--only pp` runs this part alone.
-
 DUTY = os.path.join(REFS, "duty-labels.json")
 PP_ZH_WORDS = ["机器", "机器人", "确认卡", "批核卡", "飞书"]      # PP-58: the Chinese machine words the list gains
-PP_LONG = ("把客户的订单逐行核对型号数量和送货地址, 有疑问先在群里问清楚再排单。" * 8)[:200]   # PP-19
-PP_GATE = ["T11", "T12", "T14", "T18"]      # the main fixture's Gate bot steps, Mei's and Raj's, hand_name empty
 
 
 def pp(name, fn):
@@ -870,186 +577,6 @@ def pp_names(inst, schema, root=None, path="$"):
     return errs
 
 
-def pp_rgba(s):
-    m = re.match(r"rgba?\(([^)]*)\)", (s or "").strip())
-    if not m:
-        return None
-    v = [float(x) for x in re.split(r"[,\s/]+", m.group(1).strip()) if x]
-    return v + [1.0] if len(v) == 3 else v
-
-
-def pp_contrast(fg, layers, dark):
-    """WCAG ratio of text colour fg over the stack of background colours (outermost first) on the scheme's canvas."""
-    base = [18.0, 18.0, 18.0] if dark else [255.0, 255.0, 255.0]
-    for c in layers:
-        base = [c[i] * c[3] + base[i] * (1 - c[3]) for i in range(3)]
-    t = [fg[i] * fg[3] + base[i] * (1 - fg[3]) for i in range(3)]
-
-    def lum(c):
-        ch = [x / 255.0 for x in c]
-        ch = [x / 12.92 if x <= 0.03928 else ((x + 0.055) / 1.055) ** 2.4 for x in ch]
-        return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2]
-    a, b = lum(t), lum(base)
-    return (max(a, b) + 0.05) / (min(a, b) + 0.05)
-
-
-def pp_secs(s):
-    s = (s or "").strip()
-    return float(s[:-2]) / 1000 if s.endswith("ms") else float(s[:-1]) if s.endswith("s") else float(s or 0)
-
-
-def pp_transform_secs(prop, dur):
-    """The transition duration that applies to `transform` (or `all`), None when transform is not transitioned."""
-    ps = [x.strip() for x in (prop or "").split(",")]
-    ds = [x.strip() for x in (dur or "").split(",")] or ["0s"]
-    got = [pp_secs(ds[i % len(ds)]) for i, p in enumerate(ps) if p in ("transform", "all")]
-    return max(got) if got else None
-
-
-def pp_url(path, frag=""):
-    u = urllib.request.pathname2url(path)
-    return ("file:" if u.startswith("//") else "file://") + u + frag
-
-
-PP_SNAP = r"""(function(which){
-  function R(e){var r=e.getBoundingClientRect();return {l:r.left,r:r.right,t:r.top,b:r.bottom,x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height};}
-  function A(e){var o={};for(var i=0;i<e.attributes.length;i++){var a=e.attributes[i];if(a.name.indexOf('data-')===0)o[a.name]=a.value;}return o;}
-  var b=document.querySelector('[data-board="'+which+'"]'); if(!b) return null;
-  function all(s){return Array.prototype.map.call(b.querySelectorAll(s),function(e){
-    var l=e.querySelector('[data-pill-label],[data-record-label]');
-    var cs=getComputedStyle(e);
-    return {a:A(e),r:R(e),text:(e.textContent||'').trim().slice(0,300),lab:l?l.textContent.trim():null,
-            shown:cs.display!=='none'&&cs.visibility!=='hidden'&&e.getBoundingClientRect().width>0,
-            inCopy:!!(e.closest&&e.closest('[data-box="copy"]')),dataStep:e.hasAttribute('data-step'),dataRecord:e.hasAttribute('data-record')};});}
-  return {steps:all('[data-step]'),lanes:all('[data-lane]'),stages:all('[data-stage]'),mlanes:all('[data-machine-lane]'),
-    pills:all('[data-pill]'),records:all('[data-record][data-box]'),pipecards:all('[data-pipe-card]'),pipes:all('[data-pipe]'),
-    links:all('[data-link-kind]'),findings:all('[data-finding]'),cells:all('[data-cell]'),grips:all('[data-grip]'),
-    hands:all('[data-hand]'),flags:all('[data-flag]'),roles:all('[data-role]'),
-    lang:document.documentElement.getAttribute('data-lang'),visible:b.getBoundingClientRect().width>0};
-})(%s)"""
-
-PP_RECT = r"""(function(s,scroll){var e=document.querySelector(s); if(!e) return null;
-  if(scroll) e.scrollIntoView({block:'center',inline:'center'});
-  var r=e.getBoundingClientRect(); return {l:r.left,r:r.right,t:r.top,b:r.bottom,x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height};})(%s,%s)"""
-
-
-class PPBrowser:
-    """One headless Chrome driven over CDP with a real mouse and keyboard, on a fresh profile (an empty localStorage)."""
-
-    def __init__(self, tmp, procs, w=3000, h=1600):
-        self.dport = free_port()
-        self.proc = subprocess.Popen([CHROME, "--headless=new", "--disable-gpu", "--window-size=%d,%d" % (w, h)] + CHROME_FLAGS + [
-                                      "--remote-debugging-port=%d" % self.dport,
-                                      "--user-data-dir=" + os.path.join(tmp, "pp-chrome-%d" % self.dport), "about:blank"],
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-        procs.append(self.proc)
-
-        def targets():
-            with contextlib.suppress(Exception):
-                return json.loads(urllib.request.urlopen("http://127.0.0.1:%d/json/list" % self.dport, timeout=5).read())
-            return None
-        tg = wait_until(lambda: next((t for t in (targets() or []) if t.get("type") == "page"), None), 20)
-        self.cdp = CDP(tg["webSocketDebuggerUrl"])
-        self.tid = tg["id"]
-        self.cdp.call("Page.enable")
-        chrome_focus(self.dport, self.cdp, self.tid)
-        self.unguard = chrome_guard(self.dport, lambda: self.tid)
-
-    def js(self, expr):
-        return self.cdp.js(expr)
-
-    def wait(self, expr, seconds=8):
-        return wait_until(lambda: self.js(expr), seconds, 0.1)
-
-    def goto(self, url, ready="document.querySelector('[data-board] [data-step]')"):
-        chrome_focus(self.dport, self.cdp, self.tid)
-        self.cdp.call("Page.navigate", url="about:blank")
-        wait_until(lambda: self.js("location.href") == "about:blank", 10, 0.1)
-        self.cdp.call("Page.navigate", url=url)
-        ok = wait_until(lambda: self.js("location.href !== 'about:blank' && document.readyState === 'complete' && !!(%s)" % ready), 20, 0.15)
-        time.sleep(0.8)
-        return ok
-
-    def reload(self, ready="document.querySelector('[data-board] [data-step]')"):
-        self.js("window.__ppOld = 1")
-        self.cdp.call("Page.reload")
-        ok = wait_until(lambda: self.js("!window.__ppOld && document.readyState === 'complete' && !!(%s)" % ready), 20, 0.15)
-        time.sleep(0.8)
-        return ok
-
-    def snap(self, which):
-        return self.js(PP_SNAP % json.dumps(which))
-
-    def rect(self, sel, scroll=False):
-        return self.js(PP_RECT % (json.dumps(sel), "true" if scroll else "false"))
-
-    def mouse(self, typ, x, y, buttons=0, count=1):
-        btn = "left" if typ in ("mousePressed", "mouseReleased") or buttons else "none"
-        self.cdp.call("Input.dispatchMouseEvent", type=typ, x=x, y=y, button=btn, buttons=buttons, clickCount=count)
-
-    def click(self, x, y):
-        self.mouse("mouseMoved", x, y)
-        self.mouse("mousePressed", x, y, 1, 1)
-        self.mouse("mouseReleased", x, y, 0, 1)
-
-    def dblclick(self, x, y):
-        self.click(x, y)
-        self.mouse("mousePressed", x, y, 1, 2)
-        self.mouse("mouseReleased", x, y, 0, 2)
-
-    def click_el(self, sel, dbl=False):
-        r = self.rect(sel, scroll=True)
-        if not r or not r["w"]:
-            raise RuntimeError("not on the page: %s" % sel)
-        (self.dblclick if dbl else self.click)(r["x"], r["y"])
-        return r
-
-    def drag(self, a, b, steps=16, mid=None, pause=0.03):
-        """A real mouse drag from a to b; mid() is evaluated while the button is still down."""
-        self.mouse("mouseMoved", a[0], a[1])
-        self.mouse("mousePressed", a[0], a[1], 1, 1)
-        for k in range(1, steps + 1):
-            self.mouse("mouseMoved", a[0] + (b[0] - a[0]) * k / steps, a[1] + (b[1] - a[1]) * k / steps, 1)
-            time.sleep(pause)
-        seen = mid() if mid else None
-        self.mouse("mouseReleased", b[0], b[1], 0, 1)
-        return seen
-
-    def key(self, name):
-        vk = {"Enter": 13, "Escape": 27}[name]
-        extra = {"text": "\r", "unmodifiedText": "\r"} if name == "Enter" else {}
-        self.cdp.call("Input.dispatchKeyEvent", type="keyDown", key=name, code=name, windowsVirtualKeyCode=vk, nativeVirtualKeyCode=vk, **extra)
-        self.cdp.call("Input.dispatchKeyEvent", type="keyUp", key=name, code=name, windowsVirtualKeyCode=vk, nativeVirtualKeyCode=vk)
-
-    def select_all(self):
-        self.cdp.call("Input.dispatchKeyEvent", type="rawKeyDown", key="a", code="KeyA", windowsVirtualKeyCode=65, commands=["selectAll"])
-        self.cdp.call("Input.dispatchKeyEvent", type="keyUp", key="a", code="KeyA", windowsVirtualKeyCode=65)
-
-    def type(self, text):
-        self.cdp.call("Input.insertText", text=text)
-
-    def media(self, **features):
-        self.cdp.call("Emulation.setEmulatedMedia", features=[{"name": k.replace("_", "-"), "value": v} for k, v in features.items()])
-
-    def close(self):
-        self.unguard()
-        self.cdp.close()
-        with contextlib.suppress(Exception):
-            self.proc.kill()
-
-
-def pp_folder(root, board, stage=5, locked=None):
-    d = os.path.join(root, "Order-Desk-sop-draft")
-    b = copy.deepcopy(board)
-    b["meta"]["stage"] = stage
-    b["meta"]["locked"] = locked or {"before": True, "after": False}
-    b.pop("history", None)
-    dump(os.path.join(d, "board.json"), b)
-    write(os.path.join(d, "_Draft-State.md"), "---\nstage: %d\n---\n\n# Draft state\n" % stage)
-    write(os.path.join(d, "draft.md"), "# Draft\n")
-    return d
-
-
 def pp_render(dest, board, vault=True, convert=True):
     """A filed page from a copy of the fixture note plus `board` as its closet board.json; returns (rc, out, page path)."""
     if vault:
@@ -1067,20 +594,13 @@ def pp_render(dest, board, vault=True, convert=True):
     return rc, out, page
 
 
-def pp_by(snap, key, attr):
-    return {e["a"].get(attr): e for e in (snap or {}).get(key, [])}
 
-
-def pp_part(tmp, boards, servers, chrome_procs):
+def pp_part(tmp, boards):
+    """The prototype-parity checks that read the source, the data and the filed page's block (no browser, no server).
+    The browser ones moved to sop-canvas-accept.py; the live-only ones left with the live link (fate table above)."""
     P = os.path.join(tmp, "pp")
     os.makedirs(P, exist_ok=True)
     src = read(INDEX)
-    bindir = fake_bin(P)
-    env = dict(os.environ)
-    for k in ("SOP_STUDIO_STANDIN", "CLAUDECODE"):
-        env.pop(k, None)
-    env.update({"PATH": bindir + os.pathsep + env.get("PATH", ""), "SOP_STUDIO_STANDIN_AFTER_SECONDS": "3600",
-                "FAKE_STANDIN_REPLY": os.path.join(P, "standin-reply.json"), "FAKE_STANDIN_PROBE": os.path.join(P, "standin-probe.jsonl")})
     css = "\n".join(re.findall(r"<style[^>]*>(.*?)</style>", src, re.S))
 
     def media_block(feature):
@@ -1110,11 +630,6 @@ def pp_part(tmp, boards, servers, chrome_procs):
         blk = media_block("prefers-reduced-motion")
         return bool(blk and "animation-duration" in blk and "transition-duration" in blk), blk
     pp("PP-06a [14.1] the source holds @media (prefers-reduced-motion: reduce) setting both animation-duration and transition-duration", pp06a)
-
-    def pp10():
-        calls = re.findall(r"(?<![\w.$])(?:window\.)?(prompt|confirm|alert)\s*\(", src)
-        return not calls, calls
-    pp("PP-10 [14.1] the page source calls no prompt(, confirm( or alert(", pp10)
 
     def pp53b():
         sets = re.findall(r".{0,60}field\s*:\s*['\"]role['\"].{0,40}", src)
@@ -1146,8 +661,8 @@ def pp_part(tmp, boards, servers, chrome_procs):
     def pp51b():
         strs = label_strings()
         leaked = [s for s in strs if len(s) >= 6 and s in src]
-        return bool(strs) and not leaked, {"labels read": len(strs), "in index.html": leaked}
-    pp("PP-51b [14.5, 3e extended] no en or zh value of duty-labels.json of 6 characters or more appears in studio/index.html", pp51b)
+        return bool(strs) and not leaked, {"labels read": len(strs), "in template.html": leaked}
+    pp("PP-51b [14.5, 3e extended] no en or zh value of duty-labels.json of 6 characters or more appears in canvas/template.html", pp51b)
 
     def pp57():
         rj = load(RULES)
@@ -1234,8 +749,8 @@ def pp_part(tmp, boards, servers, chrome_procs):
 
     def pp27e():
         st_, kind, payload = apply_ops(rb, [rz("S6", 300)], "standin")
-        return takes() and st_ == "refused" and kind == "standin-refused", (takes(), st_, kind, payload)
-    pp("PP-27e [14.3, U48] the stand-in may not resize: standin-refused", pp27e)
+        return takes() and st_ == "refused" and kind == "invalid", (takes(), st_, kind, payload)
+    pp("PP-27e [14.3, v5.6.0] there is no stand-in actor: a resize as standin is refused, invalid", pp27e)
 
     def pp27f():
         st_, res, _ = apply_ops(rb, [rz("S6", 300)], "owner", rev=rb["rev"])
@@ -1287,22 +802,15 @@ def pp_part(tmp, boards, servers, chrome_procs):
     pp("PP-50 [14.5, lead ruling 2026-12-05] printed.duty holds r, a, c and i for every step of both boards, a never null (the none row without a class); a Watcher's r.en is the file's; no vault word without a vault", pp50)
 
     def pp58a():
-        st, page = (None, None)
-        ND = pp_folder(os.path.join(P, "nv-live"), fixture_board(os.path.join(FX, "rules", "BASE.no-vault.json")), stage=3,
-                       locked={"before": False, "after": False})
-        nsrv = Server(ND, env)
-        servers.append(nsrv)
-        nsrv.start()
-        try:
-            st, page = nsrv.req("GET", "/?key=%s" % nsrv.key, key=None)
-        finally:
-            nsrv.stop()
+        ND = make_folder(os.path.join(P, "nv-canvas"), fixture_board(os.path.join(FX, "rules", "BASE.no-vault.json")), stage=3)
+        rc_, out_ = run([SOPBOARD, "canvas", ND])
+        page = read(os.path.join(ND, "canvas.html")) if rc_ == 0 else ""
         filed = read(fnv)
-        dictionary = isinstance(page, str) and pp_cjk(page)   # the served page carries no board, so Chinese in it is the dictionary
-        return dictionary and st == 200 and not pp_leaks(page) and not pp_leaks(filed) and "data-machine-lane" not in page and "data-machine-lane" not in filed, \
-            {"Chinese dictionary in the served page": dictionary, "served": pp_leaks(page) if isinstance(page, str) else st, "filed": pp_leaks(filed),
-             "machine lane text": ["served"] * ("data-machine-lane" in (page or "")) + ["filed"] * ("data-machine-lane" in filed)}
-    pp("PP-58a [14.7, 14.4] the served no-vault page carries its Chinese dictionary, and it and the filed no-vault file hold none of the vault words, Chinese ones (机器 机器人 确认卡 批核卡 飞书) included, and no data-machine-lane", pp58a)
+        dictionary = pp_cjk(re.sub(r'<script type="application/json" id="studio-data">.*?</script>', "", page, flags=re.S))
+        return rc_ == 0 and dictionary and not pp_leaks(page) and not pp_leaks(filed) and "data-machine-lane" not in page and "data-machine-lane" not in filed, \
+            {"Chinese dictionary in the canvas": dictionary, "canvas": pp_leaks(page) or out_[-200:], "filed": pp_leaks(filed),
+             "machine lane text": ["canvas"] * ("data-machine-lane" in page) + ["filed"] * ("data-machine-lane" in filed)}
+    pp("PP-58a [14.7, 14.4, v5.6.0] the no-vault canvas carries its Chinese dictionary, and it and the filed no-vault file hold none of the vault words, Chinese ones (机器 机器人 确认卡 批核卡 飞书) included, and no data-machine-lane", pp58a)
 
     state = {}
 
@@ -1318,1473 +826,6 @@ def pp_part(tmp, boards, servers, chrome_procs):
         return rc_ == 0 and aw == {"S7": 333} and read(page) == one, (rc_, aw, out_[-200:])
     pp("PP-29a [14.3] render writes layout.width into the filed page's data block, and rendering twice gives the same file", pp29)
 
-    if not os.path.exists(CHROME):
-        check("PP  headless Chrome not found: the PP browser checks SKIPPED (not passed)", True)
-        return
-
-    br = PPBrowser(P, chrome_procs)
-    try:
-        pp_browser(br, P, env, servers, boards, fmain, fnv, main_block, nv_block, state, labels, src)
-    finally:
-        br.close()
-
-
-def pp_browser(br, P, env, servers, boards, fmain, fnv, main_block, nv_block, state, labels, src):
-    mb, mpr = main_block["board"], main_block["printed"]
-    A = '[data-board="after"] '
-    lang = lambda: br.js("document.documentElement.getAttribute('data-lang')")  # noqa: E731
-
-    # ---- filed main page, first load on an empty store --------------------------------------------------
-    br.goto(pp_url(fmain))
-    first_lang = lang()
-    pp("PP-55a [14.7] the filed map opened with an empty store has html[data-lang=\"zh\"]", lambda: (first_lang == "zh", first_lang))
-
-    def pp54a():
-        has = br.js("!!document.querySelector('#lang-toggle [data-l=\"en\"]') && !!document.querySelector('#lang-toggle [data-l=\"zh\"]')")
-        if not has:
-            return False, "no #lang-toggle with [data-l=en] and [data-l=zh] on the filed map"
-        br.click_el('#lang-toggle [data-l="en"]')
-        time.sleep(0.4)
-        st = br.js("[document.documentElement.getAttribute('data-lang'), document.documentElement.lang,"
-                   " document.querySelector('#lang-toggle [data-l=\"en\"]').getAttribute('aria-pressed')]")
-        br.click_el('#lang-toggle [data-l="zh"]')
-        time.sleep(0.4)
-        st2 = br.js("[document.documentElement.getAttribute('data-lang'), document.documentElement.lang]")
-        return st[0] == "en" and (st[1] or "").startswith("en") and st[2] == "true" and st2[0] == "zh" and (st2[1] or "").startswith("zh"), (st, st2)
-    pp("PP-54a [14.7] the filed map holds #lang-toggle [data-l=en|zh]; a click sets html[data-lang] and lang, aria-pressed on the active one", pp54a)
-
-    def pp55c_filed():
-        br.click_el('#lang-toggle [data-l="en"]')
-        time.sleep(0.4)
-        br.reload()
-        return lang() == "en", lang()
-    pp("PP-55c [14.7] on the filed map a clicked language survives a reload (stored in localStorage)", pp55c_filed)
-
-    # ---- look ---------------------------------------------------------------------------------------
-    def pp01b():
-        v = br.js("(function(){var e=document.querySelector('#top'); return e ? getComputedStyle(e).backdropFilter : null;})()")
-        return v not in (None, "", "none"), v
-    pp("PP-01b [14.1] in Chrome the computed backdrop-filter of #top is not none", pp01b)
-
-    def pp02():
-        v = br.js("getComputedStyle(document.body).backgroundImage") or ""
-        return v.count("radial-gradient(") >= 3, v[:200]
-    pp("PP-02 [14.1] the computed background-image of body holds three radial-gradient washes", pp02)
-
-    def pp03():
-        st = br.js("""(function(){var o={};['#top','#side','#legend','#machine-strip'].forEach(function(s){var e=document.querySelector(s);
-          if(!e){o[s]=null;return;} var c=getComputedStyle(e); o[s]=[e.classList.contains('glass'), parseFloat(c.borderTopLeftRadius)||0, c.boxShadow];});
-          var sc=document.querySelector('#board-scroll'); if(sc) sc.scrollTop=sc.scrollTop+240;
-          function R(e){return e?e.getBoundingClientRect():null;} var a=R(sc), t=R(document.querySelector('#top'));
-          o.overlap = !!(a && t && a.left < t.right && t.left < a.right && a.top < t.bottom && t.top < a.bottom);
-          o.topw = t ? t.width : 0; o.winw = innerWidth;
-          if(sc) sc.scrollTop=0; return o;})()""")
-        bad = [k for k in ("#side", "#legend", "#machine-strip") if not st.get(k) or not st[k][0] or st[k][1] <= 0 or st[k][2] in ("none", "")]
-        top = st.get("#top")
-        top_ok = bool(top and top[0] and top[1] == 0 and st.get("topw", 0) >= st.get("winw", 1) - 2)
-        pinned = re.search(r"#main\{grid-row:3;", src) is not None
-        return not bad and top_ok and st.get("overlap") and pinned, {"not glass, round and lifted": bad, "#top glass, square, full width": (top, st.get("topw"), st.get("winw")),
-                                                                     "scroller under #top": st.get("overlap"), "13f text kept": pinned}
-    pp("PP-03 [14.1, lead ruling 2026-12-05] all four panels carry .glass; #side, #legend, #machine-strip round and lifted, #top full width and square; the scroller runs under #top; 13f's text stays", pp03)
-
-    def pp04b():
-        before = br.js("getComputedStyle(document.querySelector('#top')).backdropFilter")
-        br.media(prefers_reduced_transparency="reduce")
-        time.sleep(0.3)
-        st = br.js("(function(){var c=getComputedStyle(document.querySelector('#top')); return [c.backdropFilter, c.backgroundColor, getComputedStyle(document.body).backgroundImage];})()")
-        br.media()
-        bg = pp_rgba(st[1])
-        return before not in ("none", "", None) and st[0] == "none" and bg is not None and bg[3] == 1 and "radial-gradient" not in (st[2] or ""), (before, st)
-    pp("PP-04b [14.1] with reduced transparency emulated #top's backdrop-filter is none, its background opaque, the washes gone (and not so without it)", pp04b)
-
-    def pp07():
-        out = {}
-        for scheme in ("light", "dark"):
-            br.media(prefers_color_scheme=scheme)
-            time.sleep(0.3)
-            rows = br.js("""(function(){return Array.prototype.slice.call(document.querySelectorAll('[data-board] [data-step]')).filter(function(c){return c.getBoundingClientRect().width>0;}).slice(0,6).map(function(c){
-              var best=c, n=0; c.querySelectorAll('*').forEach(function(e){var own=0; e.childNodes.forEach(function(x){if(x.nodeType===3) own+=x.textContent.trim().length;}); if(own>n){n=own;best=e;}});
-              var bgs=[], e=best; while(e && e.nodeType===1){bgs.push(getComputedStyle(e).backgroundColor); e=e.parentElement;}
-              return [c.getAttribute('data-step'), getComputedStyle(best).color, bgs.reverse()];});})()""") or []
-            for sid, fg, bgs in rows:
-                layers = [c for c in (pp_rgba(x) for x in bgs) if c and c[3] > 0]
-                out["%s %s" % (scheme, sid)] = round(pp_contrast(pp_rgba(fg), layers, scheme == "dark"), 2)
-        br.media()
-        return bool(out) and min(out.values()) >= 4.5, out
-    pp("PP-07 [14.1] in light and in dark a card's text against its background has a contrast of 4.5 to 1 or more", pp07)
-
-    def pp08():
-        net = br.js("(performance.getEntriesByType('resource')||[]).map(function(e){return e.name;}).filter(function(n){return n.indexOf('file:')!==0;})")
-        page = read(fmain)
-        code = re.sub(r'<script type="application/json" id="studio-data">.*?</script>', "", page, flags=re.S)
-        remote = (re.findall(r'(?:src|href)\s*=\s*["\'](?:https?:)?//', page) + re.findall(r"@import|url\(\s*['\"]?(?:https?:)?//", code)
-                  + re.findall(r"\.(?:woff2?|ttf|otf|png|jpe?g|gif|webp)\b['\")]", code))
-        return not net and not remote, (net, remote[:5])
-    pp("PP-08 [14.1] the filed page fetched nothing and names no font, image or remote file (R11 and 12m hold)", pp08)
-
-    def legend_text():
-        return br.js("(function(){var e=document.querySelector('#legend'); return e ? e.textContent.trim() : null;})()")
-    vault_legend = legend_text()
-
-    # ---- the Before -------------------------------------------------------------------------------------
-    sb_ = br.snap("before")
-
-    # ---- the After --------------------------------------------------------------------------------------
-    br.goto(pp_url(fmain, "#after"), ready="document.querySelector('[data-board=\"after\"] [data-step=\"T10\"]')")
-    sa = br.snap("after")
-    after_lang = lang()
-    cards = pp_by(sa, "steps", "data-step")
-    bcards = pp_by(sb_, "steps", "data-step")
-    steps_a = {s["id"]: s for s in mb["boards"]["after"]["steps"]}
-    steps_b = {s["id"]: s for s in mb["boards"]["before"]["steps"]}
-    filed_live_bits = br.js("[!!document.querySelector('#add-capsule'), document.querySelectorAll('[data-add]').length,"
-                            " !!document.querySelector('#undo-btn'), !!document.querySelector('#redo-btn')]")
-
-    def lane_rect(snap, lid):
-        e = pp_by(snap, "lanes", "data-lane").get(lid)
-        return e and e["r"]
-
-    def pp11():
-        got, pairs = [], 0
-        for snap, bd, cs in ((sb_, mb["boards"]["before"], bcards), (sa, mb["boards"]["after"], cards)):
-            st = {s["id"]: s for s in bd["steps"]}
-            for k in bd["links"]:
-                if k["kind"] != "handoff" or st[k["from"]]["stage"] != st[k["to"]]["stage"]:
-                    continue
-                pairs += 1
-                x, y = cs.get(k["from"]), cs.get(k["to"])
-                try:
-                    ok = int(y["a"]["data-col"]) > int(x["a"]["data-col"]) and y["r"]["l"] >= x["r"]["r"] - 1
-                except Exception:  # noqa: BLE001
-                    ok = False
-                if not ok:
-                    got.append((k["from"], k["to"], x and x["a"].get("data-col"), y and y["a"].get("data-col")))
-        return pairs >= 4 and not got, {"same-stage hand-offs": pairs, "wrong": got}
-    pp("PP-11 [14.2] a step handed to by another in the same stage sits in a later sub-column (data-col) and right of it", pp11)
-
-    def pp12():
-        groups, bad = {}, []
-        for snap, bd, cs in ((sb_, mb["boards"]["before"], bcards), (sa, mb["boards"]["after"], cards)):
-            for s in bd["steps"]:
-                c = cs.get(s["id"])
-                if c:
-                    groups.setdefault((id(bd), c["a"].get("data-drawn-lane") or s["lane"], s["stage"]), []).append(c)
-        many = [g for g in groups.values() if len(g) > 1]
-        for g in many:
-            for i in range(len(g)):
-                for j in range(i + 1, len(g)):
-                    a, b = g[i]["r"], g[j]["r"]
-                    if abs(a["t"] - b["t"]) > 2 or (a["l"] < b["r"] and b["l"] < a["r"] and a["t"] < b["b"] and b["t"] < a["b"]):
-                        bad.append((g[i]["a"].get("data-step"), g[j]["a"].get("data-step"), round(a["t"]), round(b["t"])))
-        return bool(many) and not bad, {"cells with two or more cards": len(many), "stacked or overlapping": bad}
-    pp("PP-12 [14.2] two cards of one cell sit side by side: their tops agree within 2 px and they do not overlap", pp12)
-
-    # the R words of a card's foot; a child holding only the letter R is the letter mark, as on a pill, not the words
-    duty_txt = br.js("""(function(){var o={};document.querySelectorAll('[data-board="after"] [data-step]').forEach(function(c){var d=c.querySelector('[data-duty="R"]');
-      if(!d){o[c.getAttribute('data-step')]=null;return;} var k=d.cloneNode(true);
-      Array.prototype.slice.call(k.querySelectorAll('*')).forEach(function(e){if(/^[RACI]$/.test((e.textContent||'').trim())) e.remove();});
-      o[c.getAttribute('data-step')]=k.textContent.trim();});return o;})()""") or {}
-    duty_lang = lang()
-
-    def duty_says(sid, kind, got):
-        want = (((mpr.get("duty") or {}).get(sid) or {}).get(kind) or {}).get(duty_lang)
-        return bool(want) and got in (want, want.split(" · ")[0])
-
-    def pp13():
-        bad, pills = [], [p for p in sa.get("pills", []) if p["a"].get("data-pill") == "R"]
-        for sid in ("T13", "T16", "T17"):
-            c = cards.get(sid)
-            p = next((x for x in pills if x["a"].get("data-pill-step") == sid), None)
-            if not c or c["a"].get("data-drawn-lane") != steps_a[sid]["lane"] or p is not None or not duty_says(sid, "r", duty_txt.get(sid)):
-                bad.append((sid, c and c["a"].get("data-drawn-lane"), "R pill drawn" if p else "", duty_txt.get(sid)))
-        under = []
-        for p in sa.get("pills", []):
-            c = cards.get(p["a"].get("data-pill-step"))
-            if c and c["a"].get("data-drawn-lane") == p["a"].get("data-pill-lane") and not (c["r"]["l"] <= p["r"]["x"] <= c["r"]["r"] and p["r"]["t"] >= c["r"]["b"] - 1):
-                under.append((p["a"].get("data-pill"), p["a"].get("data-pill-step")))
-        counts = (len(sb_.get("steps", [])), len(sa.get("steps", [])))
-        stepped = [p for p in sa.get("pills", []) if p["dataStep"]]
-        return not bad and not under and bool(sa.get("pills")) and counts == (9, 9) and not stepped, \
-            {"own-lane card with an R pill or without its R words in the foot": bad, "pills in their card's lane not under it": under,
-             "[data-step] counts": counts, "pills with data-step": len(stepped), "lang": duty_lang}
-    pp("PP-13 [14.2, 14.15] a by-hand card in its R's own lane has no R pill and carries printed.duty's R words as [data-duty=\"R\"]; a pill in its card's lane sits under it; [data-step] counts stay 9 and 9; no pill carries data-step", pp13)
-
-    def pp14():
-        boxes = {(e["a"].get("data-record"), e["a"].get("data-box")): e for e in sa.get("records", [])}
-        bad = []
-        for rid, sid in (("R1", "T10"), ("R2", "T14"), ("R3", "T15"), ("R4", "T17")):
-            b, c = boxes.get((rid, "home")), cards.get(sid)
-            if not b or not c or not (c["r"]["l"] <= b["r"]["x"] <= c["r"]["r"]):
-                bad.append((rid, sid, b and round(b["r"]["x"]), c and (round(c["r"]["l"]), round(c["r"]["r"]))))
-        inv = boxes.get(("R3", "copy"), {}).get("lab") or ""
-        bank = boxes.get(("R5", "home"), {}).get("lab") or ""
-        return not bad and "copy · read only" in inv and "born here · stays here, not copied" in bank, {"home box off its writer": bad, "12i labels": (inv, bank)}
-    pp("PP-14 [14.2] a record's home box sits under the card that creates it (centre within its edges); 12i's labels unchanged", pp14)
-
-    def pp15():
-        texts = br.js("""(function(){var out=[];document.querySelectorAll('[data-board="after"] [data-step]').forEach(function(c){
-          c.querySelectorAll('*').forEach(function(e){var t=(e.textContent||'').trim(); if(/^(creates|changes|reads) /.test(t)) out.push(c.getAttribute('data-step')+': '+t.slice(0,40));});});return out;})()""")
-        writes = len([x for x in sa.get("links", []) if x["a"].get("data-link-kind") == "write"])
-        return len(cards) == 9 and writes == 5 and not texts, {"tags": texts[:4], "cards": len(cards), "write lines": writes}
-    pp("PP-15 [14.2] no After card prints a creates, changes or reads tag; the write lines stay 5", pp15)
-
-    def pp16():
-        v = br.js("(function(){var e=document.querySelector('[data-board=\"after\"] [data-box=\"copy\"]'); return e ? getComputedStyle(e).borderTopStyle : null;})()")
-        return v == "dotted", v
-    pp("PP-16 [14.2] a copy box is drawn with a dotted border", pp16)
-
-    def pp17():
-        br.cdp.call("Emulation.setDeviceMetricsOverride", width=1200, height=800, deviceScaleFactor=1, mobile=False)
-        try:
-            time.sleep(0.6)
-            h = br.js("""(function(){var sc=document.querySelector('#board-scroll'); sc.scrollTop=0; sc.scrollLeft=300; return sc.scrollLeft;})()""")
-            time.sleep(0.5)
-            st = br.js("""(function(){var sc=document.querySelector('#board-scroll').getBoundingClientRect();
-              return [sc.left, Array.prototype.map.call(document.querySelectorAll('[data-board="after"] [data-lane]'),function(e){return [e.getAttribute('data-lane'), e.getBoundingClientRect().left];})];})()""")
-            v = br.js("""(function(){var sc=document.querySelector('#board-scroll'); sc.scrollLeft=0; sc.scrollTop=300; return sc.scrollTop;})()""")
-            time.sleep(0.5)
-            sv = br.js("""(function(){var sc=document.querySelector('#board-scroll').getBoundingClientRect(), t=document.querySelector('#top');
-              var ref=Math.max(sc.top, t ? t.getBoundingClientRect().bottom : sc.top);
-              return [ref, Array.prototype.map.call(document.querySelectorAll('[data-board="after"] [data-stage]'),function(e){return [e.getAttribute('data-stage'), e.getBoundingClientRect().top];})];})()""")
-            br.js("(function(){var sc=document.querySelector('#board-scroll'); sc.scrollTop=0; sc.scrollLeft=0;})()")
-        finally:
-            br.cdp.call("Emulation.clearDeviceMetricsOverride")
-            time.sleep(0.4)
-        lanes_off = [(i, round(x - st[0])) for i, x in st[1] if abs(x - st[0]) > 12]
-        stages_off = [(i, round(y - sv[0])) for i, y in sv[1] if abs(y - sv[0]) > 4]
-        return h >= 250 and v >= 100 and st[1] and sv[1] and not lanes_off and not stages_off, \
-            {"scrolled": (h, v), "lane heads off the left edge": lanes_off, "stage heads off the top": stages_off}
-    pp("PP-17 [14.2, lead ruling 2026-12-05] frozen heads: after 300 px sideways each lane head sits within 12 px of the scroller's left; after scrolling down each stage head within 4 px of its top below #top", pp17)
-
-    pp("PP-18 [14.2] #board-fade with data-visible stays (12j)",
-       lambda: br.js("(function(){var f=document.querySelector('#board-fade'); return !!f && ['yes','no'].indexOf(f.getAttribute('data-visible'))>=0;})()"))
-
-    gate_m = next((m for m in mpr.get("machines", []) if m["kind"] == "Gate bot"), {})
-
-    def pp35():
-        ml = [e for e in sa.get("mlanes", []) if e["a"].get("data-machine-lane") == "gate:"]
-        if len(ml) != 1:
-            return False, {"gate: lanes": len(ml), "all machine lanes": [e["a"].get("data-machine-lane") for e in sa.get("mlanes", [])]}
-        h = ml[0]
-        a = h["a"]
-        inside = [sid for sid in PP_GATE if cards.get(sid) and h["r"]["t"] <= cards[sid]["r"]["y"] <= h["r"]["b"] and cards[sid]["a"].get("data-drawn-lane") == "gate:"]
-        persons = [x for x in mb["boards"]["after"]["lanes"] if x["kind"] == "person"]
-        systems = [x for x in mb["boards"]["after"]["lanes"] if x["kind"] == "system"]
-        lr = pp_by(sa, "lanes", "data-lane")
-        last_p = max(lr[x["id"]]["r"]["b"] for x in persons if x["id"] in lr) if all(x["id"] in lr for x in persons) else None
-        first_s = min(lr[x["id"]]["r"]["t"] for x in systems if x["id"] in lr) if systems and all(x["id"] in lr for x in systems) else None
-        between = last_p is not None and first_s is not None and last_p - 1 <= h["r"]["t"] and h["r"]["b"] <= first_s + 1
-        data_ok = all(lane_by_id(mb).get(steps_a[sid]["lane"], {}).get("kind") == "person" for sid in PP_GATE)
-        hands = sorted("%s%s%s" % (x["a"].get("data-hand"), x["a"].get("data-machine") or "", x["a"].get("data-built")) for x in sa.get("hands", []))
-        ok = (a.get("data-machine-kind") == "Gate bot" and a.get("data-machine-n") == str(gate_m.get("n")) and a.get("data-built") == gate_m.get("built")
-              and "data-lane" not in a and "data-hand" not in a and "Gate bot" in h["text"] and sorted(inside) == sorted(PP_GATE) and between and data_ok
-              and hands == sorted(["Watcher1no", "Gate bot2no", "Gate bot2no", "Gate bot2no", "Gate bot2no", "Sessionno"]))
-        return ok, {"head": a, "text": h["text"][:40], "cards inside": inside, "between people and Systems": between, "12f hands": hands}
-    pp("PP-35 [14.4, U52] the four Gate bot steps of Mei and Raj sit in one lane [data-machine-lane=\"gate:\"] (kind, number, built; no data-lane, no data-hand) between the people and the Systems band; 12f holds", pp35)
-
-    def pp36a():
-        c, lr = cards.get("T10"), lane_rect(sa, "L13")
-        head = pp_by(sa, "lanes", "data-lane").get("L13", {}).get("a", {})
-        chan = br.js("(function(){var n=0;document.querySelectorAll('[data-board=\"after\"] *').forEach(function(e){if(e.children.length===0 && (e.textContent||'').trim()==='a message, not a record') n++;});return n;})()")
-        ok = c and lr and lr["t"] <= c["r"]["y"] <= lr["b"] and c["a"].get("data-drawn-lane") == "L13" and head.get("data-machine-kind") == "Watcher" and chan == 0
-        return bool(ok), {"T10": c and (c["a"].get("data-drawn-lane"), round(c["r"]["y"])), "L13 row": lr and (round(lr["t"]), round(lr["b"])), "head": head, "message box": chan}
-    pp("PP-36a [14.4] the Watcher step sits in the row of the channel lane its source names (订单群), whose head gains data-machine-kind=\"Watcher\"; no message box", pp36a)
-
-    def pp37():
-        c = cards.get("T15")
-        return bool(c and c["a"].get("data-drawn-lane") == "L1" == steps_a["T15"]["lane"] and "Session" in [x["a"].get("data-hand") for x in sa.get("hands", [])]), c and c["a"]
-    pp("PP-37 [14.4] a Session step stays in its person's lane: data-drawn-lane equals its lane", pp37)
-
-    def pp38():
-        bad = []
-        for cs, st in ((bcards, steps_b), (cards, steps_a)):
-            for sid, s in st.items():
-                c = cs.get(sid)
-                dl = c and c["a"].get("data-drawn-lane")
-                if not dl or (s.get("hand", "-") in ("-", "", None) and dl != s["lane"]):
-                    bad.append((sid, dl))
-        badge = [x for x in sa.get("hands", []) if not x["a"].get("data-built")]
-        return not bad and len(sa.get("hands", [])) == 6 and not badge, {"drawn lane wrong or missing": bad[:6]}
-    pp("PP-38 [14.4] every card carries data-drawn-lane, equal to its lane for a by-hand step; the hand badges stay on the cards", pp38)
-
-    def pp39():
-        pills = {(p["a"].get("data-pill"), p["a"].get("data-pill-step")): p for p in sa.get("pills", [])}
-        links = sa.get("links", [])
-        duty = {x["a"].get("data-to") for x in links if x["a"].get("data-link-kind") == "duty"}
-        feed_to = [x["a"].get("data-to") for x in links if x["a"].get("data-link-kind") == "feed"]
-        bad = [sid for sid in PP_GATE if (pills.get(("R", sid)) or {}).get("a", {}).get("data-pill-lane") != steps_a[sid]["lane"] or sid not in duty]
-        counts = tuple(len([x for x in links if x["a"].get("data-link-kind") == k]) for k in ("handoff", "write", "feed", "copy"))
-        return not bad and feed_to == ["T10"] and counts == (8, 5, 1, 2), {"R pill or duty line wrong": bad, "feed to": feed_to, "12d counts": counts}
-    pp("PP-39 [14.4] a Gate bot step's R pill sits in its person's lane joined by a duty line; the Watcher's line is the one feed line; 12d's 8, 5, 1, 2 hold", pp39)
-
-    def pp40():
-        pc = {e["a"].get("data-pipe-card"): e for e in sa.get("pipecards", [])}
-        piped = {r["id"] for r in mb["records"] if r["route"] in ("api", "auto-export", "manual-export")}
-        pipes = sa.get("pipes", [])
-        inner = br.js("""(function(){var o={};document.querySelectorAll('[data-board="after"] [data-pipe-card]').forEach(function(c){var p=c.querySelector('[data-pipe]');
-          o[c.getAttribute('data-pipe-card')]=p?[p.getAttribute('data-pipe'),p.getAttribute('data-machine'),p.getAttribute('data-built')]:null;});return o;})()""") or {}
-        copies = sorted(x["a"].get("data-record") for x in sa.get("links", []) if x["a"].get("data-link-kind") == "copy")
-        ok = (set(pc) == piped and all(inner.get(r) and inner[r][0] == r and inner[r][1] and inner[r][2] for r in piped)
-              and not any(e["dataStep"] or e["dataRecord"] for e in pc.values()) and not any(p["inCopy"] for p in pipes) and copies == sorted(piped))
-        return ok, {"pipe cards": sorted(pc), "piped records": sorted(piped), "inner [data-pipe]": inner, "copy lines": copies}
-    pp("PP-40 [14.4] one [data-pipe-card] per piped record, holding its [data-pipe] with number and built mark, never data-step or data-record; copy lines unchanged", pp40)
-
-    pp("PP-47 [14.4] the Before has no [data-machine-lane] (and the After has)",
-       lambda: (len(sb_.get("mlanes", [])) == 0 and len(sa.get("mlanes", [])) > 0, (len(sb_.get("mlanes", [])), len(sa.get("mlanes", [])))))
-
-    def pp48():
-        n = br.js("document.querySelectorAll('#machine-strip [data-machine]').length")
-        f0 = br.js("(function(){var e=document.querySelector('#machine-strip'); return e ? e.getAttribute('data-folded') : null;})()")
-        r = br.rect("#machine-strip", scroll=True)
-        if r and r["w"]:
-            br.click(r["l"] + 24, r["t"] + min(12, r["h"] / 2))
-            time.sleep(0.4)
-        f1 = br.js("(function(){var e=document.querySelector('#machine-strip'); return e ? e.getAttribute('data-folded') : null;})()")
-        if f1 != f0 and r:
-            br.click(r["l"] + 24, r["t"] + min(12, r["h"] / 2))
-            time.sleep(0.3)
-        return n == 3 and f0 in ("yes", "no") and f1 in ("yes", "no") and f0 != f1, {"machines": n, "folded before and after a click": (f0, f1)}
-    pp("PP-48 [14.4] the machine strip still lists 3 machines (12g) and a click on its head flips data-folded", pp48)
-
-    def pp51():
-        duty = mpr.get("duty") or {}
-        lg = lang()
-        if lg not in ("en", "zh") or not duty:
-            return False, {"lang": lg, "printed.duty": bool(duty)}
-        bad = []
-        rp = {p["a"].get("data-pill-step") for p in sa.get("pills", []) if p["a"].get("data-pill") == "R"}
-        outside = {sid for sid, c in cards.items() if c["a"].get("data-drawn-lane") != steps_a[sid]["lane"]}
-        for p in sa.get("pills", []):
-            kind, sid = p["a"].get("data-pill"), p["a"].get("data-pill-step")
-            if kind in ("R", "A"):
-                want = ((duty.get(sid) or {}).get(kind.lower()) or {}).get(lg)
-                if not want or p["lab"] not in (want, want.split(" · ")[0]):
-                    bad.append((sid, kind, p["lab"], want))
-        foot = [sid for sid in steps_a if sid not in outside and not duty_says(sid, "r", duty_txt.get(sid))]
-        i_pill = any(p["a"].get("data-pill") == "I" and p["a"].get("data-pill-step") == "T11" and p["a"].get("data-pill-lane") == "L3" for p in sa.get("pills", []))
-        return bool(outside) and rp == outside and not bad and not foot and i_pill, \
-            {"lang": lg, "R pills": sorted(rp), "cards drawn outside their R's lane": sorted(outside), "label not printed.duty's": bad[:4],
-             "own-lane cards without R words in the foot": foot, "I pill of T11 in Raj's lane": i_pill}
-    pp("PP-51a [14.5, 14.15] R pills exist exactly for cards drawn outside their R's lane; every R and A pill and every card foot's R words are printed.duty's for the page's language; an I pill sits in the named person's lane", pp51)
-
-    def pp51c():
-        if not br.js("!!document.querySelector('#raci-toggle')"):
-            return False, "no #raci-toggle"
-        br.click_el("#raci-toggle")
-        time.sleep(0.5)
-        shown = br.js("""Array.prototype.filter.call(document.querySelectorAll('[data-board="after"] [data-pill]'),function(p){var c=getComputedStyle(p);
-           return c.display!=='none'&&c.visibility!=='hidden'&&p.getBoundingClientRect().width>0;}).map(function(p){return p.getAttribute('data-pill')+p.getAttribute('data-pill-step');})""") or []
-        br.click_el("#raci-toggle")
-        time.sleep(0.4)
-        machine = ["R" + sid for sid in PP_GATE + ["T10"]]
-        return sorted(shown) == sorted(machine), {"shown with the toggle off": sorted(shown), "want": sorted(machine)}
-    pp("PP-51c [14.5, U52] #raci-toggle hides the pills, but the R pill of a card drawn in a machine lane stays", pp51c)
-
-    def pp52(snap, bd):
-        own = [e["a"].get("data-lane") for e in snap.get("lanes", []) if e["a"].get("data-owner") == "yes"]
-        return own == [bd["meta"]["owner_lane"]], own
-    pp("PP-52a [14.6] the vault Before and After each have exactly one [data-lane][data-owner=\"yes\"], meta.owner_lane",
-       lambda: (pp52(sb_, mb)[0] and pp52(sa, mb)[0], (pp52(sb_, mb)[1], pp52(sa, mb)[1])))
-
-    def pp53a():
-        lanes = pp_by(sa, "lanes", "data-lane")
-        roles = br.js("""(function(){var o={};document.querySelectorAll('[data-board="after"] [data-lane]').forEach(function(h){var r=h.querySelector('[data-role]');
-          o[h.getAttribute('data-lane')]=r?r.getAttribute('data-role'):null;});return o;})()""") or {}
-        bad = [(x["id"], roles.get(x["id"]), x.get("role")) for x in mb["boards"]["after"]["lanes"] if x["kind"] == "person" and roles.get(x["id"]) != (x.get("role") or "")]
-        return bool(lanes) and not bad, bad
-    pp("PP-53a [14.6] with a vault each person lane head shows its stored role as [data-role]", pp53a)
-
-    def pp28b():
-        sel = A + '[data-grip="S7"]'
-        r = br.rect(sel, scroll=True)
-        if not r:
-            return False, "no [data-grip=\"S7\"] on the filed map"
-        w0 = br.js("document.querySelector('[data-board=\"after\"] [data-stage=\"S7\"]').getAttribute('data-width')")
-        br.drag((r["x"], r["y"]), (r["x"] + 80, r["y"]))
-        time.sleep(0.5)
-        w1 = br.js("document.querySelector('[data-board=\"after\"] [data-stage=\"S7\"]').getAttribute('data-width')")
-        net = br.js("(performance.getEntriesByType('resource')||[]).map(function(e){return e.name;}).filter(function(n){return n.indexOf('file:')!==0;})")
-        return w0 is not None and w1 is not None and float(w1) > float(w0) and not net, {"data-width": (w0, w1), "network": net}
-    pp("PP-28b [14.3] on the filed map a grip drag widens the stage for that view and the page sends nothing", pp28b)
-
-    def pp56a():
-        br.click_el('#lang-toggle [data-l="en"]')
-        time.sleep(0.4)
-        en = br.js("Array.prototype.map.call(document.querySelectorAll('#view-toggle [data-v]'),function(b){return b.textContent.trim();})")
-        br.click_el('#lang-toggle [data-l="zh"]')
-        time.sleep(0.4)
-        zh = br.js("Array.prototype.map.call(document.querySelectorAll('#view-toggle [data-v]'),function(b){return b.textContent.trim();})")
-        counts = br.js("[(document.querySelector('#built-count')||{}).textContent, (document.querySelector('#landed-count')||{}).textContent]")
-        ok = en and zh and len(en) == 2 and all(pp_cjk(z) and z != e for z, e in zip(zh, en)) and "0 of 3" in (counts[0] or "") and "3 of 9" in (counts[1] or "")
-        return bool(ok), {"en": en, "zh": zh, "counts in zh": counts}
-    pp("PP-56a [14.7] switched to zh the Before and After buttons read in Chinese, and #built-count still holds 0 of 3 and #landed-count 3 of 9", pp56a)
-
-    # ---- the filed width page --------------------------------------------------------------------------
-    def pp29b():
-        page = state.get("width_page")
-        if not page or not os.path.isfile(page):
-            return False, "no width page rendered"
-        br.goto(pp_url(page, "#after"))
-        w = br.js("(function(){var e=document.querySelector('[data-board=\"after\"] [data-stage=\"S7\"]'); return e ? e.getAttribute('data-width') : null;})()")
-        return w == "333", w
-    pp("PP-29b [14.3] the filed page drawn from a board with layout.width shows that data-width on the stage head", pp29b)
-
-    # ---- the filed no-vault page -----------------------------------------------------------------------
-    br.goto(pp_url(fnv, "#after"))
-    sn = br.snap("after")
-
-    def pp34():
-        dom = br.js("document.querySelectorAll('[data-machine-lane]').length")
-        return dom == 0 and "data-machine-lane" not in read(fnv) and len(sa.get("mlanes", [])) > 0, {"no-vault DOM": dom, "vault page machine lanes": len(sa.get("mlanes", []))}
-    pp("PP-34 [14.4] a page with no vault has no [data-machine-lane] in its DOM or its file (the vault page has them)", pp34)
-
-    def pp09():
-        nv = legend_text()
-        return bool(vault_legend) and bool(nv) and not vault_leaks(nv), {"vault legend": vault_legend, "no-vault legend": nv}
-    pp("PP-09 [14.1] #legend names the line kinds on both pages; with no vault its text holds no vault word", pp09)
-
-    pp("PP-52b [14.6] the no-vault After has exactly one [data-lane][data-owner=\"yes\"], meta.owner_lane", lambda: pp52(sn, nv_block["board"]))
-
-    def pp53c():
-        n = br.js("document.querySelectorAll('[data-role]').length")
-        return n == 0 and len(sa.get("roles", [])) > 0, {"no-vault [data-role]": n, "vault [data-role]": len(sa.get("roles", []))}
-    pp("PP-53c [14.6] without a vault no lane shows a role label (with a vault they do)", pp53c)
-
-    def pp58b():
-        if not br.js("!!document.querySelector('#lang-toggle [data-l=\"zh\"]')"):
-            return False, "no language switch on the no-vault page"
-        br.click_el('#lang-toggle [data-l="zh"]')
-        time.sleep(0.4)
-        zh = br.js("Array.prototype.map.call(document.querySelectorAll('#view-toggle [data-v]'),function(b){return b.textContent.trim();})") or []
-        body = br.js("document.documentElement.outerHTML") or ""
-        return all(pp_cjk(z) for z in zh) and zh and not pp_leaks(body), {"buttons": zh, "words": pp_leaks(body)}
-    pp("PP-58b [14.7] the no-vault page in Chinese has Chinese chrome and still no vault word, Chinese machine words included", pp58b)
-
-    def pp03c():
-        st = br.js("(function(){var r=document.querySelector('#board-scroll').getBoundingClientRect(); return [r.top, r.bottom, innerHeight, document.querySelectorAll('#machine-strip [data-machine]').length];})()")
-        return st[3] == 0 and st[1] >= st[2] - 2 and (st[1] - st[0]) >= 0.85 * st[2], st
-    pp("PP-03c [14.1, 13f] with zero machines the board scroller still fills the window", pp03c)
-
-    # ---- live page A: the main board, Before locked, After open ----------------------------------------
-    live = copy.deepcopy(main_block["board"])
-    DA = pp_folder(os.path.join(P, "live-a"), live, stage=5, locked={"before": True, "after": False})
-    sa_srv = Server(DA, env)
-    servers.append(sa_srv)
-    sa_srv.start()
-    quiet(DA)
-    url_a = "http://127.0.0.1:%d/?key=%s#after" % (sa_srv.port, sa_srv.key)
-    br.goto(url_a, ready="document.querySelector('[data-board=\"after\"] [data-step=\"T10\"]')")
-    live_lang = lang()
-    pp("PP-55b [14.7] the live page opened with an empty store has html[data-lang=\"en\"]", lambda: (live_lang == "en", live_lang))
-    pp("PP-54b [14.7] the live page holds #lang-toggle [data-l=en|zh] too, not marked live",
-       lambda: br.js("(function(){var t=document.querySelector('#lang-toggle'); return !!t && !!t.querySelector('[data-l=\"en\"]') && !!t.querySelector('[data-l=\"zh\"]') && !t.closest('[data-shape=\"live\"]');})()"))
-
-    srv = sa_srv
-    sboard = lambda: srv.board()["board"]  # noqa: E731
-    srev = lambda: srv.board()["rev"]  # noqa: E731
-    hist = lambda: load(os.path.join(DA, "board.json")).get("history") or []  # noqa: E731
-    astep = lambda sid: step_of(sboard(), sid)  # noqa: E731
-
-    def at(stage, lane=None, mlane=None):
-        """The point where a stage's column meets a lane's row, from the heads (as 12q does)."""
-        s = br.rect(A + '[data-stage="%s"]' % stage)
-        row = br.rect(A + ('[data-machine-lane="%s"]' % mlane if mlane is not None else '[data-lane="%s"]' % lane))
-        if not s or not row:
-            raise RuntimeError("no head for %s / %s" % (stage, lane or mlane))
-        return s["x"], row["y"]
-
-    def card_pt(sid, sel=None):
-        r = br.rect(sel or (A + '[data-step="%s"]' % sid), scroll=True)
-        if not r:
-            raise RuntimeError("no card %s" % sid)
-        return r["x"], r["y"]
-
-    def pp24():
-        has = br.js("(function(){var c=document.querySelector('#add-capsule'); if(!c) return null; var o={}; c.querySelectorAll('[data-add]').forEach(function(b){o[b.getAttribute('data-add')]=1;});"
-                    " return [Object.keys(o).sort(), c.getAttribute('data-shape') || (c.closest('[data-shape=\"live\"]') ? 'live' : '')];})()")
-        if not has:
-            return False, "no #add-capsule on the live page"
-        n0 = len(sboard()["boards"]["after"]["stages"])
-        br.click_el('#add-capsule [data-add="stage"]')
-        time.sleep(0.5)
-        br.type("新阶段甲")
-        br.key("Enter")
-        ok = wait_until(lambda: any(s["name"] == "新阶段甲" for s in sboard()["boards"]["after"]["stages"]), 6)
-        n1 = len(sboard()["boards"]["after"]["stages"])
-        return bool(ok) and n1 == n0 + 1 and has[0] == ["person", "record", "stage", "system"] and has[1] == "live" and not filed_live_bits[0] and filed_live_bits[1] == 0, \
-            {"buttons, shape": has, "stages": (n0, n1), "filed map capsule": filed_live_bits[:2]}
-    pp("PP-24 [14.3] the live After has #add-capsule (person, system, stage, record; live only, absent from the filed map); add stage, a name, Enter: one more stage", pp24)
-
-    def pp21():
-        sel = A + '[data-cell="L4|S6"]'
-        attrs = br.js("(function(){var e=document.querySelector(%s); return e ? e.getAttribute('data-vacant') : null;})()" % json.dumps(sel))
-        if attrs != "yes":
-            return False, {"[data-cell=\"L4|S6\"] data-vacant": attrs}
-        r0, n0 = srev(), len(sboard()["boards"]["after"]["steps"])
-        br.click_el(sel, dbl=True)
-        time.sleep(0.5)
-        br.key("Escape")
-        time.sleep(1.0)
-        r1 = srev()
-        br.click_el(sel, dbl=True)
-        time.sleep(0.5)
-        br.type("补一张卡")
-        br.key("Enter")
-        new = wait_until(lambda: next((s for s in sboard()["boards"]["after"]["steps"] if s["text"] == "补一张卡"), None), 6)
-        return r1 == r0 and new and new["lane"] == "L4" and new["stage"] == "S6" and srev() == r0 + 1 and len(sboard()["boards"]["after"]["steps"]) == n0 + 1, \
-            {"rev after Escape": (r0, r1), "new step": new and (new["lane"], new["stage"])}
-    pp("PP-21 [14.3] a vacant person cell: double click then Escape sends nothing; double click, words, Enter adds one step in that lane and stage", pp21)
-
-    def pp23():
-        sel = A + '[data-stage="S9"][data-edit="stage-name"], ' + A + '[data-stage="S9"] [data-edit="stage-name"]'
-        if not br.rect(sel):
-            return False, "no [data-edit=\"stage-name\"] on stage S9"
-        br.click_el(sel, dbl=True)
-        time.sleep(0.4)
-        br.select_all()
-        br.type("开票改名")
-        br.key("Enter")
-        ok = wait_until(lambda: next(s["name"] for s in sboard()["boards"]["after"]["stages"] if s["id"] == "S9") == "开票改名", 6)
-        r0 = srev()
-        time.sleep(0.6)
-        br.click_el(sel, dbl=True)
-        time.sleep(0.4)
-        br.type("不该存下")
-        br.key("Escape")
-        time.sleep(1.0)
-        return bool(ok) and srev() == r0, {"renamed": ok, "rev after Escape": (r0, srev())}
-    pp("PP-23 [14.3] double click a stage name, type, Enter: the server holds the new name; Escape on a second try sends nothing", pp23)
-
-    def pp32():
-        if not br.rect('[data-edit="title"]'):
-            return False, "no [data-edit=\"title\"]"
-        br.click_el('[data-edit="title"]', dbl=True)
-        time.sleep(0.4)
-        br.select_all()
-        br.type("接单到收款 新版")
-        br.key("Enter")
-        ok = wait_until(lambda: sboard()["meta"].get("title") == "接单到收款 新版", 6)
-        return bool(ok), sboard()["meta"].get("title")
-    pp("PP-32 [14.3] the title is edited in place ([data-edit=\"title\"]) and sends set on meta.title", pp32)
-
-    def pp33():
-        r0 = srev()
-        sel = A + '[data-lane="L3"] [data-edit="lane-name"]'
-        br.click_el(sel if br.rect(sel) else A + '[data-lane="L3"]')
-        time.sleep(0.8)
-        lens = br.js("""(function(){var o={};document.querySelectorAll('[data-board="after"] [data-step]').forEach(function(c){o[c.getAttribute('data-step')]=c.getAttribute('data-lens');});return o;})()""") or {}
-        br.click_el(sel if br.rect(sel) else A + '[data-lane="L3"]')
-        time.sleep(0.8)
-        cleared = br.js("document.querySelectorAll('[data-board=\"after\"] [data-step][data-lens=\"on\"], [data-board=\"after\"] [data-step][data-lens=\"dim\"]').length")
-        bd = sboard()["boards"]["after"]
-        name = next(x["name"] for x in bd["lanes"] if x["id"] == "L3")
-        names = lambda v: [x.strip().lower() for x in re.split(r"[,，、]", v or "") if x.strip()]  # noqa: E731
-        holds = {s["id"]: s["lane"] == "L3" or name.lower() in names(s.get("A")) + names(s.get("C")) + names(s.get("I")) for s in bd["steps"]}
-        wrong = [sid for sid, h in holds.items() if lens.get(sid) != ("on" if h else "dim")]
-        on = [sid for sid, h in holds.items() if h]
-        return bool(on) and len(on) < len(holds) and not wrong and cleared == 0 and srev() == r0, {"wrong lens": wrong, "holds a role (R, A, C or I)": on, "left lit after a second click": cleared}
-    pp("PP-33 [14.3] a click on Raj's lane name lights every card he holds a role on (R lane, A, C or I, from the board) and dims the rest; a second click clears it; rev unchanged", pp33)
-
-    # a real card move: lift, hot cell, settle, then undo and redo
-    samples = {}
-
-    def pp20():
-        o = astep("T17")
-        orig = (o["lane"], o["stage"], sboard()["boards"]["after"]["layout"]["slot"].get("T17"))
-        samples["orig"] = orig
-        a = card_pt("T17")
-        b = at("S10", lane="L1")
-        mid = br.drag(a, b, mid=lambda: br.js("[document.querySelectorAll('[data-dragging=\"yes\"]').length, document.querySelectorAll('[data-hot=\"yes\"]').length]"))
-        seen = []
-        for _ in range(30):
-            v = br.js("(function(){var e=document.querySelector('[data-board=\"after\"] [data-step=\"T17\"]'); if(!e) return null; var c=getComputedStyle(e); return [c.transitionProperty, c.transitionDuration];})()")
-            if v:
-                seen.append(v)
-            time.sleep(0.04)
-        samples["move"] = seen
-        moved = wait_until(lambda: astep("T17")["lane"] == "L1" and astep("T17")["stage"] == "S10", 8)
-        time.sleep(0.6)
-        after = br.js("[document.querySelectorAll('[data-dragging=\"yes\"]').length, document.querySelectorAll('[data-hot=\"yes\"]').length]")
-        return bool(moved) and mid == [1, 1] and after == [0, 0], {"during (dragging, hot)": mid, "after": after, "moved": moved}
-    pp("PP-20 [14.3] during a real mouse drag one card is [data-dragging=\"yes\"] and one cell [data-hot=\"yes\"]; after release neither; the move lands", pp20)
-
-    def pp05b():
-        secs = [pp_transform_secs(p, d) for p, d in samples.get("move", [])]
-        hit = [s for s in secs if s is not None and 0 < s <= 0.4]
-        return bool(hit), {"transform seconds seen during the settle": sorted(set(x for x in secs if x is not None))[:6], "samples": len(secs)}
-    pp("PP-05b [14.1] after a move the card's computed transition includes transform, at most 400 ms, during the settle", pp05b)
-
-    def pp30():
-        if not br.rect("#undo-btn") or not br.rect("#redo-btn"):
-            return False, "no #undo-btn / #redo-btn on the live page"
-        orig = samples.get("orig")
-        br.click_el("#undo-btn")
-        back = wait_until(lambda: (astep("T17")["lane"], astep("T17")["stage"], sboard()["boards"]["after"]["layout"]["slot"].get("T17")) == orig, 8)
-        br.click_el("#redo-btn")
-        fwd = wait_until(lambda: astep("T17")["lane"] == "L1" and astep("T17")["stage"] == "S10", 8)
-        return bool(back) and bool(fwd) and filed_live_bits[2] is False and filed_live_bits[3] is False, \
-            {"undo restored lane, stage, slot": back, "redo": fwd, "filed map has undo or redo": filed_live_bits[2:]}
-    pp("PP-30 [14.3] after a real mouse move, #undo-btn restores the step's lane, stage and slot on the server and #redo-btn puts the move back (live only)", pp30)
-
-    def pp31_05a():
-        en0 = br.js("(function(){var b=document.querySelector('#undo-btn'); return !!b && !b.disabled;})()")
-        rc_, o_ = run([STUDIO_PY, "apply", "--dir", DA, "--rev", str(srev()), json.dumps([{"op": "set", "id": "T13", "field": "text", "value": "会话改了这张卡的字"}])], env=env)
-        t0 = time.time()
-        flash = wait_until(lambda: br.js("!!document.querySelector('[data-board=\"after\"] [data-step=\"T13\"][data-flash=\"yes\"]')"), 3, 0.1)
-        t_flash = time.time() - t0
-        dis = wait_until(lambda: br.js("(function(){var b=document.querySelector('#undo-btn'); return !!b && b.disabled;})()"), 4, 0.2)
-        gone = wait_until(lambda: br.js("!document.querySelector('[data-board=\"after\"] [data-step=\"T13\"][data-flash=\"yes\"]')"), max(0.5, 6 - (time.time() - t0)), 0.1)
-        quiet(DA)
-        samples["flash"] = (bool(flash), round(t_flash, 2), bool(gone) and bool(flash))
-        return rc_ == 0 and en0 and bool(dis), {"undo enabled before": en0, "disabled after the session's apply": dis, "apply": o_[-120:]}
-    pp("PP-31a [14.3] after a session apply arrives, #undo-btn is disabled (it was enabled before)", pp31_05a)
-    pp("PP-05a [14.1] a card the session changed carries data-flash=\"yes\" within 3 s and loses it within 6 s",
-       lambda: (samples.get("flash", (False,))[0] and samples["flash"][2], samples.get("flash")))
-
-    def drop_check(sid, a, b, want, no_lane_field=True):
-        r0, h0 = srev(), len(hist())
-        br.drag(a, b)
-        ok = wait_until(lambda: all(astep(sid).get(k, "") == v for k, v in want.items()), 8)
-        time.sleep(0.4)
-        h = hist()
-        fields = (h[-1].get("fields") or []) if len(h) > h0 else []
-        s = astep(sid)
-        res = {"step": {k: s.get(k) for k in ("lane", "stage", "hand", "hand_name", "batch")}, "rev": (r0, srev()), "fields": fields}
-        good = bool(ok) and srev() == r0 + 1 and len(h) == h0 + 1
-        if no_lane_field:
-            good = good and "%s.hand" % sid in fields and "%s.hand_name" % sid in fields and "%s.lane" % sid not in fields
-        return good, res
-
-    def pp41():
-        lane0 = astep("T16")["lane"]
-        return drop_check("T16", card_pt("T16"), at("S9", mlane="gate:"), {"hand": "Gate bot", "hand_name": "", "lane": lane0})
-    pp("PP-41 [14.4] a card dropped on the Gate bot lane in its own stage: one call setting hand and hand_name, lane kept, nothing about lane in the history", pp41)
-
-    def pp42():
-        lane0 = astep("T13")["lane"]
-        return drop_check("T13", card_pt("T13"), at("S8", lane="L12"), {"hand": "Watcher", "hand_name": "WhatsApp", "lane": lane0})
-    pp("PP-42 [14.4] a card dropped on a channel lane in its own stage: hand Watcher, hand_name the lane's name, lane kept", pp42)
-
-    def pp43():
-        ok, res = drop_check("T12", card_pt("T12"), at("S7", lane="L1"), {"hand": "-", "hand_name": "", "lane": "L1", "stage": "S7"}, no_lane_field=False)
-        return ok, res
-    pp("PP-43 [14.4] a card dragged out of the Gate bot lane into a person lane: one call, hand -, hand_name empty, lane the one dropped on", pp43)
-
-    def pp45():
-        psel = A + '[data-pill="R"][data-pill-step="T18"]'
-        if not br.rect(psel):
-            return False, "no R pill for T18"
-        return drop_check("T18", card_pt("T18", psel), (br.rect(psel)["x"], at("S10", lane="L4")[1]), {"lane": "L4", "stage": "S10", "hand": "Gate bot"}, no_lane_field=False)
-    pp("PP-45 [14.4] dragging a step's R pill into another person's lane sends one move: the lane changes, the hand does not", pp45)
-
-    def pp46():
-        lane0 = astep("T11")["lane"]
-        return drop_check("T11", card_pt("T11"), at("S8", mlane="gate:"), {"lane": lane0, "stage": "S8", "hand": "Gate bot", "hand_name": ""}, no_lane_field=False)
-    pp("PP-46 [14.4] a drag inside the Gate bot lane to another stage: lane, hand and hand_name unchanged, stage the one dropped on", pp46)
-
-    def pp31b():
-        en0 = br.js("(function(){var b=document.querySelector('#undo-btn'); return !!b && !b.disabled;})()")
-        gone_id = next((s["id"] for s in sboard()["boards"]["after"]["steps"] if s["text"] == "补一张卡"), "T17")
-        br.click_el(A + '[data-step="%s"]' % gone_id)
-        time.sleep(0.5)
-        if not br.rect('#insp [data-do="remove"]'):
-            return False, "no #insp [data-do=\"remove\"] for the selected step"
-        br.click_el('#insp [data-do="remove"]')
-        time.sleep(0.4)
-        native = False
-        with contextlib.suppress(Exception):
-            br.cdp.call("Page.handleJavaScriptDialog", accept=False)   # a native confirm is PP-10's failure, never accepted here
-            native = True
-        if native:
-            return False, "a native dialog opened instead of the page's popover"
-        if not br.wait("!!document.querySelector('.pop[role=\"dialog\"] [data-pop=\"yes\"]')", 4):
-            return False, "no popover .pop[role=dialog] [data-pop=yes] after the remove control"
-        br.click_el('.pop[role="dialog"] [data-pop="yes"]')
-        gone = wait_until(lambda: astep(gone_id) is None, 6)
-        dis = wait_until(lambda: br.js("(function(){var b=document.querySelector('#undo-btn'); return !!b && b.disabled;})()"), 4, 0.2)
-        return bool(en0) and bool(gone) and bool(dis), {"undo enabled before": en0, "step removed": gone, "undo disabled after": dis}
-    pp("PP-31b [14.3, 14.12] after removing one step through #insp [data-do=\"remove\"] and the popover's [data-pop=\"yes\"], #undo-btn is disabled (it was enabled before)", pp31b)
-
-    def pp22():
-        order0 = list(sboard()["boards"]["after"]["layout"]["order"]["stages"])
-        first, second = order0[0], order0[1]
-        r0, h0 = srev(), len(hist())
-        s1, s2 = br.rect(A + '[data-stage="%s"]' % first, scroll=True), br.rect(A + '[data-stage="%s"]' % second)
-        br.drag((s2["x"], s2["y"]), (s1["l"] + 6, s1["y"]), steps=20)
-        ok = wait_until(lambda: sboard()["boards"]["after"]["layout"]["order"]["stages"].index(second) < sboard()["boards"]["after"]["layout"]["order"]["stages"].index(first), 8)
-        time.sleep(0.4)
-        return bool(ok) and srev() == r0 + 1 and len(hist()) == h0 + 1, {"order": (order0, sboard()["boards"]["after"]["layout"]["order"]["stages"]), "rev": (r0, srev())}
-    pp("PP-22 [14.3] a real mouse drags the second stage head left of the first: one reorder, the server's order shows the swap", pp22)
-
-    def pp25():
-        sel = A + '[data-grip="S8"]'
-        r = br.rect(sel, scroll=True)
-        if not r:
-            return False, "no [data-grip=\"S8\"]"
-        w0 = br.js("document.querySelector('[data-board=\"after\"] [data-stage=\"S8\"]').getAttribute('data-width')")
-        r0, h0 = srev(), len(hist())
-        br.drag((r["x"], r["y"]), (r["x"] + 80, r["y"]), steps=20)
-        ok = wait_until(lambda: (sboard()["boards"]["after"]["layout"].get("width") or {}).get("S8"), 8)
-        time.sleep(0.5)
-        w1 = br.js("document.querySelector('[data-board=\"after\"] [data-stage=\"S8\"]').getAttribute('data-width')")
-        stored = (sboard()["boards"]["after"]["layout"].get("width") or {}).get("S8")
-        return bool(ok) and w0 and w1 and float(w1) > float(w0) and stored == int(float(w1)) and srev() == r0 + 1 and len(hist()) == h0 + 1, \
-            {"data-width": (w0, w1), "stored": stored, "rev": (r0, srev())}
-    pp("PP-25 [14.3] a real mouse drags a stage grip 80 px right: data-width grows, layout.width holds the new number, one history entry", pp25)
-
-    def pp28a():
-        br.click_el('#view-toggle [data-v="before"]')
-        time.sleep(0.6)
-        sel = '[data-board="before"] [data-grip="S2"]'
-        r = br.rect(sel, scroll=True)
-        try:
-            if not r:
-                return False, "no [data-grip=\"S2\"] on the locked Before"
-            w0 = br.js("document.querySelector('[data-board=\"before\"] [data-stage=\"S2\"]').getAttribute('data-width')")
-            r0 = srev()
-            br.drag((r["x"], r["y"]), (r["x"] + 80, r["y"]), steps=20)
-            time.sleep(1.5)
-            w1 = br.js("document.querySelector('[data-board=\"before\"] [data-stage=\"S2\"]').getAttribute('data-width')")
-            return w0 is not None and w1 is not None and float(w1) > float(w0) and srev() == r0, {"data-width": (w0, w1), "rev": (r0, srev())}
-        finally:
-            br.click_el('#view-toggle [data-v="after"]')
-            time.sleep(0.6)
-    pp("PP-28a [14.3] on the locked Before a grip drag widens the stage for the view and sends nothing (rev unchanged)", pp28a)
-
-    def pp06b():
-        br.media(prefers_reduced_motion="reduce")
-        try:
-            time.sleep(0.3)
-            a = card_pt("T15")
-            b = at("S9", lane="L4")
-            br.drag(a, b)
-            seen = []
-            for _ in range(25):
-                v = br.js("(function(){var e=document.querySelector('[data-board=\"after\"] [data-step=\"T15\"]'); if(!e) return null; return getComputedStyle(e).transitionDuration;})()")
-                if v:
-                    seen.append(max(pp_secs(x) for x in v.split(",")))
-                time.sleep(0.04)
-            moved = wait_until(lambda: astep("T15")["lane"] == "L4", 8)
-        finally:
-            br.media()
-        normal = [pp_transform_secs(p, d) for p, d in samples.get("move", [])]
-        return bool(moved) and seen and max(seen) <= 0.01 and any(x and x > 0.01 for x in normal), {"reduced": sorted(set(seen))[:4], "normal transform": sorted(set(x for x in normal if x))[:4]}
-    pp("PP-06b [14.1] with reduced motion emulated a moved card's transition lasts 0.01 s or less (and more without it)", pp06b)
-
-    def pp55d():
-        br.click_el('#lang-toggle [data-l="zh"]')
-        time.sleep(0.4)
-        br.reload(ready="document.querySelector('[data-board=\"after\"] [data-step]')")
-        got = lang()
-        with contextlib.suppress(Exception):
-            br.click_el('#lang-toggle [data-l="en"]')
-        return got == "zh", got
-    pp("PP-55d [14.7] on the live page a clicked language survives a reload", pp55d)
-    sa_srv.stop()
-
-    # ---- live page B: a floor, a note, an unverified record, a long step, a Watcher with no lane ----------
-    bb = fixture_board(os.path.join(FX, "rules", "CONFIRM-STAFF.trip.json"))
-    bb["records"][0]["unverified"] = True
-    next(s for s in bb["boards"]["after"]["steps"] if s["id"] == "T4")["text"] = PP_LONG
-    DB = pp_folder(os.path.join(P, "live-b"), bb, stage=5, locked={"before": True, "after": False})
-    sb_srv = Server(DB, env)
-    servers.append(sb_srv)
-    sb_srv.start()
-    quiet(DB)
-    br.goto("http://127.0.0.1:%d/?key=%s#after" % (sb_srv.port, sb_srv.key), ready="document.querySelector('[data-board=\"after\"] [data-step=\"T3\"]')")
-    with contextlib.suppress(Exception):
-        br.click_el('#lang-toggle [data-l="en"]')
-        time.sleep(0.3)
-    found = sb_srv.board()["findings"]
-    F = [f for f in found if not f.get("board") or f.get("board") in ("after", "both")]
-    marks = br.js("""Array.prototype.map.call(document.querySelectorAll('[data-board="after"] [data-finding]'),function(e){
-       return [e.getAttribute('data-finding'), e.getAttribute('data-target'), e.getAttribute('data-severity'), (e.textContent||'').trim()];})""") or []
-    rows = br.js("""Array.prototype.map.call(document.querySelectorAll('[data-list-finding]'),function(e){
-       return [e.getAttribute('data-list-finding'), e.getAttribute('data-list-target'), (e.textContent||'').trim(), e.hasAttribute('data-finding')];})""") or []
-    outside = br.js("Array.prototype.filter.call(document.querySelectorAll('[data-finding]'),function(e){return !e.closest('[data-board]');}).length")
-
-    def pp59():
-        bad = [m for m in marks if len(m[3]) > 2 or m[2] not in ("floor", "warn")]
-        conf = any(m[0] == "CONFIRM-STAFF" and m[1] == "T3" for m in marks)
-        return conf and not bad, {"marks with words or no floor/warn severity": bad[:3], "CONFIRM-STAFF on T3": conf}
-    pp("PP-59 [14.8] a floor or warn finding is a mark on the board with at most one symbol of text and data-severity; CONFIRM-STAFF on T3 is one (12r)", pp59)
-
-    def pp60():
-        bad = []
-        for f in F:
-            if f["severity"] in ("floor", "warn"):
-                nm = len([m for m in marks if m[0] == f["rule"] and m[1] == f.get("target")])
-                nr = len([r for r in rows if r[0] == f["rule"] and r[1] == f.get("target")])
-                if (nm, nr) != (1, 1):
-                    bad.append((f["rule"], f.get("target"), nm, nr))
-        return len(rows) == len(F) and not bad and outside == 0 and not any(r[3] for r in rows) and any(f["severity"] == "floor" for f in F), \
-            {"panel rows": len(rows), "server findings": len(F), "not once each": bad, "data-finding outside a board": outside}
-    pp("PP-60 [14.8] the panel lists every finding of the After once ([data-list-finding], never data-finding); each floor and warn has one mark and one row", pp60)
-
-    def pp61():
-        notes = [f for f in F if f["severity"] == "note"]
-        on_board = [m for m in marks if RULE_SEVERITY.get(m[0]) == "note"]
-        in_panel = [f for f in notes if any(r[0] == f["rule"] and r[1] == f.get("target") for r in rows)]
-        return bool(notes) and not on_board and len(in_panel) == len(notes), {"note marks on the board": on_board, "notes in the panel": (len(in_panel), len(notes))}
-    pp("PP-61 [14.8] a note finding has a panel row and no mark on the board", pp61)
-
-    pp("PP-62 [14.8, U51] an unverified record's home box holds [data-flag=\"unverified\"]",
-       lambda: br.js("!!document.querySelector('[data-board=\"after\"] [data-record=\"R1\"][data-box=\"home\"] [data-flag=\"unverified\"]')"))
-
-    def pp19():
-        st = br.js("""Array.prototype.map.call(document.querySelectorAll('[data-board="after"] [data-step]'),function(c){return [c.getAttribute('data-step'), c.scrollHeight, c.clientHeight, (c.textContent||'').length];})""") or []
-        long_ = [x for x in st if x[0] == "T4" and x[3] >= 200]
-        over = [x for x in st if x[1] > x[2] + 1]
-        return bool(long_) and not over, {"overflowing": over, "the 200 character step": long_}
-    pp("PP-19 [14.2] with a step of 200 characters no card's scrollHeight exceeds its clientHeight", pp19)
-
-    def pp36b():
-        s = br.snap("after")
-        c = pp_by(s, "steps", "data-step").get("T3")
-        lr = lane_rect(s, "L2")
-        badge = br.js("!!document.querySelector('[data-board=\"after\"] [data-step=\"T3\"] [data-hand=\"Watcher\"]')")
-        return bool(c and lr and c["a"].get("data-drawn-lane") == "L2" and lr["t"] <= c["r"]["y"] <= lr["b"] and badge), c and c["a"]
-    pp("PP-36b [14.4] a Watcher whose source names no lane (the 12q fixture) stays in its person lane with its hand badge", pp36b)
-
-    def pp56b():
-        f = next((x for x in F if x["rule"] == "CONFIRM-STAFF"), None)
-        sel = '[data-list-finding="CONFIRM-STAFF"][data-list-target="T3"]'
-        if not f or not br.rect(sel):
-            return False, "no panel row for CONFIRM-STAFF on T3"
-        br.click_el('#lang-toggle [data-l="zh"]')
-        time.sleep(0.5)
-        zh = br.js("(document.querySelector(%s)||{}).textContent" % json.dumps(sel)) or ""
-        br.click_el('#lang-toggle [data-l="en"]')
-        time.sleep(0.5)
-        en = br.js("(document.querySelector(%s)||{}).textContent" % json.dumps(sel)) or ""
-        return f["zh"] in zh and f["en"] in en and f["zh"] != f["en"], {"zh row": zh[:80], "en row": en[:80]}
-    pp("PP-56b [14.7] a finding's panel row reads the finding's zh after the switch and its en after switching back", pp56b)
-
-    def pp44():
-        h0 = len(load(os.path.join(DB, "board.json")).get("history") or [])
-        r0 = sb_srv.board()["rev"]
-        c = br.rect('[data-board="after"] [data-step="T3"]', scroll=True)
-        s, ln = br.rect('[data-board="after"] [data-stage="S3"]'), br.rect('[data-board="after"] [data-lane="L3"]')
-        if not (c and s and ln):
-            return False, "card, stage head or lane head missing"
-        br.drag((c["x"], c["y"]), (s["x"], ln["y"]))
-        moved = wait_until(lambda: step_of(sb_srv.board()["board"], "T3")["lane"] == "L3", 8)
-        time.sleep(0.5)
-        st = step_of(sb_srv.board()["board"], "T3")
-        h = load(os.path.join(DB, "board.json")).get("history") or []
-        fields = h[-1].get("fields") if len(h) > h0 else []
-        chip = wait_until(lambda: br.js("!!document.querySelector('[data-finding=\"CONFIRM-STAFF\"][data-target=\"T3\"]')"), 8)
-        return bool(moved) and st["hand"] == "Watcher" and st.get("hand_name") == "订单群" and sb_srv.board()["rev"] == r0 + 1 \
-            and "T3.lane" in fields and not [f for f in fields if f.startswith("T3.hand")] and bool(chip), \
-            {"step": {k: st.get(k) for k in ("lane", "hand", "hand_name")}, "fields": fields, "CONFIRM-STAFF mark": chip}
-    pp("PP-44 [14.4] a Watcher card with no lane to sit in, dragged to another person's lane, sends move only: its hand is not touched (12q, 12r)", pp44)
-    sb_srv.stop()
-
-    def pp12b():
-        hb = copy.deepcopy(main_block["board"])
-        for s_ in hb["boards"]["after"]["steps"]:
-            if s_["id"] == "T17":
-                s_["lane"] = "L1"
-            if s_["id"] == "T16":
-                s_["I"] = "记账员"
-        DH = pp_folder(os.path.join(P, "live-h"), hb, stage=5, locked={"before": True, "after": False})
-        hs = Server(DH, env)
-        servers.append(hs)
-        hs.start()
-        quiet(DH)
-        try:
-            br.goto("http://127.0.0.1:%d/?key=%s#after" % (hs.port, hs.key), ready="document.querySelector('[data-board=\"after\"] [data-step=\"T10\"]')")
-            hl = br.js("""(function(){var o={};document.querySelectorAll('[data-board="after"] [data-lane]').forEach(function(h){o[h.getAttribute('data-lane')]=h.getBoundingClientRect().height;});return o;})()""") or {}
-            pills4 = br.js("document.querySelectorAll('[data-board=\"after\"] [data-pill][data-pill-lane=\"L4\"]').length")
-            cards4 = br.js("document.querySelectorAll('[data-board=\"after\"] [data-step][data-drawn-lane=\"L4\"]').length")
-        finally:
-            hs.stop()
-        br.cdp.call("Emulation.setDeviceMetricsOverride", width=1600, height=1000, deviceScaleFactor=1, mobile=False)
-        try:
-            br.goto(pp_url(fmain, "#after"), ready="document.querySelector('[data-board=\"after\"] [data-step=\"T10\"]')")
-            first = br.js("""(function(){var o={};document.querySelectorAll('[data-board="after"] [data-step]').forEach(function(c){var l=c.getAttribute('data-drawn-lane'), r=c.getBoundingClientRect();
-              if(r.top>=0 && r.top<innerHeight) o[l]=1;});return Object.keys(o);})()""") or []
-        finally:
-            br.cdp.call("Emulation.clearDeviceMetricsOverride")
-        holding = sorted({s_["lane"] for s_ in steps_a.values() if (cards.get(s_["id"]) or {}).get("a", {}).get("data-drawn-lane") == s_["lane"]})
-        missing = [x for x in holding if x not in first]
-        h4, h1 = hl.get("L4"), hl.get("L1")
-        return bool(pills4 and not cards4 and h4 and h4 <= 72 and h1 and h1 > h4 and not missing), \
-            {"pills-only lane L4: pills, cards, height": (pills4, cards4, h4), "a card lane L1": h1,
-             "person lanes with a card not reached by the first 1000 px": missing}
-    pp("PP-12b [14.15] lane heights: a lane holding only pills is at most 72 px (a card lane is taller); at 1600 by 1000 the After's first screen reaches a card of every person lane that holds one (vertical only)", pp12b)
-
-
-# ================================================================== contract 14.9: record editing on the page (E1 to E26)
-#
-# E1 to E16 call apply_ops, the server's stand-in filter and the server itself;
-# E17 to E26 drive the live page in Chrome with a real mouse and keyboard, through
-# the selectors 14.9 section 2 names. `--only editor` runs this part alone.
-
-E_ROUTES_OUT = {"api", "auto-export", "manual-export", "unknown", "none"}
-
-
-def ed_board(mode="vault", stage=5, locked=None):
-    b = copy.deepcopy(fixture_board(os.path.join(FX, "boards", "main.board.json" if mode == "vault" else "no-vault.board.json")))
-    b["meta"]["stage"] = stage
-    b["meta"]["locked"] = locked or {"before": False, "after": False}
-    b.pop("history", None)
-    return b
-
-
-def ed_ok(board, ops, actor="owner"):
-    st_, res, _ = apply_ops(board, ops, actor)
-    if st_ != "ok":
-        raise RuntimeError("refused %s: %s" % (res, _))
-    return res[0]
-
-
-def ed_rec(b, rid):
-    return next((r for r in b["records"] if r["id"] == rid), None)
-
-
-def ed_users(b, rid):
-    return [s["id"] for w in ("before", "after") for s in b["boards"][w]["steps"]
-            if any(x.get("record") == rid for x in s.get("writes", []) + s.get("reads", []))]
-
-
-def ed_findings(b, rule, target=None):
-    return [f for f in lint(b) if f["rule"] == rule and (target is None or f.get("target") == target)]
-
-
-def ed_server_module():
-    spec = importlib.util.spec_from_file_location("studio_server_under_test", SERVER_PY)
-    mod = importlib.util.module_from_spec(spec)
-    sys.path.insert(0, STUDIO)
-    try:
-        spec.loader.exec_module(mod)
-    finally:
-        sys.path.remove(STUDIO)
-    return mod
-
-
-def editor_part(tmp, boards, servers, chrome_procs):
-    P = os.path.join(tmp, "editor")
-    os.makedirs(P, exist_ok=True)
-    bindir = fake_bin(P)
-    env = dict(os.environ)
-    for k in ("SOP_STUDIO_STANDIN", "CLAUDECODE"):
-        env.pop(k, None)
-    env.update({"PATH": bindir + os.pathsep + env.get("PATH", ""), "SOP_STUDIO_STANDIN_AFTER_SECONDS": "3600",
-                "FAKE_STANDIN_REPLY": os.path.join(P, "standin-reply.json"), "FAKE_STANDIN_PROBE": os.path.join(P, "standin-probe.jsonl")})
-    V = ed_board()
-    N = ed_board("no-vault")
-    # main After: L9 Data Hub, L10 and L11 outside, L12 channel; R1 Order and R2 Delivery in the hub, R3 Invoice and R4 Payment (api) in L10
-
-    def e1():
-        nb = ed_ok(V, [{"op": "add-record", "fields": {"name": "Receipt", "born_in": "L10"}}])
-        r = nb["records"][-1]
-        return r["name"] == "Receipt" and r["route"] == "unknown" and not ed_findings(nb, "ROUTE-HOME-MISMATCH", r["id"]), r
-    pp("E1 [14.9 C1] add-record with no route in an outside lane, with a vault: route unknown, no ROUTE-HOME-MISMATCH for it", e1)
-
-    def e2():
-        nb = ed_ok(V, [{"op": "add-record", "fields": {"name": "Stock count", "born_in": "L9"}}])
-        nn = ed_ok(N, [{"op": "add-record", "fields": {"name": "Receipt", "born_in": "L9"}}])
-        r, q = nb["records"][-1], nn["records"][-1]
-        return r["route"] == "-" and q["route"] == "none" and not ed_findings(nn, "NOVAULT-MACHINE-WORD", q["id"]), (r["route"], q["route"])
-    pp("E2 [14.9 C1] add-record with no route in the Data Hub: route -; without a vault in an outside lane: route none, no NOVAULT-MACHINE-WORD", e2)
-
-    def e3():
-        st_, kind, _ = apply_ops(V, [{"op": "add-record", "fields": {"name": "  ORDER ", "born_in": "L10"}}], "owner")
-        taken = ed_ok(V, [{"op": "add-record", "fields": {"name": "Order book", "born_in": "L10"}}])
-        return st_ == "refused" and kind == "invalid" and taken is not None, (st_, kind)
-    pp("E3 [14.9 C2] add-record with a name another record holds (case and spaces aside) is refused, invalid (a new name is taken)", e3)
-
-    def e4():
-        a = apply_ops(V, [{"op": "set", "id": "R2", "field": "name", "value": "order "}], "owner")[:2]
-        b = apply_ops(V, [{"op": "set", "id": "R2", "field": "name", "value": ""}], "owner")[:2]
-        good = ed_ok(V, [{"op": "set", "id": "R2", "field": "name", "value": "Delivery note"}])
-        return a == ("refused", "invalid") and b == ("refused", "invalid") and ed_rec(good, "R2")["name"] == "Delivery note", (a, b)
-    pp("E4 [14.9 C2] set name to a name another record holds, or to empty: refused, invalid (another new name is taken)", e4)
-
-    def e5():
-        bad = []
-        for c in [",", ";", "，", "、", "(", ")", "[", "]", "|"]:
-            a = apply_ops(V, [{"op": "add-record", "fields": {"name": "Tax%sslip" % c, "born_in": "L10"}}], "owner")[:2]
-            s = apply_ops(V, [{"op": "set", "id": "R2", "field": "name", "value": "Tax%sslip" % c}], "owner")[:2]
-            if a != ("refused", "invalid") or s != ("refused", "invalid"):
-                bad.append((c, a, s))
-        dash = apply_ops(V, [{"op": "add-record", "fields": {"name": "-", "born_in": "L10"}}], "owner")[:2]
-        plain = apply_ops(V, [{"op": "add-record", "fields": {"name": "Tax slip", "born_in": "L10"}}], "owner")[0]
-        return not bad and dash == ("refused", "invalid") and plain == "ok", {"taken": bad, "-": dash, "plain name": plain}
-    pp("E5 [14.9 C3] a name holding , ; ， 、 ( ) [ ] | (or the name -) is refused by add-record and set name, invalid", e5)
-
-    def e6():
-        out = ed_ok(V, [{"op": "set", "id": "R1", "field": "born_in", "value": "L10"}])
-        fields = (out.get("history") or [{}])[-1].get("fields") or []
-        back = ed_ok(out, [{"op": "set", "id": "R1", "field": "born_in", "value": "L9"}])
-        side = ed_ok(V, [{"op": "set", "id": "R3", "field": "born_in", "value": "L11"}])
-        ok = (ed_rec(out, "R1")["route"] == "unknown" and "R1.born_in" in fields and "R1.route" in fields
-              and ed_rec(back, "R1")["route"] == "-" and ed_rec(side, "R3")["route"] == ed_rec(V, "R3")["route"])
-        return ok, {"out": ed_rec(out, "R1")["route"], "fields": fields, "back": ed_rec(back, "R1")["route"], "outside to outside": ed_rec(side, "R3")["route"]}
-    pp("E6 [14.9 C5] the route follows a change of home: out of the hub unknown, back -, between outside lanes kept; the history names born_in and route", e6)
-
-    def e7():
-        nb = ed_ok(V, [{"op": "set", "id": "R1", "field": "born_in", "value": "L10"}, {"op": "set", "id": "R1", "field": "route", "value": "api"}])
-        return ed_rec(nb, "R1")["route"] == "api", ed_rec(nb, "R1")
-    pp("E7 [14.9 C5] set born_in with set route in one call: the route is the one the call named", e7)
-
-    def e8():
-        vi = ed_ok(V, [{"op": "add-lane", "board": "after", "fields": {"name": "订单表单", "kind": "system", "sys": "intake"}}], "session")
-        intake = next(x["id"] for x in vi["boards"]["after"]["lanes"] if x.get("sys") == "intake")
-        got = {lid: apply_ops(vi, [{"op": "set", "id": "R3", "field": "born_in", "value": lid}], "owner")[:2] for lid in ("L12", intake, "L2")}
-        nv = apply_ops(N, [{"op": "set", "id": "R1", "field": "born_in", "value": "L10"}], "owner")[0]
-        return all(v == ("refused", "invalid") for v in got.values()) and nv == "ok", {"vault": got, "no vault, channel": nv}
-    pp("E8 [14.9] with a vault set born_in to a channel, intake or person lane is refused, invalid; without a vault a channel home is accepted", e8)
-
-    def e9():
-        w = [{"record": "R99", "verb": "creates", "field": "", "in": ""}]
-        a = apply_ops(V, [{"op": "set", "id": "T13", "field": "writes", "value": w}], "owner")[:2]
-        b = apply_ops(V, [{"op": "add-step", "board": "after", "lane": "L3", "stage": "S8", "after": None,
-                           "fields": {"text": "新的一步", "A": "Tan", "done": "x", "writes": w}}], "owner")[:2]
-        good = apply_ops(V, [{"op": "set", "id": "T13", "field": "writes", "value": [dict(w[0], record="R2")]}], "owner")[0]
-        return a == ("refused", "invalid") and b == ("refused", "invalid") and good == "ok", (a, b, good)
-    pp("E9 [14.9 C6] a write naming a record that does not exist is refused, invalid, by set writes and inside add-step (an existing one is taken)", e9)
-
-    def e10():
-        S6 = ed_board(stage=6)
-        text_ok = apply_ops(S6, [{"op": "set", "id": "T13", "field": "text", "value": "代班改的字"}], "standin")[0]
-        ops = {"set name": {"op": "set", "id": "R1", "field": "name", "value": "Order slip"},
-               "add-record": {"op": "add-record", "fields": {"name": "Receipt", "born_in": "L10"}},
-               "set born_in": {"op": "set", "id": "R3", "field": "born_in", "value": "L11"},
-               "set route": {"op": "set", "id": "R3", "field": "route", "value": "manual-export"},
-               "set writes": {"op": "set", "id": "T13", "field": "writes", "value": []},
-               "remove": {"op": "remove", "id": "R5"}}
-        got = {k: apply_ops(S6, [op], "standin")[:2] for k, op in ops.items()}
-        flt = ed_server_module().Studio.standin_filter(None, S6, [ops["set name"], {"op": "set", "id": "T13", "field": "text", "value": "x"}])
-        ok = (text_ok == "ok" and all(v == ("refused", "standin-refused") for v in got.values())
-              and [o.get("id") for o in flt[1]] == ["R1"] and [o.get("id") for o in flt[0]] == ["T13"])
-        return ok, {"text": text_ok, "apply_ops": {k: v[1] for k, v in got.items()}, "server filter allowed, refused": ([o.get("id") for o in flt[0]], [o.get("id") for o in flt[1]])}
-    pp("E10 [14.9 C4] the stand-in may touch no record: rename, add, home, route, writes and remove refused by apply_ops; the server's filter refuses the rename (a step's text still passes)", e10)
-
-    # ---- over HTTP ----------------------------------------------------------------------------
-    def serve(board, name):
-        d = pp_folder(os.path.join(P, name), board, stage=board["meta"]["stage"], locked=board["meta"]["locked"])
-        s = Server(d, env)
-        servers.append(s)
-        s.start()
-        quiet(d)
-        return d, s
-
-    def post(s, ops):
-        return s.req("POST", "/api/ops", body={"rev": s.board()["rev"], "ops": ops})
-
-    def e11():
-        d, s = serve(ed_board(locked={"before": False, "after": True}), "locked-after")
-        try:
-            h = md5(os.path.join(d, "board.json"))
-            got = {}
-            for k, op in (("add-record", {"op": "add-record", "fields": {"name": "Receipt", "born_in": "L10"}}),
-                          ("set name", {"op": "set", "id": "R1", "field": "name", "value": "Order slip"}),
-                          ("set born_in", {"op": "set", "id": "R3", "field": "born_in", "value": "L11"}),
-                          ("set route", {"op": "set", "id": "R3", "field": "route", "value": "manual-export"}),
-                          ("remove", {"op": "remove", "id": "R5"}),
-                          ("set writes", {"op": "set", "id": "T13", "field": "writes", "value": []})):
-                got[k] = post(s, [op])[0]
-            same = md5(os.path.join(d, "board.json")) == h
-        finally:
-            s.stop()
-        return all(v == 423 for v in got.values()) and same, {"status": got, "board unchanged": same}
-    pp("E11 [14.9] with the After locked every record operation and an After step's writes answer 423 and leave board.json byte identical", e11)
-
-    d12, s12 = serve(ed_board(), "press")
-
-    def e14():
-        st, j = s12.req("GET", "/api/board")
-        re_ = (j or {}).get("record_edit") or {}
-        b = j["board"]
-        lanes = {x["id"]: x for x in b["boards"]["after"]["lanes"]}
-        want_homes = [x for x in b["boards"]["after"]["layout"]["order"]["lanes"] if lanes[x].get("sys") in ("data-hub", "outside")]
-        bad = []
-        for r in b["records"]:
-            got = re_.get("routes", {}).get(r["id"])
-            want = ["-"] if lanes[r["born_in"]].get("sys") == "data-hub" else E_ROUTES_OUT
-            if got is None or set(got) != set(want):
-                bad.append((r["id"], got))
-                continue
-            for route in ["-"] + sorted(E_ROUTES_OUT):
-                nb = ed_ok(b, [{"op": "set", "id": r["id"], "field": "route", "value": route}])
-                if bool(ed_findings(nb, "ROUTE-HOME-MISMATCH", r["id"])) == (route in got):
-                    bad.append((r["id"], route, "listed" if route in got else "not listed"))
-        _, s_n = serve(ed_board("no-vault"), "nv-edit")
-        try:
-            nj = s_n.req("GET", "/api/board")[1]
-        finally:
-            s_n.stop()
-        nre = (nj or {}).get("record_edit") or {}
-        nlanes = {x["id"]: x for x in nj["board"]["boards"]["after"]["lanes"]}
-        nwant = [x for x in nj["board"]["boards"]["after"]["layout"]["order"]["lanes"] if nlanes[x].get("sys") in ("outside", "channel")]
-        ok = st == 200 and re_.get("homes") == want_homes and not bad and nre.get("routes") == {} and nre.get("homes") == nwant
-        return ok, {"homes": (re_.get("homes"), want_homes), "routes wrong": bad[:4], "no vault": nre}
-    pp("E14 [14.9 s4] GET /api/board carries record_edit: the legal homes in lane order, per record the routes that agree with its home (none listed without a vault)", e14)
-
-    def e12():
-        sb = sopboard()
-        st_, kind, payload = apply_ops(s12.board()["board"], [{"op": "remove", "id": "R1"}], "owner")
-        h = md5(os.path.join(d12, "board.json"))
-        st, r = post(s12, [{"op": "remove", "id": "R1"}])
-        pend = [x for x in s12.board().get("pending_press") or [] if (x.get("ids") or []) == ["R1"]]
-        unchanged = md5(os.path.join(d12, "board.json")) == h
-        st2, _ = s12.req("POST", "/api/press", body={"id": pend[0]["id"] if pend else "none"})
-        b = s12.board()["board"]
-        return (st_ == "refused" and kind == "needs-press" and (payload or {}).get("ids") == ["R1"] and st == 202 and len(pend) == 1 and unchanged
-                and st2 == 200 and ed_rec(b, "R1") is None and not ed_users(b, "R1")), \
-            {"apply_ops": (st_, kind, payload), "POST": st, "pending": len(pend), "unchanged": unchanged, "press": st2, "users left": ed_users(b, "R1")}
-    pp("E12 [14.9 C7] removing a record a step uses waits for the press: needs-press, 202, pending_press holds it, board unchanged; the press removes it and every write and read of it", e12)
-    s12.stop()
-
-    def e13():
-        nb = ed_ok(V, [{"op": "add-record", "fields": {"name": "Spare", "born_in": "L10"}}])
-        rid = nb["records"][-1]["id"]
-        st_, res, _ = apply_ops(nb, [{"op": "remove", "id": rid}], "owner")
-        mixed = apply_ops(V, [{"op": "remove", "id": "R1"}, {"op": "set", "id": "T13", "field": "text", "value": "x"}], "owner")[:2]
-        return st_ == "ok" and ed_rec(res[0], rid) is None and mixed == ("refused", "invalid"), (st_, mixed)
-    pp("E13 [14.9 C7] a record no step uses is removed at once; a record in use removed together with another op is refused whole, invalid", e13)
-
-    # ---- round trip and the filed map ------------------------------------------------------------
-    edited = {}
-
-    def e15():
-        b = ed_board()
-        b = ed_ok(b, [{"op": "set", "id": "R3", "field": "name", "value": "Tax invoice"}])
-        b = ed_ok(b, [{"op": "set", "id": "R2", "field": "born_in", "value": "L10"}])
-        b = ed_ok(b, [{"op": "set", "id": "R2", "field": "route", "value": "manual-export"}])
-        t13 = step_of(b, "T13")
-        b = ed_ok(b, [{"op": "set", "id": "T13", "field": "writes", "value": t13["writes"] + [{"record": "R2", "verb": "changes", "field": "", "in": ""}]}])
-        edited["board"] = b
-        d = os.path.join(P, "rt")
-        src = read(os.path.join(MAIN_VAULT, SOP_REL, NOTE + ".md"))
-        draft = os.path.join(d, NOTE + ".md")
-        write(draft, src.replace(tables_region(src), PLACEHOLDER_REGION))
-        bpath = os.path.join(d, NOTE, "board.json")
-        dump(bpath, b)
-        rc, out = tables_into(bpath, draft)
-        first = read(draft)
-        rc2, b3, err = board_cli(draft, bpath)
-        if b3 is None:
-            return False, err
-        recs = lambda x: [(r["id"], r["name"], r["born_in"], r["route"], r["platform"]) for r in x["records"]]  # noqa: E731
-        p2 = os.path.join(d, "again.json")
-        dump(p2, b3)
-        draft2 = os.path.join(d, "again.md")
-        write(draft2, src.replace(tables_region(src), PLACEHOLDER_REGION))
-        tables_into(p2, draft2)
-        return (rc == 0 and rc2 == 0 and projection(b3) == projection(b) and recs(b3) == recs(b) and read(draft2) == first), \
-            {"projection": _proj_diff(projection(b3), projection(b)), "records": (recs(b3), recs(b)) if recs(b3) != recs(b) else "", "reprint": _first_diff(read(draft2), first)}
-    pp("E15 [14.9 s8] after page style edits (rename, home and route, a write) tables then board give the edited board back, ids and platform included; the reprint is byte identical", e15)
-
-    def e16():
-        if "board" not in edited:
-            return False, "E15 made no board"
-        rc, out, page = pp_render(os.path.join(P, "filed"), edited["board"])
-        one = read(page) if os.path.isfile(page) else ""
-        run([SOPFLOW, "render", os.path.join(P, "filed", SOP_REL, NOTE + ".md"), page, "--vault", os.path.join(P, "filed"), "--date", DATE])
-        idx = read(INDEX)
-        controls = ['data-panel="record"', "remove-record", "data-step-records", "data-rec-row"]
-        in_src = [c for c in controls if c in idx]
-        in_page = [c for c in controls + ["record_edit"] if c in one]
-        return rc == 0 and one and read(page) == one and len(in_src) == len(controls) and not in_page, \
-            {"editor controls in index.html": in_src, "in the filed map": in_page, "render twice same": read(page) == one if one else None}
-    pp("E16 [14.9 s4, R9, R10] the filed map from that board has no record_edit and none of the editor controls index.html carries; rendering twice gives the same file", e16)
-
-    if not os.path.exists(CHROME):
-        check("E  headless Chrome not found: the editor's browser checks SKIPPED (not passed)", True)
-        return
-    br = PPBrowser(P, chrome_procs)
-    try:
-        editor_browser(br, P, env, servers, serve, post)
-    finally:
-        br.close()
-
-
-def editor_browser(br, P, env, servers, serve, post):
-    A = '[data-board="after"] '
-    D, s = serve(ed_board(locked={"before": True, "after": False}), "live-edit")
-    sb_ = lambda: s.board()["board"]  # noqa: E731
-    br.goto("http://127.0.0.1:%d/?key=%s#after" % (s.port, s.key), ready="document.querySelector('[data-board=\"after\"] [data-step=\"T10\"]')")
-    with contextlib.suppress(Exception):
-        br.click_el('#lang-toggle [data-l="en"]')
-        time.sleep(0.3)
-    panel = lambda rid: '#insp [data-panel="record"][data-record-id="%s"]' % rid  # noqa: E731
-
-    def pick(sel, value):
-        """Choose an option of a select the way the owner's choice lands: set it and fire change."""
-        return br.js("""(function(s,v){var e=document.querySelector(s); if(!e) return false; e.focus(); e.value=v;
-          e.dispatchEvent(new Event('input',{bubbles:true})); e.dispatchEvent(new Event('change',{bubbles:true})); return e.value===v;})(%s,%s)""" % (json.dumps(sel), json.dumps(value)))
-
-    def box(rid, kind="home"):
-        return A + '[data-record="%s"][data-box="%s"]' % (rid, kind)
-
-    def e17():
-        br.click_el(box("R3"))
-        time.sleep(0.6)
-        st = br.js("""(function(p){var e=document.querySelector(p); if(!e) return null; var r=e.querySelector('[data-f="route"]');
-          return [!!e.querySelector('[data-f="name"]'), !!e.querySelector('[data-f="born_in"]'), r ? Array.prototype.map.call(r.options,function(o){return o.value;}) : null];})(%s)""" % json.dumps(panel("R3")))
-        want = (s.req("GET", "/api/board")[1].get("record_edit") or {}).get("routes", {}).get("R3")
-        return bool(st and st[0] and st[1] and st[2] is not None and want and sorted(st[2]) == sorted(want)), {"panel": st, "record_edit routes": want}
-    pp("E17 [14.9 s2] a click on a record box shows its record panel with Name and Lives in, and a route select whose options are record_edit's routes", e17)
-
-    def e18():
-        if not br.rect('#add-capsule [data-add="record"]'):
-            return False, "no + Record in the capsule"
-        n0 = len(sb_()["records"])
-        br.click_el('#add-capsule [data-add="record"]')
-        time.sleep(0.5)
-        br.click_el('#insp [data-f="name"]')
-        br.type("Receipt")
-        pick('#insp [data-f="born_in"]', "L11")
-        br.click_el('#insp [data-f="name"]')
-        br.key("Enter")
-        r = wait_until(lambda: next((x for x in sb_()["records"] if x["name"] == "Receipt"), None), 6)
-        drawn = r and wait_until(lambda: br.js("(function(s){var b=document.querySelector(s), l=document.querySelector('[data-board=\"after\"] [data-lane=\"L11\"]'); if(!b||!l) return false;"
-                                                " var x=b.getBoundingClientRect(), y=l.getBoundingClientRect(); return x.top+x.height/2>=y.top && x.top+x.height/2<=y.bottom;})(%s)" % json.dumps(box(r["id"]))), 6)
-        return bool(r and r["born_in"] == "L11" and len(sb_()["records"]) == n0 + 1 and drawn), {"record": r, "drawn in L11": drawn}
-    pp("E18 [14.9 s2] + Record, a name typed, a home picked, Enter: the server holds one more record there and its home box is drawn in that lane (confirm assumed to be Enter in the name field)", e18)
-
-    def e19():
-        sel = box("R3") + ' [data-edit="record-name"], ' + box("R3") + '[data-edit="record-name"]'
-        writes0 = {x["id"]: x["writes"] for x in sb_()["boards"]["after"]["steps"]}
-        br.click_el(box("R3"), dbl=True)
-        time.sleep(0.5)
-        if not br.rect(sel) and not br.js("!!document.activeElement && document.activeElement.closest && !!document.activeElement.closest('[data-edit=\"record-name\"]')"):
-            return False, "no [data-edit=\"record-name\"] editor after a double click on the box"
-        br.select_all()
-        br.type("Tax invoice")
-        br.key("Enter")
-        ok = wait_until(lambda: ed_rec(sb_(), "R3")["name"] == "Tax invoice", 6)
-        time.sleep(0.8)
-        labels = br.js("Array.prototype.map.call(document.querySelectorAll('[data-board=\"after\"] [data-record=\"R3\"][data-box]'),function(e){return e.textContent;})") or []
-        table = br.js("(document.querySelector('#master-table')||{}).textContent || ''") or ""
-        same = {x["id"]: x["writes"] for x in sb_()["boards"]["after"]["steps"]} == writes0
-        return bool(ok) and labels and all("Tax invoice" in x for x in labels) and "Tax invoice" in table and same, {"boxes": labels, "table names it": "Tax invoice" in table, "writes untouched": same}
-    pp("E19 [14.9 s2] double click a record box, type, Enter: the server holds the new name, every box and the Master Table show it, no step's writes changed", e19)
-
-    def e20():
-        br.click_el(box("R2"))
-        time.sleep(0.5)
-        if not pick(panel("R2") + ' [data-f="born_in"]', "L10"):
-            return False, "no Lives in select for R2"
-        ok = wait_until(lambda: ed_rec(sb_(), "R2")["born_in"] == "L10", 6)
-        time.sleep(0.8)
-        inlane = br.js("(function(s){var b=document.querySelector(s), l=document.querySelector('[data-board=\"after\"] [data-lane=\"L10\"]'); if(!b||!l) return false;"
-                       " var x=b.getBoundingClientRect(), y=l.getBoundingClientRect(); return x.top+x.height/2>=y.top && x.top+x.height/2<=y.bottom;})(%s)" % json.dumps(box("R2")))
-        shown = br.js("(function(){var e=document.querySelector(%s); return e ? e.value : null;})()" % json.dumps(panel("R2") + ' [data-f="route"]'))
-        return bool(ok) and inlane and shown == ed_rec(sb_(), "R2")["route"], {"moved": ok, "box in L10": inlane, "route shown, stored": (shown, ed_rec(sb_(), "R2")["route"])}
-    pp("E20 [14.9 s2] picking another home: the server holds it, the home box is drawn in the new lane, the route shown is the server's", e20)
-
-    def e21():
-        t0 = step_of(sb_(), "T15")
-        br.click_el(A + '[data-step="T15"]')
-        time.sleep(0.5)
-        row = '#insp [data-step-records] [data-rec-row="R5"]'
-        if not br.rect(row):
-            return False, "no Records list row for R5 in the step inspector"
-        pick(row + " [data-rec-write]", "creates")
-        w = wait_until(lambda: any(x["record"] == "R5" for x in step_of(sb_(), "T15")["writes"]), 6)
-        time.sleep(0.6)
-        br.click_el('#insp [data-step-records] [data-rec-row="R4"] [data-rec-read]')
-        r = wait_until(lambda: any(x["record"] == "R4" for x in step_of(sb_(), "T15")["reads"]), 6)
-        t1 = step_of(sb_(), "T15")
-        new = [x for x in t1["writes"] if x["record"] == "R5"]
-        others_same = [x for x in t1["writes"] if x["record"] != "R5"] == t0["writes"] and [x for x in t1["reads"] if x["record"] != "R4"] == t0["reads"]
-        line = wait_until(lambda: br.js("!!document.querySelector('[data-board=\"after\"] [data-link-kind=\"write\"][data-from=\"T15\"][data-record=\"R5\"]')"), 6)
-        return bool(w and r and new == [{"record": "R5", "verb": "creates", "field": "", "in": ""}] and others_same and line), {"write": new, "read added": r, "others byte identical": others_same, "write line": line}
-    pp("E21 [14.9 s2] in a step's Records list, creates adds one write (empty field and in) and its write line; ticking read adds the read; other entries untouched", e21)
-
-    def e22():
-        users = ed_users(sb_(), "R1")
-        br.click_el(box("R1"))
-        time.sleep(0.5)
-        if not br.rect(panel("R1") + ' [data-do="remove-record"]'):
-            return False, "no Remove record in R1's panel"
-        r0 = s.board()["rev"]
-        br.click_el(panel("R1") + ' [data-do="remove-record"]')
-        entry = wait_until(lambda: br.js("(function(){var e=document.querySelector('[data-press-entry][data-press-kind=\"record\"]'); return e ? e.textContent : null;})()"), 6)
-        same = s.board()["rev"] == r0 and ed_rec(sb_(), "R1") is not None
-        if entry:
-            br.click_el('[data-press-entry][data-press-kind="record"] [data-press]')
-        gone = wait_until(lambda: ed_rec(sb_(), "R1") is None, 6)
-        time.sleep(0.8)
-        left = br.js("document.querySelectorAll('[data-board=\"after\"] [data-record=\"R1\"]').length")
-        return bool(entry and "Order" in entry and str(len(users)) in entry and same and gone and left == 0), {"entry": entry, "users": len(users), "unchanged until the press": same, "gone": gone, "boxes and lines left": left}
-    pp("E22 [14.9 C7] Remove record on a record in use: the press bar names it and its step count; nothing changes until the press; then its box and lines are gone", e22)
-
-    def e23():
-        sel = box("R4")
-        br.click_el(sel, dbl=True)
-        time.sleep(0.5)
-        br.select_all()
-        br.type("Delivery")
-        br.key("Enter")
-        time.sleep(1.5)
-        st, err = post(s, [{"op": "set", "id": "R4", "field": "name", "value": "Delivery"}])
-        sentence = (err or {}).get("error") if isinstance(err, dict) else None
-        text = br.js("document.body.innerText") or ""
-        label = br.js("(document.querySelector(%s)||{}).textContent" % json.dumps(sel)) or ""
-        return bool(st == 400 and sentence and sentence in text and "Payment" in label and ed_rec(sb_(), "R4")["name"] == "Payment"), {"server": (st, sentence), "box": label[:40], "sentence on the page": bool(sentence and sentence in text)}
-    pp("E23 [14.9 s2] a refused rename (a name already taken) shows the server's error sentence, and the box keeps the old name", e23)
-
-    def e25():
-        out = {}
-        undo = lambda: br.click_el("#undo-btn")  # noqa: E731
-        if not br.rect("#undo-btn"):
-            return False, "no #undo-btn"
-        br.click_el(box("R4"), dbl=True)
-        time.sleep(0.4)
-        br.select_all()
-        br.type("Payment slip")
-        br.key("Enter")
-        wait_until(lambda: ed_rec(sb_(), "R4")["name"] == "Payment slip", 6)
-        undo()
-        out["rename"] = bool(wait_until(lambda: ed_rec(sb_(), "R4")["name"] == "Payment", 6))
-        r2 = ed_rec(sb_(), "R2")
-        br.click_el(box("R2"))
-        time.sleep(0.5)
-        pick(panel("R2") + ' [data-f="born_in"]', "L9")
-        wait_until(lambda: ed_rec(sb_(), "R2")["born_in"] == "L9", 6)
-        time.sleep(0.5)
-        undo()
-        out["home and route"] = bool(wait_until(lambda: (ed_rec(sb_(), "R2")["born_in"], ed_rec(sb_(), "R2")["route"]) == (r2["born_in"], r2["route"]), 6))
-        n0 = len(sb_()["records"])
-        br.click_el('#add-capsule [data-add="record"]')
-        time.sleep(0.5)
-        br.click_el('#insp [data-f="name"]')
-        br.type("Spare slip")
-        pick('#insp [data-f="born_in"]', "L11")
-        br.click_el('#insp [data-f="name"]')
-        br.key("Enter")
-        wait_until(lambda: len(sb_()["records"]) == n0 + 1, 6)
-        time.sleep(0.5)
-        undo()
-        out["add"] = bool(wait_until(lambda: len(sb_()["records"]) == n0, 6))
-        nb = post(s, [{"op": "add-record", "fields": {"name": "Unused slip", "born_in": "L11"}}])[1]
-        time.sleep(1.5)
-        rid = next((r["id"] for r in sb_()["records"] if r["name"] == "Unused slip"), None)
-        br.click_el(box("R4"), dbl=True)          # an edit of the page's own, so the stack is not empty before the removal
-        time.sleep(0.4)
-        br.select_all()
-        br.type("Payment 2")
-        br.key("Enter")
-        wait_until(lambda: ed_rec(sb_(), "R4")["name"] == "Payment 2", 6)
-        en = br.js("!document.querySelector('#undo-btn').disabled")
-        br.click_el(box(rid))
-        time.sleep(0.5)
-        br.click_el(panel(rid) + ' [data-do="remove-record"]')
-        wait_until(lambda: ed_rec(sb_(), rid) is None, 6)
-        out["disabled after a removal"] = bool(en) and bool(wait_until(lambda: br.js("document.querySelector('#undo-btn').disabled"), 4))
-        return all(out.values()), out
-    pp("E25 [14.9 s7] undo: a rename comes back; one undo restores both home and route; an added record goes; after a record removal #undo-btn is disabled", e25)
-
-    # ---- v5.5.1: the write handle (the prototype's teal dot, missing from the 14.x gap table) ----
-    def center(sel):
-        r = br.rect(sel, scroll=True)
-        return (r["x"], r["y"]) if r and r.get("w") else None
-
-    def free_sys_cell(lane):
-        """A cell of a system lane with no record box at its centre: the point to drop on, or None."""
-        return br.js("""(function(lane){var cs=document.querySelectorAll('[data-board="after"] [data-cell^="'+lane+'|"]');
-          for (var i=0;i<cs.length;i++){var c=cs[i]; c.scrollIntoView({block:'nearest',inline:'nearest'}); var r=c.getBoundingClientRect(), x=r.left+r.width/2, y=r.top+r.height/2,
-            e=document.elementFromPoint(x,y); if (e && !e.closest('.rbox,.card,.pill')) return {x:x, y:y, cell:c.getAttribute('data-cell')};}
-          return null;})(%s)""" % json.dumps(lane))
-
-    def e27():
-        b = sb_()
-        t = next((x for x in b["boards"]["after"]["steps"] if not any(w["record"] == "R4" for w in x["writes"]) and br.rect(A + '[data-step="%s"]' % x["id"])), None)
-        if not t:
-            return False, "no After step without a write of R4"
-        h = center(A + '.card[data-step="%s"] [data-wdot]' % t["id"])
-        if not h:
-            return False, "no write handle [data-wdot] on the card of %s" % t["id"]
-        to = center(box("R4"))
-        if not to:
-            return False, "no home box of R4"
-        n0 = len(b["boards"]["after"]["steps"])
-        lit = br.drag(h, to, mid=lambda: br.js("!!document.querySelector('[data-board=\"after\"] .rbox[data-record=\"R4\"].target')"))
-        w = wait_until(lambda: [x for x in step_of(sb_(), t["id"])["writes"] if x["record"] == "R4"], 6)
-        others = [x for x in step_of(sb_(), t["id"])["writes"] if x["record"] != "R4"] == t["writes"]
-        line = wait_until(lambda: br.js("!!document.querySelector('[data-board=\"after\"] [data-link-kind=\"write\"][data-from=\"%s\"][data-record=\"R4\"]')" % t["id"]), 6)
-        # the blue dot still makes a step on a person cell, as before
-        c = br.js("""(function(){var cs=document.querySelectorAll('[data-board="after"] [data-cell^="L1|"]'); for (var i=0;i<cs.length;i++){var r=cs[i].getBoundingClientRect(),
-          x=r.left+r.width/2, y=r.top+r.height/2, e=document.elementFromPoint(x,y); if (e && !e.closest('.card,.pill,.rbox')) return {x:x,y:y};} return null;})()""")
-        d = center(A + '.card[data-step="%s"] .dot:not([data-wdot])' % t["id"])
-        added = False
-        if c and d:
-            br.drag(d, (c["x"], c["y"]))
-            added = wait_until(lambda: len(sb_()["boards"]["after"]["steps"]) == n0 + 1, 6)
-            br.key("Escape")
-            time.sleep(0.5)
-        return bool(w and w == [{"record": "R4", "verb": "creates", "field": "", "in": ""}] and others and line and lit and added), {
-            "step": t["id"], "write": w, "others untouched": others, "write line": line, "box lit while over it": lit, "blue dot still adds a step": added}
-    pp("E27 [v5.5.1] a real mouse drags a card's write handle onto a record box: the box lights, the server's step gains that write (creates, empty field and in, as the Records list sends), its line is drawn; the blue dot on a person cell still adds a step", e27)
-
-    def e28():
-        b = sb_()
-        t = b["boards"]["after"]["steps"][0]
-        h = center(A + '.card[data-step="%s"] [data-wdot]' % t["id"])
-        cell = free_sys_cell("L11")
-        if not h or not cell:
-            return False, {"handle": h, "free cell in L11": cell}
-        n0 = len(b["records"])
-        br.drag(h, (cell["x"], cell["y"]))
-        opened = wait_until(lambda: br.js("!!document.querySelector('#insp [data-panel=\"newrec\"]')"), 4)
-        home = br.js("(function(){var e=document.querySelector('#insp [data-panel=\"newrec\"] [data-f=\"born_in\"]'); return e ? e.value : null;})()")
-        if not opened:
-            return False, "no new record panel after a drop on an empty L11 cell"
-        br.click_el('#insp [data-panel="newrec"] [data-f="name"]')
-        br.type("Packing list")
-        br.key("Enter")
-        r = wait_until(lambda: next((x for x in sb_()["records"] if x["name"] == "Packing list"), None), 6)
-        w = r and wait_until(lambda: [x for x in step_of(sb_(), t["id"])["writes"] if x["record"] == r["id"]], 6)
-        return bool(r and r["born_in"] == "L11" and home == "L11" and len(sb_()["records"]) == n0 + 1 and w), {"panel home": home, "record": r, "write": w}
-    pp("E28 [v5.5.1] dropping the write handle on an empty cell of a system lane opens + Record with that lane as its home; Enter creates the record there and the step writes it", e28)
-
-    def e24():
-        run([STUDIO_PY, "lock", "--dir", D, "after"], env=env)
-        time.sleep(1)
-        br.reload(ready="document.querySelector('[data-board=\"after\"] [data-step]')")
-        br.click_el(box("R4"))
-        time.sleep(0.5)
-        pc = br.js("(function(p){var e=document.querySelector(p); if(!e) return null; return Array.prototype.map.call(e.querySelectorAll('[data-f], [data-do]'),function(x){return x.disabled;});})(%s)" % json.dumps(panel("R4")))
-        br.click_el(A + '[data-step="T17"]')
-        time.sleep(0.5)
-        rc = br.js("Array.prototype.map.call(document.querySelectorAll('#insp [data-step-records] [data-rec-write], #insp [data-step-records] [data-rec-read]'),function(x){return x.disabled;})") or []
-        add = br.js("(function(){var b=document.querySelector('#add-capsule [data-add=\"record\"]'); return b ? b.disabled : null;})()")
-        return bool(pc) and all(pc) and bool(rc) and all(rc) and add is True, {"record panel disabled": pc, "Records list disabled": rc[:4], "+ Record disabled": add}
-    pp("E24 [14.9] with the After locked the record panel, the step's Records list and + Record are disabled", e24)
-
-    def e29():
-        t = sb_()["boards"]["after"]["steps"][1]
-        h = center(A + '.card[data-step="%s"] [data-wdot]' % t["id"])
-        to = center(box("R4"))
-        bj = md5(os.path.join(D, "board.json"))
-        if h and to:
-            br.drag(h, to)
-            time.sleep(1.2)
-        return md5(os.path.join(D, "board.json")) == bj, {"handle shown": bool(h), "board unchanged": md5(os.path.join(D, "board.json")) == bj}
-    pp("E29 [v5.5.1] with the After locked a write handle drag onto a record box changes nothing (board.json byte identical)", e29)
-    s.stop()
-
-    def e26():
-        Dn, sn = serve(ed_board("no-vault", locked={"before": True, "after": False}), "live-nv")
-        try:
-            st, page = sn.req("GET", "/?key=%s" % sn.key, key=None)
-            homes = (sn.req("GET", "/api/board")[1].get("record_edit") or {}).get("homes")
-            br.goto("http://127.0.0.1:%d/?key=%s#after" % (sn.port, sn.key), ready="document.querySelector('[data-board=\"after\"] [data-step]')")
-            br.click_el(box("R1"))
-            time.sleep(0.6)
-            got = br.js("""(function(p){var e=document.querySelector(p); if(!e) return null; var h=e.querySelector('[data-f="born_in"]');
-              return [!!e.querySelector('[data-f="name"]'), h ? Array.prototype.map.call(h.options,function(o){return o.value;}) : null,
-                      e.querySelectorAll('[data-goto]').length, !!e.querySelector('[data-do="remove-record"]'), !!e.querySelector('[data-f="route"]')];})(%s)""" % json.dumps(panel("R1")))
-        finally:
-            sn.stop()
-        src_ok = st == 200 and 'data-f="route"' not in page and "data-f=\\\"route\\\"" not in page and not vault_leaks(page)
-        return bool(src_ok and got and got[0] and got[1] == homes and got[2] > 0 and got[3] and not got[4]), {"source clean": src_ok, "panel": got, "homes": homes}
-    pp("E26 [14.9 s5] without a vault the page has no route control and no vault word; the record panel offers Name, Lives in (the server's homes), used by and Remove record", e26)
 
 
 class _OnlyDone(Exception):
@@ -2796,23 +837,12 @@ class _OnlyDone(Exception):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--keep", action="store_true")
-    ap.add_argument("--only", choices=["pp", "editor"], help="pp: only the contract 14 prototype parity checks (PP-01 to PP-62); editor: only the record editor checks (E1 to E26)")
     args = ap.parse_args()
     tmp = tempfile.mkdtemp(prefix="sop-studio-accept-")
-    servers = []
     chrome_procs = []
     have_chrome = os.path.exists(CHROME)
     try:
         boards = {k: fixture_board(os.path.join(FX, "boards", "%s.board.json" % k)) for k in ("main", "no-vault", "lim", "lim-r2")}
-        if args.only == "pp":
-            with section("PP prototype parity"):
-                pp_part(tmp, boards, servers, chrome_procs)
-            raise _OnlyDone()
-        if args.only == "editor":
-            with section("E record editor"):
-                editor_part(tmp, boards, servers, chrome_procs)
-            raise _OnlyDone()
-
         # A. fixtures and the schema --------------------------------------------------------------
         with section("A schema"):
             schema = load(SCHEMA)
@@ -3133,27 +1163,16 @@ def main():
                 ("set a link's via", [{"op": "set", "id": "K2", "field": "via", "value": "公司群"}]),
                 ("move a card within its own lane", [{"op": "move", "id": "T3", "lane": "L2", "stage": "S4", "slot": 1}])]
             for label, ops in ok_cases:
-                st_, res, mutated = apply_ops(base, ops, "standin")
-                check("6c [U48, O6] the stand-in may %s" % label, st_ == "ok" and not mutated, (st_, res))
-            no_cases = [
-                ("set a lane's name (it changes R)", [{"op": "set", "id": "L2", "field": "name", "value": "Mei Ling"}], base),
-                ("move a card to another lane (it changes R)", [{"op": "move", "id": "T3", "lane": "L3", "stage": "S3", "slot": 0}], base),
-                ("remove a step", [{"op": "remove", "id": "T4"}], base),
-                ("add a step", [{"op": "add-step", "board": "after", "lane": "L2", "stage": "S3", "after": None, "fields": {"text": "x"}}], base),
-                ("link two steps", [{"op": "link", "board": "after", "from": "T4", "to": "T3", "via": "", "kind": "rework"}], base),
-                ("reorder lanes", [{"op": "reorder", "board": "after", "what": "lanes", "order": ["L2", "L1", "L3", "L4", "L6"]}], base),
-                ("set a field outside the text fields (A)", [{"op": "set", "id": "T3", "field": "A", "value": "Mei"}], base),
-                ("set class (13.16 item 5)", [{"op": "set", "id": "T3", "field": "class", "value": ["money"]}], base),
-                ("lock a board (13.15)", [{"op": "lock", "board": "after", "value": True}], base),
-                ("set anything at stage 5", [{"op": "set", "id": "T3", "field": "text", "value": "x"}], _with(base, stage=5)),
-                ("set anything on a locked board", [{"op": "set", "id": "T1", "field": "text", "value": "x"}], _with(base, lock_before=True))]
-            for label, ops, b in no_cases:
-                st_, kind, payload = apply_ops(b, ops, "standin")
-                check("6d [contract 3, 13.7, 13.14, O6] the stand-in may not %s: OpRefused standin-refused" % label,
-                      st_ == "refused" and kind == "standin-refused", (st_, kind, payload))
+                st_, res, mutated = apply_ops(base, ops, "owner")
+                check("6c the owner may %s" % label, st_ == "ok" and not mutated, (st_, res))
+            st_, kind, payload = apply_ops(base, ok_cases[0][1], "standin")
+            check("6d [v5.6.0] the stand-in actor is gone: apply_ops refuses actor standin as invalid",
+                  st_ == "refused" and kind == "invalid", (st_, kind, payload))
+            st_, kind, payload = apply_ops(base, [{"op": "reply", "id": "m1", "text": "hi"}], "session")
+            check("6d2b [v5.6.0] the reply op is gone: refused as an unknown op", st_ == "refused" and kind == "invalid", (st_, kind, payload))
             st_, res, _ = apply_ops(base, [{"op": "set", "id": "T3", "field": "class", "value": ["money"]}], "owner")
             check("6d2 [13.16 item 5] the owner may set class as an array", st_ == "ok" and step_of(res[0], "T3")["class"] == ["money"], (st_, res))
-            for actor in ("owner", "standin"):
+            for actor in ("owner",):
                 st_, kind, payload = apply_ops(base, [{"op": "lock", "board": "before", "value": True}], actor)
                 check("6o [13.15] the lock op is the session's only: %s is refused" % actor, st_ == "refused", (st_, kind))
             st_, res, _ = apply_ops(base, [{"op": "lock", "board": "before", "value": True}], "session")
@@ -3181,7 +1200,7 @@ def main():
             st_, kind, payload = apply_ops(base, [{"op": "remove", "id": "T3"}, {"op": "remove", "id": "T4"}], "session")
             check("6s [section 3, 13.14] two step removals in one call: OpRefused needs-press with their ids",
                   st_ == "refused" and kind == "needs-press" and sorted((payload or {}).get("ids") or []) == ["T3", "T4"], (st_, kind, payload))
-            for actor in ("session", "owner", "standin"):
+            for actor in ("session", "owner"):
                 st_, kind, payload = apply_ops(base, [{"op": "remove", "id": "T3"}, {"op": "remove", "id": "T4"},
                                                       {"op": "set", "id": "T3", "field": "done", "value": "x"}], actor)
                 check("6v [13.30 W3 a] two step removals plus another op (%s): refused whole, invalid, send the removals on their own" % actor,
@@ -3227,7 +1246,7 @@ def main():
             for field, value in lists.items():
                 st_, res, _ = apply_ops(b0, [{"op": "set", "id": "meta", "field": field, "value": value}], "session")
                 check("13.21a the session sets meta %s as a whole value" % field, st_ == "ok" and res[0][field] == value, (st_, res if st_ != "ok" else ""))
-                for actor in ("owner", "standin"):
+                for actor in ("owner",):
                     st_, kind, _ = apply_ops(b0, [{"op": "set", "id": "meta", "field": field, "value": value}], actor)
                     check("13.21a %s may not set meta %s" % (actor, field), st_ == "refused", (st_, kind))
             gaps = [{"id": "G1", "what": "DO 号码跳号, 没人对", "noticed": "客户自己说没收到货"}]
@@ -3237,13 +1256,11 @@ def main():
             check("13.21a gaps are set while the Before is open", st_ == "ok" and res[0]["gaps"] == gaps, (st_, res if st_ != "ok" else ""))
             st_, res, _ = apply_ops(b0, [{"op": "set", "id": "meta", "field": "stage", "value": 5}], "session")
             check("13.21b the session sets meta.stage (the stage in progress)", st_ == "ok" and res[0]["meta"]["stage"] == 5, (st_, res if st_ != "ok" else ""))
-            for actor in ("owner", "standin"):
+            for actor in ("owner",):
                 st_, kind, _ = apply_ops(b0, [{"op": "set", "id": "meta", "field": "stage", "value": 5}], actor)
                 check("13.21b %s may not set meta.stage" % actor, st_ == "refused", (st_, kind))
             st_, kind, _ = apply_ops(b0, [{"op": "set", "id": "meta", "field": "stage", "value": 9}], "session")
             check("13.21b meta.stage outside 3 to 7 is refused", st_ == "refused", (st_, kind))
-            st_, kind, _ = apply_ops(_with(b0, stage=5), [{"op": "set", "id": "T3", "field": "text", "value": "x"}], "standin")
-            check("13.21b the stand-in is refused while meta.stage is 5", st_ == "refused" and kind == "standin-refused", (st_, kind))
             # seed-after: once, on an empty After, session only
             e = copy.deepcopy(b0)
             e["boards"]["after"].update(steps=[], links=[], stages=[], lanes=[l for l in e["boards"]["after"]["lanes"] if l["kind"] == "system"],
@@ -3267,7 +1284,7 @@ def main():
             if sb is not None:
                 st_, kind, _ = apply_ops(sb, [{"op": "seed-after"}], "session")
                 check("13.21c seed-after runs once: on a non-empty After it is refused", st_ == "refused", (st_, kind))
-            for actor in ("owner", "standin"):
+            for actor in ("owner",):
                 st_, kind, _ = apply_ops(e, [{"op": "seed-after"}], actor)
                 check("13.21c %s may not seed the After" % actor, st_ == "refused", (st_, kind))
             # a lane's role: both boards, allowed while the Before is locked; its name is not
@@ -3279,567 +1296,48 @@ def main():
             st_, kind, _ = apply_ops(b0, [{"op": "set", "id": "L3", "field": "role", "value": "manager"}], "owner")
             check("13.21d the page never sets a role (read from Company role)", st_ == "refused", (st_, kind))
 
-        with section("13.21 hook command"):
+        with section("13.21 hooks retired"):
             sk = read(os.path.join(SKILL, "SKILL.md"))
             fm = sk.split("\n---", 1)[0]
-            line = ('for d in "$HOME/.claude/skills/breakthrough-sop-builder" "$CLAUDE_PROJECT_DIR/.claude/skills/breakthrough-sop-builder"; '
-                    'do [ -f "$d/studio/hooks/stop_listen.py" ] && exec python3 "$d/studio/hooks/stop_listen.py"; done; echo \'{}\'')
-            got = [ln.strip() for ln in fm.split("\n") if "stop_listen.py" in ln]
-            check("13.21e SKILL.md's frontmatter Stop hook command is exactly the 13.21 item 1 line, timeout 960", got == [line] and "timeout: 960" in fm, got)
-            empty_home, empty_proj = os.path.join(tmp, "hook-home"), os.path.join(tmp, "hook-proj")
-            os.makedirs(empty_home, exist_ok=True)
-            os.makedirs(empty_proj, exist_ok=True)
-            p_ = subprocess.run(["/bin/sh", "-c", line], capture_output=True, text=True, timeout=30, input="{}",
-                                env={"HOME": empty_home, "CLAUDE_PROJECT_DIR": empty_proj, "PATH": os.environ.get("PATH", "")})
-            check("13.21e with neither skill path present the command prints {} and exits 0", p_.returncode == 0 and p_.stdout.strip() == "{}", (p_.returncode, p_.stdout, p_.stderr))
+            check("13.21e [v5.6.0] SKILL.md's frontmatter carries no hooks (the canvas has no live link)",
+                  "hooks:" not in fm and "stop_listen" not in fm and "turn_start" not in fm, fm[-300:])
+            for name in ("stop_listen.py", "turn_start.py"):
+                p_ = subprocess.run([sys.executable, os.path.join(SKILL, "studio", "hooks", name)], capture_output=True, text=True, timeout=30, input="{}")
+                check("13.21f [v5.6.0] the retired hook file %s is a stub: prints {} and exits 0 (an old Codex hooks.json keeps working)" % name,
+                      p_.returncode == 0 and p_.stdout.strip() == "{}" and not p_.stderr, (p_.returncode, p_.stdout, p_.stderr))
 
-        # server, queue, operations over HTTP, locks, studio.py ---------------------------------------
-        bindir = fake_bin(tmp)
-        reply_spec = os.path.join(tmp, "standin-reply.json")
-        probe_file = os.path.join(tmp, "standin-probe.jsonl")
-        env = dict(os.environ)
-        for k in ("SOP_STUDIO_STANDIN", "CLAUDECODE"):
-            env.pop(k, None)
-        env.update({"PATH": bindir + os.pathsep + env.get("PATH", ""), "SOP_STUDIO_STANDIN_AFTER_SECONDS": "1",
-                    "FAKE_STANDIN_REPLY": reply_spec, "FAKE_STANDIN_PROBE": probe_file})
-        live_root = os.path.join(tmp, "live-vault", "00_Inbox")
-        D = make_folder(live_root, fixture_board(os.path.join(FX, "rules", "BASE.vault.json")))
-        srv = Server(D, env)
-        servers.append(srv)
-        started = False
-        with section("4 server start"):
-            rc, last = srv.start()
-            started = True
-            check("4a studio.py start exits 0 and its last line is the URL with the key", rc == 0 and last.startswith("http://127.0.0.1:%d/" % srv.port) and srv.key in last, last)
-            check("4b the port is from 8850 up, never 8840 (this harness)", srv.port >= PORT_BASE and srv.port != NEVER_PORT, srv.port)
-            info = load(os.path.join(D, ".studio", "studio.json"))
-            check("4c .studio/studio.json carries port, pid, started, harness; the key file is 0600",
-                  {"port", "pid", "started", "harness"} <= set(info) and (os.stat(os.path.join(D, ".studio", "key")).st_mode & 0o777) == 0o600, info)
-        if started:
-            with section("4 server refusals"):
-                st, _ = srv.req("GET", "/api/board", key=None)
-                check("4d no key: 403", st == 403, st)
-                st, _ = srv.req("GET", "/api/board", key="abc")
-                check("4e a short key: 403", st == 403, st)
-                st, _ = srv.req("GET", "/api/board", key=srv.key[:-1] + ("x" if srv.key[-1] != "x" else "y"))
-                check("4f a wrong key of full length: 403", st == 403, st)
-                st, d0 = srv.req("GET", "/api/board")
-                check("4g [13.16 item 4] with the key: 200 and {board, rev, findings, listening, printed, standin, pending_press}", st == 200 and isinstance(d0, dict)
-                      and {"board", "rev", "findings", "listening", "printed", "standin", "pending_press"} <= set(d0), d0 if st != 200 else sorted(d0))
-                rev0 = d0["rev"]
-                st, page = srv.req("GET", "/?key=%s" % srv.key, key=None)
-                check("4h GET /?key= serves the page once with the key in the query (13.6)", st == 200 and isinstance(page, str) and "<html" in page.lower(), st)
-                st, _ = srv.req("POST", "/api/ops", raw=b'{"rev": %d, "ops": [' % rev0 + b"x" * (600 * 1024) + b"]}")
-                check("4i a body over 512 KB: 413", st == 413, st)
-                st, _ = srv.req("POST", "/api/ops", raw=b'{"rev": 0, "ops": [{"op": "set", "id": "T3"')
-                check("4j a broken body (cut off half way): refused 4xx", 400 <= st < 500, st)
-                st, _ = srv.req("POST", "/api/ops", body={"rev": rev0})
-                check("4k a half body (no ops): refused 4xx", 400 <= st < 500, st)
-                st, _ = srv.req("POST", "/api/ops", raw=b"rev=0&ops=1", ctype="application/x-www-form-urlencoded")
-                check("4l not JSON: refused 4xx", 400 <= st < 500, st)
-                check("4m none of the refused bodies moved the board", srv.board()["rev"] == rev0)
-                lsof = shutil.which("lsof")
-                if lsof:
-                    p = subprocess.run([lsof, "-nP", "-a", "-p", str(srv.pid), "-iTCP", "-sTCP:LISTEN"], capture_output=True, text=True)
-                    addrs = re.findall(r"TCP (\S+) \(LISTEN\)", p.stdout)
-                    check("4n the server listens on 127.0.0.1 only", addrs and all(a.startswith("127.0.0.1:") for a in addrs), addrs)
-                else:
-                    check("4n lsof not found: loopback-only check SKIPPED (not passed)", True)
-                logs = ""
-                for dp, dn, fn in os.walk(os.path.join(D, ".studio")):
-                    for f in fn:
-                        if f != "key":
-                            with contextlib.suppress(Exception):
-                                logs += read(os.path.join(dp, f))
-                check("4o the key appears in no file under .studio but its own (the log masks it)", srv.key not in logs)
+        # the session's verbs, through sopboard.py in its own process ------------------------------------
+        D = make_folder(os.path.join(tmp, "cli-vault", "00_Inbox"), fixture_board(os.path.join(FX, "rules", "BASE.vault.json")))
+        with section("13.18 history across processes"):
+            rold = load(os.path.join(D, "board.json"))["rev"]
+            rc, out = run([SOPBOARD, "apply", D, json.dumps([{"op": "set", "id": "T4", "field": "done", "value": "会话先改"}])])
+            hist = load(os.path.join(D, "board.json")).get("history") or []
+            check("6u [13.18] the board carries its own history: {rev, actor, fields} per accepted call, the session's last",
+                  rc == 0 and hist and hist[-1].get("actor") == "session" and "T4.done" in (hist[-1].get("fields") or []) and len(hist) <= 500
+                  and hist[-1].get("rev") == rold + 1, (out[-200:], hist[-2:]))
 
-            with section("6 operations over HTTP"):
-                rev0 = srv.board()["rev"]
-                st, r1 = srv.req("POST", "/api/ops", body={"rev": rev0, "ops": [{"op": "set", "id": "T3", "field": "text", "value": "第一次改"}]})
-                st2, r2 = srv.req("POST", "/api/ops", body={"rev": rev0, "ops": [{"op": "set", "id": "T4", "field": "done", "value": "第二张卡"}]})
-                b = srv.board()
-                check("6h two edits to different cards from one revision both land", st == 200 and st2 == 200
-                      and step_of(b["board"], "T3")["text"] == "第一次改" and step_of(b["board"], "T4")["done"] == "第二张卡", (st, r1, st2, r2))
-                check("6i every accepted call moves rev by one and returns {rev, findings, changed}", isinstance(r2, dict) and {"rev", "findings", "changed"} <= set(r2) and b["rev"] == rev0 + 2, r2)
-                st, r3 = srv.req("POST", "/api/ops", body={"rev": rev0, "ops": [{"op": "set", "id": "T3", "field": "text", "value": "第三次改"}]})
-                conf = (r3 or {}).get("conflict") if isinstance(r3, dict) else None
-                check("6j the same field from the older revision: 409 with {conflict: [{id, field, current}]}",
-                      st == 409 and conf and conf[0].get("id") == "T3" and conf[0].get("field") == "text" and conf[0].get("current") == "第一次改", (st, r3))
-                check("6k the refused edit changed nothing", step_of(srv.board()["board"], "T3")["text"] == "第一次改")
-                # removing two steps waits for the owner's press
-                b = srv.board()
-                ids0 = {s["id"] for s in b["board"]["boards"]["after"]["steps"]}
-                for txt in ("要删的一", "要删的二"):
-                    srv.req("POST", "/api/ops", body={"rev": srv.board()["rev"], "ops": [{"op": "add-step", "board": "after", "lane": "L4", "stage": "S4", "after": None,
-                                                                                          "fields": {"text": txt, "A": "Tan", "done": "x"}}]})
-                b = srv.board()
-                new = sorted({s["id"] for s in b["board"]["boards"]["after"]["steps"]} - ids0)
-                rc, out = run([STUDIO_PY, "apply", "--dir", D, "--rev", str(b["rev"]), json.dumps([{"op": "remove", "id": i} for i in new])], env=env)
-                b = srv.board()
-                pend = [x for x in b.get("pending_press") or [] if sorted(x.get("ids") or []) == new]
-                check("6l [13.14 item 5] removing two steps in one call waits: both still on the board, one pending_press entry naming them",
-                      len(new) == 2 and all(step_of(b["board"], i) for i in new) and len(pend) == 1 and pend[0].get("op") == "remove", (out[-200:], b.get("pending_press")))
-                st, _ = srv.req("POST", "/api/press", body={"id": pend[0]["id"] if pend else "none"})
-                b = srv.board()
-                check("6m the owner's press (POST /api/press {id}) removes them and clears the entry", st == 200 and not any(step_of(b["board"], i) for i in new)
-                      and not [x for x in b.get("pending_press") or [] if sorted(x.get("ids") or []) == new], st)
-                ids1 = {s_["id"] for s_ in srv.board()["board"]["boards"]["after"]["steps"]}
-                for txt in ("页面要删的一", "页面要删的二"):
-                    srv.req("POST", "/api/ops", body={"rev": srv.board()["rev"], "ops": [{"op": "add-step", "board": "after", "lane": "L4", "stage": "S4", "after": None,
-                                                                                          "fields": {"text": txt, "A": "Tan", "done": "x"}}]})
-                two = sorted({s_["id"] for s_ in srv.board()["board"]["boards"]["after"]["steps"]} - ids1)
-                st, r = srv.req("POST", "/api/ops", body={"rev": srv.board()["rev"], "ops": [{"op": "remove", "id": x} for x in two]})
-                check("6m2 [13.14 item 1] two removals from the page's own call also wait: 202", st == 202 and len(two) == 2
-                      and all(step_of(srv.board()["board"], x) for x in two), (st, r))
-                pend = [x for x in srv.board().get("pending_press") or [] if sorted(x.get("ids") or []) == two]
-                st, r = srv.req("POST", "/api/press", body={"id": pend[0]["id"] if pend else "none"})
-                bb_ = srv.board()["board"]
-                check("6m3 [13.22 item 1, F4 must-fix 1] the owner's press removes both steps", st == 200 and pend and not any(step_of(bb_, x) for x in two), (st, r))
-                ids2 = {s_["id"] for s_ in srv.board()["board"]["boards"]["after"]["steps"]}
-                for txt in ("先删一张", "按了才删"):
-                    srv.req("POST", "/api/ops", body={"rev": srv.board()["rev"], "ops": [{"op": "add-step", "board": "after", "lane": "L4", "stage": "S4", "after": None,
-                                                                                          "fields": {"text": txt, "A": "Tan", "done": "x"}}]})
-                two = sorted({s_["id"] for s_ in srv.board()["board"]["boards"]["after"]["steps"]} - ids2)
-                srv.req("POST", "/api/ops", body={"rev": srv.board()["rev"], "ops": [{"op": "remove", "id": x} for x in two]})
-                pend = [x for x in srv.board().get("pending_press") or [] if sorted(x.get("ids") or []) == two]
-                st1, _ = srv.req("POST", "/api/ops", body={"rev": srv.board()["rev"], "ops": [{"op": "remove", "id": two[0]}]}) if len(two) == 2 else (0, None)
-                st, r = srv.req("POST", "/api/press", body={"id": pend[0]["id"] if pend else "none"})
-                bb_ = srv.board()
-                check("6o [13.30 W2 d] a press whose ids are partly gone removes the rest, drops the entry and says which were already gone",
-                      len(two) == 2 and pend and st1 == 200 and st == 200 and not any(step_of(bb_["board"], x) for x in two)
-                      and not [x for x in bb_.get("pending_press") or [] if x.get("id") == pend[0]["id"]]
-                      and (r or {}).get("gone") == [two[0]] and "already gone: %s" % two[0] in ((r or {}).get("message") or ""), (st1, st, r))
-                rev_n = srv.board()["rev"]
-                rc, out = run([STUDIO_PY, "apply", "--dir", D, "--rev", str(rev_n), json.dumps([{"op": "set", "id": "T4", "field": "text", "value": "会话改的"}])], env=env)
-                check("6n studio.py apply (actor session) lands and prints the new rev", rc == 0 and step_of(srv.board()["board"], "T4")["text"] == "会话改的"
-                      and "rev %d" % (rev_n + 1) in out, out[-300:])
-
-            with section("13.18 history across processes"):
-                rold = srv.board()["rev"]
-                rc, out = run([STUDIO_PY, "apply", "--dir", D, "--rev", str(rold), json.dumps([{"op": "set", "id": "T4", "field": "done", "value": "会话先改"}])], env=env)
-                st, r = srv.req("POST", "/api/ops", body={"rev": rold, "ops": [{"op": "set", "id": "T4", "field": "done", "value": "页面后改"}]})
-                check("6t [13.18] a session apply (its own process) then the page's edit of the same field from the older rev: 409",
-                      rc == 0 and st == 409 and step_of(srv.board()["board"], "T4")["done"] == "会话先改", (out[-150:], st, r))
-                hist = load(os.path.join(D, "board.json")).get("history") or []
-                check("6u [13.18] the board carries its own history: {rev, actor, fields} per accepted call, the session's last",
-                      hist and hist[-1].get("actor") == "session" and "T4.done" in (hist[-1].get("fields") or []) and len(hist) <= 500, hist[-2:])
-
-            with section("7 locks"):
-                r0 = srv.board()["rev"]
-                rc, out = run([STUDIO_PY, "lock", "--dir", D, "before"], env=env)
-                bj = load(os.path.join(D, "board.json"))
-                check("7a [13.15] studio.py lock before marks meta.locked.before through the lock op, and rev moves by one",
-                      rc == 0 and bj["meta"]["locked"]["before"] is True and bj["rev"] == r0 + 1, out[-200:])
-                st, r = srv.req("POST", "/api/ops", body={"rev": srv.board()["rev"], "ops": [{"op": "lock", "board": "after", "value": True}]})
-                check("7a2 [13.15] the page may not send the lock op", st >= 400 and srv.board()["board"]["meta"]["locked"]["after"] is False, (st, r))
-                st, r = srv.req("POST", "/api/ops", body={"rev": srv.board()["rev"], "ops": [{"op": "set", "id": "T1", "field": "text", "value": "x"}]})
-                check("7b the page's op on the locked Before: 423 {locked}", st == 423 and isinstance(r, dict) and "locked" in r, (st, r))
-                h = md5(os.path.join(D, "board.json"))
-                rc, out = run([STUDIO_PY, "apply", "--dir", D, "--rev", str(srv.board()["rev"]), json.dumps([{"op": "move", "id": "T1", "lane": "L2", "stage": "S2", "slot": 0}])], env=env)
-                check("7c the session's op on the locked Before is refused and writes nothing", rc != 0 and md5(os.path.join(D, "board.json")) == h, out[-200:])
-                st, r = srv.req("POST", "/api/ops", body={"rev": srv.board()["rev"], "ops": [{"op": "set", "id": "T3", "field": "done", "value": "后面还开着"}]})
-                check("7d the After stays open", st == 200, (st, r))
-                rc, out = run([STUDIO_PY, "unlock", "--dir", D, "before"], env=env)
-                st, r = srv.req("POST", "/api/ops", body={"rev": srv.board()["rev"], "ops": [{"op": "set", "id": "T1", "field": "done", "value": "开了"}]})
-                check("7e unlock: the Before takes ops again", rc == 0 and st == 200, (out[-200:], st))
-
-            with section("studio.py verbs"):
-                rc, out = run([STUDIO_PY, "tables", "--dir", D], env=env)
-                check("V1 studio.py tables writes the note's tables into draft.md", rc == 0 and "| # | Step | R | A | C | I | Done looks like | Read first |" in read(os.path.join(D, "draft.md")), out[-200:])
-                rc, out = run([STUDIO_PY, "status", "--dir", D], env=env)
-                check("V2 studio.py status exits 0 and says listening", rc == 0 and "listening" in out.lower(), out[-200:])
-                pid_before = load(os.path.join(D, ".studio", "studio.json"))["pid"]
-                rc, out = run([STUDIO_PY, "start", "--dir", D, "--print-only"], env=env)
-                lastl = out.strip().split("\n")[-1]
-                check("V3 [O1] start --print-only prints one command for the student's own Terminal and starts nothing",
-                      rc == 0 and "server.py" in lastl and D in lastl and load(os.path.join(D, ".studio", "studio.json"))["pid"] == pid_before, lastl)
-                senv = dict(env, SOP_STUDIO_STANDIN="1")
-                for verb in (["lock", "--dir", D, "after"], ["unlock", "--dir", D, "after"], ["tables", "--dir", D],
-                             ["apply", "--dir", D, "--rev", str(srv.board()["rev"]), json.dumps([{"op": "set", "id": "T3", "field": "text", "value": "x"}])],
-                             ["stop", "--dir", D]):
-                    hb, hd = md5(os.path.join(D, "board.json")), md5(os.path.join(D, "draft.md"))
-                    rc, out = run([STUDIO_PY] + verb, env=senv)
-                    alive = srv.req("GET", "/api/status")[0] == 200
-                    check("V4 [13.7] with SOP_STUDIO_STANDIN=1 studio.py %s is refused and changes nothing" % verb[0],
-                          rc != 0 and hb == md5(os.path.join(D, "board.json")) and hd == md5(os.path.join(D, "draft.md")) and alive, out[-200:])
-                alias = os.path.join(tmp, "alias-of-live")
-                if not os.path.lexists(alias):
-                    os.symlink(D, alias)
-                sj = load(os.path.join(D, ".studio", "studio.json"))
-                rc, out = run([STUDIO_PY, "status", "--dir", alias + "/"], env=env)
-                check("V8 [13.30 W2 c] studio.json holds the resolved folder, and status through another spelling of it (a link, a trailing slash) finds the running server",
-                      rc == 0 and os.path.realpath(D) in [str(x) for x in sj.values()] and re.search(r"(?i)not running|no studio|stopped", out) is None
-                      and str(sj.get("pid")) in out, out[-200:])
-
-            with section("13.22 stale pid"):
-                PD = make_folder(os.path.join(tmp, "stale-pid"), fixture_board(os.path.join(FX, "rules", "BASE.vault.json")))
-                os.makedirs(os.path.join(PD, ".studio"), exist_ok=True)
-                dump(os.path.join(PD, ".studio", "studio.json"), {"port": 1, "pid": os.getpid(), "started": "x", "harness": "claude"})
-                rc, out = run([STUDIO_PY, "status", "--dir", PD], env=env)
-                check("V6 [13.22 item 5, F4 must-fix 5] a studio.json whose pid is some other live program reads as not running",
-                      rc == 0 and re.search(r"(?i)not running|no studio|stopped", out) is not None, out[-200:])
-                psrv = Server(PD, env)
-                servers.append(psrv)
-                rc, last = psrv.start()
-                check("V7 [13.22 item 5] and start then starts a server of its own", rc == 0 and psrv.pid != os.getpid() and psrv.req("GET", "/api/status")[0] == 200, last)
-                psrv.stop()
-
-            with section("studio.py first start"):
-                FD = os.path.join(tmp, "fresh", "Fresh-Process-sop-draft")
-                os.makedirs(FD)
-                fsrv = Server(FD, env, mode="no-vault")
-                servers.append(fsrv)
-                rc, last = fsrv.start()
-                fb = load(os.path.join(FD, "board.json"))
-                check("V5 [13.14 item 7] first start with --mode makes board.json: valid, empty boards, meta.mode from --mode, stage 3, process from the folder name",
-                      rc == 0 and not validate(fb, load(SCHEMA)) and fb["meta"]["mode"] == "no-vault" and fb["meta"]["stage"] == 3
-                      and fb["meta"]["process"] and fb["meta"]["process"] in "Fresh-Process-sop-draft"
-                      and not fb["boards"]["before"]["steps"] and not fb["boards"]["after"]["steps"], (last, validate(fb, load(SCHEMA))[:3], fb.get("meta")))
-                fsrv.stop()
-
-            with section("5 queue and listening"):
-                quiet(D)
-                st, s = srv.req("GET", "/api/status")
-                check("5a [13.16 item 4] /api/status: {listening, since, harness, stage, locked, standin}; listening no with no heartbeat",
-                      st == 200 and {"listening", "since", "harness", "stage", "locked", "standin"} <= set(s) and s["listening"] == "no", s)
-                hb = os.path.join(D, ".studio", "heartbeat")
-                write(hb, "")
-                os.utime(hb, None)
-                check("5b a fresh heartbeat: listening yes", srv.req("GET", "/api/status")[1].get("listening") == "yes")
-                old = time.time() - 60
-                os.utime(hb, (old, old))
-                check("5c a heartbeat 60 s old: listening no", srv.req("GET", "/api/status")[1].get("listening") == "no")
-                # 13.22 item 2: busy is its own state
-                write(os.path.join(D, ".studio", "busy"), str(time.time()))
-                b1 = srv.req("GET", "/api/status")[1].get("listening")
-                quiet(D)
-                run([STUDIO_PY, "status", "--dir", D], env=env)
-                b2 = srv.req("GET", "/api/status")[1].get("listening")
-                quiet(D)
-                b3 = srv.req("GET", "/api/status")[1].get("listening")
-                check("5n [13.22 item 2] listening reads busy with a fresh .studio/busy or session activity under 2 minutes (a studio.py verb), no once both are old",
-                      (b1, b2, b3) == ("busy", "busy", "no") and os.path.exists(os.path.join(D, ".studio", "activity")), (b1, b2, b3))
-                old_busy = time.time() - 31 * 60
-                write(os.path.join(D, ".studio", "busy"), str(old_busy))
-                os.utime(os.path.join(D, ".studio", "busy"), (old_busy, old_busy))
-                check("5o [13.22 item 2] a busy file over 30 minutes old no longer counts", srv.req("GET", "/api/status")[1].get("listening") == "no")
-                quiet(D)
-                st, row = srv.req("POST", "/api/inbox", body={"text": "第一句"})
-                mid = row.get("id") if isinstance(row, dict) else None
-                check("5d POST /api/inbox writes a queued row", st == 200 and mid and row.get("state") == "queued"
-                      and os.path.isfile(os.path.join(D, ".studio", "queue", "%s.json" % mid)), row)
-                rc, out = run([STUDIO_PY, "inbox", "--dir", D], env=env)
-                check("5e studio.py inbox lists it and ends with the reply instruction", mid in out and out.strip().split("\n")[-1].startswith("answer each with studio.py reply"), out[-200:])
-                ps = [subprocess.Popen([sys.executable, STUDIO_PY, "wait", "--dir", D, "--seconds", "4"], stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, env=env) for _ in range(2)]
-                outs = [p.communicate(timeout=30)[0] for p in ps]
-                got = [o for o in outs if mid in o]
-                check("5f two waiters at once: exactly one gets the row; the other says nothing yet", len(got) == 1
-                      and any(o.strip().split("\n")[-1] == "nothing yet" for o in outs if mid not in o), outs)
-                check("5g the winner's last line says how to answer", got and got[0].strip().split("\n")[-1].startswith("answer it with studio.py reply"), got)
-                check("5h a live claim counts as listening (13.7)", srv.req("GET", "/api/status")[1].get("listening") == "yes")
-                os.utime(hb, None)
-                rc, out = run([STUDIO_PY, "reply", "--dir", D, mid, "第一个回答"], env=env)
-                rows = srv.req("GET", "/api/inbox?since=")[1]
-                me = next((r for r in rows if r["id"] == mid), {}) if isinstance(rows, list) else {}
-                check("5i reply marks it answered by session and says the Studio keeps listening", rc == 0 and me.get("state") == "answered"
-                      and me.get("by") == "session" and me.get("reply") == "第一个回答" and out.strip().split("\n")[-1].startswith("the Studio keeps listening"), (out[-200:], me))
-                rc, out = run([STUDIO_PY, "reply", "--dir", D, mid, "第二个回答"], env=env)
-                rows = srv.req("GET", "/api/inbox?since=")[1]
-                me = next((r for r in rows if r["id"] == mid), {})
-                chat = [json.loads(l) for l in read(os.path.join(D, ".studio", "chat.jsonl")).splitlines() if l.strip()]
-                check("5j a reply answers once: the second changes nothing, chat.jsonl holds one session reply",
-                      me.get("reply") == "第一个回答" and sum(1 for c in chat if c.get("id") == mid and c.get("by") == "session") == 1, (me, chat[-3:]))
-                lasts = []
-                for fresh in (True, False):
-                    st, row = srv.req("POST", "/api/inbox", body={"text": "心跳%s" % ("新" if fresh else "旧")})
-                    if fresh:
-                        os.utime(hb, None)
-                    else:
-                        old = time.time() - 60
-                        os.utime(hb, (old, old))
-                    rc, out = run([STUDIO_PY, "reply", "--dir", D, row["id"], "好"], env=env)
-                    lasts.append(out.strip().split("\n")[-1] if out.strip() else "")
-                check("5p [13.30 W2 e] reply's last line follows the heartbeat: fresh, the Studio keeps listening; stale, saved until the owner types",
-                      lasts == ["the Studio keeps listening after this turn", "saved; the session picks up page messages when the owner types"], lasts)
-                quiet(D)
-
-            # the Stop hook -------------------------------------------------------------------------
-            henv = dict(env, SOP_STUDIO_LISTEN_SECONDS="4")
-            vault_top = os.path.dirname(live_root)
-
-            def queue(text):
-                return srv.req("POST", "/api/inbox", body={"text": text})[1]["id"]
-
-            def answer(i):
-                run([STUDIO_PY, "reply", "--dir", D, i, "收到"], env=env)
-
-            with section("H stop hook guards"):
-                q1 = queue("守卫测试")
-                rc, out, el = hook(vault_top, dict(henv, SOP_STUDIO_STANDIN="1"))
-                check("H1 [6.3] SOP_STUDIO_STANDIN=1: exit 0, no output, at once; the row stays queued",
-                      rc == 0 and out == "" and el < 3 and os.path.isfile(os.path.join(D, ".studio", "queue", "%s.json" % q1)), (rc, out, el))
-                empty_dir = os.path.join(tmp, "nothing-here")
-                os.makedirs(empty_dir, exist_ok=True)
-                rc, out, el = hook(empty_dir, henv)
-                check("H2 no .studio/studio.json under cwd: exit 0, no output, at once", rc == 0 and out == "" and el < 3, (rc, out, el))
-                rc, out, el = hook(tmp, henv)
-                check("H3 [13.7] three levels down is not searched: exit 0, no output, at once", rc == 0 and out == "" and el < 3, (rc, out, el))
-                dead = subprocess.Popen([sys.executable, "-c", "pass"])
-                dead.wait()
-                fk = make_folder(os.path.join(tmp, "dead-pid"), fixture_board(os.path.join(FX, "rules", "BASE.vault.json")))
-                os.makedirs(os.path.join(fk, ".studio", "queue"), exist_ok=True)
-                dump(os.path.join(fk, ".studio", "studio.json"), {"port": 1, "pid": dead.pid, "started": "x", "harness": "claude"})
-                rc, out, el = hook(fk, henv)
-                check("H4 the server's pid is dead: exit 0, no output, at once", rc == 0 and out == "" and el < 3, (rc, out, el))
-                s7 = make_folder(os.path.join(tmp, "stage-7"), fixture_board(os.path.join(FX, "rules", "BASE.vault.json")), stage=7)
-                os.makedirs(os.path.join(s7, ".studio", "queue"), exist_ok=True)
-                dump(os.path.join(s7, ".studio", "studio.json"), {"port": 1, "pid": os.getpid(), "started": "x", "harness": "claude"})
-                rc, out, el = hook(s7, henv)
-                check("H5 the folder's stage is 7: exit 0, no output, at once", rc == 0 and out == "" and el < 3, (rc, out, el))
-
-            with section("H stop hook delivery"):
-                for label, cwd in (("cwd is the working folder", D), ("one level down (cwd/*-sop-draft/)", live_root),
-                                   ("two levels down (cwd/*/*-sop-draft/, the vault's Inbox)", vault_top)):
-                    i = q1 if label.startswith("cwd is") else queue("层级 " + label)
-                    rc, out, el = hook(cwd, henv)
-                    check("H6 [13.7] found when %s: one row delivered" % label, rc == 0 and block_id(out) == i, (out[:200], el))
-                    if block_id(out):
-                        answer(block_id(out))
-                i = queue("看形状")
-                rc, out, el = hook(D, henv)
-                d = json.loads(out) if out.startswith("{") else {}
-                reason = d.get("reason", "")
-                hhmm = r"\d{2}:\d{2}"
-                shape = (d.get("decision") == "block"
-                         and re.search(r"^SOP Studio page message %s, sent by the owner from the Studio page at %s\. This is not an error; the page reaches this session through the Stop hook\.$" % (re.escape(i), hhmm), reason, re.M)
-                         and '\nThe owner wrote: "看形状"\n' in reason
-                         and re.search(r'Answer it with: python3 "?\S*studio/studio\.py"? reply --dir "?(?:%s|%s)"? %s "<your answer>"\. If the owner also typed to you directly, answer both, and still reply to %s\.' % (re.escape(D), re.escape(os.path.realpath(D)), re.escape(i), re.escape(i)), reason))
-                check("H7 [6.3] block reason: the three lines, word for word", bool(shape), reason)
-                check("H8 the delivered row is claimed by atomic rename", os.path.isfile(os.path.join(D, ".studio", "queue", "%s.claimed.json" % i)))
-                answer(i)
-                long_text = "长" * 1499 + "尾" + "多" * 500
-                i = queue(long_text)
-                rc, out, el = hook(D, henv)
-                reason = json.loads(out).get("reason", "") if out.startswith("{") else ""
-                check("H9 a long message: the first 1,500 characters, then 'the rest: studio.py inbox <id>'",
-                      ("长" * 1499 + "尾") in reason and "多" not in reason and "the rest: studio.py inbox %s" % i in reason, reason[-200:])
-                answer(i)
-                a, b_ = queue("一样的话"), queue("一样的话")
-                r1 = hook(D, henv)[1]
-                answer(block_id(r1) or a)
-                r2 = hook(D, henv)[1]
-                answer(block_id(r2) or b_)
-                check("H10 never the same reason twice, even for the same words", r1 and r2 and r1 != r2 and {block_id(r1), block_id(r2)} == {a, b_}, (r1[:80], r2[:80]))
-                # a row that arrives while the hook waits is delivered; the hook keeps the heartbeat while it waits
-                p = subprocess.Popen([sys.executable, HOOK], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True,
-                                     env=dict(env, SOP_STUDIO_LISTEN_SECONDS="10"))
-                p.stdin.write(json.dumps({"cwd": D, "stop_hook_active": False, "hook_event_name": "Stop", "session_id": "accept"}))
-                p.stdin.close()
-                time.sleep(2.5)
-                hb_age = time.time() - os.stat(os.path.join(D, ".studio", "heartbeat")).st_mtime
-                lst = srv.req("GET", "/api/status")[1].get("listening")
-                check("H11 [6.3] while the hook waits it writes the heartbeat every 2 s, and the page reads listening yes", hb_age < 3 and lst == "yes", (hb_age, lst))
-                i = queue("等的时候来的")
-                out = p.stdout.read().strip()
-                p.wait(timeout=20)
-                check("H12 a row that arrives while the hook waits is delivered", block_id(out) == i, out[:200])
-                answer(i)
-                rc, out, el = hook(D, dict(env, SOP_STUDIO_LISTEN_SECONDS="3"), timeout=60)
-                check("H13 [O3] nothing comes: the hook waits SOP_STUDIO_LISTEN_SECONDS (900 by default), prints {} and exits 0",
-                      rc == 0 and out == "{}" and 2.5 <= el < 12, (rc, out, el))
-
-            with section("H strikes and ceiling"):
-                lj = os.path.join(D, ".studio", "listen.json")
-                a = queue("strike 一")
-                ra = hook(D, henv)[1]
-                b_ = queue("strike 二")
-                rb = hook(D, henv)[1]
-                c = queue("strike 三")
-                rc, rc_out, el = hook(D, henv)
-                st_ = load(lj)
-                check("H14 [6.3] strikes: a delivered message left unanswered twice: the third Stop exits clean and leaves the next row queued",
-                      block_id(ra) == a and block_id(rb) == b_ and block_id(rc_out) is None and el < 3 and st_.get("strikes", 0) >= 2
-                      and os.path.isfile(os.path.join(D, ".studio", "queue", "%s.json" % c)), (rc_out[:100], st_))
-                old = time.time() - 60
-                os.utime(os.path.join(D, ".studio", "heartbeat"), (old, old))
-                check("H15 [13.17 item 6] after the strike-out, listening stays yes while the unanswered claims' lease is live",
-                      srv.req("GET", "/api/status")[1].get("listening") == "yes")
-                answer(a)
-                answer(b_)
-                rd = hook(D, henv)[1]
-                check("H16 an answered delivery resets the strikes: the next Stop delivers again, strikes 0",
-                      block_id(rd) == c and load(lj).get("strikes") == 0, (rd[:100], load(lj)))
-                answer(c)
-                delivered = 0
-                for k in range(31):
-                    i = queue("链 %d" % k)
-                    out = hook(D, henv, active=(k > 0))[1]
-                    if block_id(out) == i:
-                        delivered += 1
-                        answer(i)
-                    else:
-                        break
-                check("H17 [6.3] the ceiling: 30 deliveries in one chain, then one clean exit", delivered == 30 and load(lj).get("chain") == 30, (delivered, load(lj)))
-                out = hook(D, henv, active=False)[1]
-                check("H18 a person's own typed turn (stop_hook_active false) resets the chain and delivers", block_id(out) is not None and load(lj).get("chain") == 1, (out[:100], load(lj)))
-                if block_id(out):
-                    answer(block_id(out))
-
-            with section("S stand-in"):
-                hb = os.path.join(D, ".studio", "heartbeat")
-                st, r = srv.req("POST", "/api/standin", body={"on": True})
-                check("S1 POST /api/standin {on: true}: {on: true}, kept in .studio/standin", st == 200 and r.get("on") is True and os.path.exists(os.path.join(D, ".studio", "standin")), (st, r))
-                dump(reply_spec, {"reply": "代答: 已改好第一步的字", "ops": [{"op": "set", "id": "T3", "field": "text", "value": "代班改的字"},
-                                                                     {"op": "remove", "id": "T4"}]})
-                i = queue("帮我改第一步的字")
-                end = time.time() + 4
-                while time.time() < end:
-                    os.utime(hb, None)
-                    time.sleep(0.5)
-                check("S2 [13.7] while the heartbeat is fresh the stand-in does not start", not os.path.exists(probe_file)
-                      and os.path.isfile(os.path.join(D, ".studio", "queue", "%s.json" % i)))
-                old = time.time() - 120
-                os.utime(hb, (old, old))
-                # 13.22 item 2: while the session is busy the stand-in does not start either (F4 must-fix 2)
-                write(os.path.join(D, ".studio", "busy"), str(time.time()))
-                time.sleep(4)
-                lst = srv.req("GET", "/api/status")[1].get("listening")
-                check("S2b [13.22 item 2] stale heartbeat but the session busy: listening busy, the stand-in does not start",
-                      lst == "busy" and not os.path.exists(probe_file) and os.path.isfile(os.path.join(D, ".studio", "queue", "%s.json" % i)), lst)
-                quiet(D)
-                row = wait_until(lambda: next((x for x in srv.req("GET", "/api/inbox?since=")[1] if x["id"] == i and x["state"] == "answered"), None), 40)
-                probe = [json.loads(l) for l in read(probe_file).splitlines()] if os.path.exists(probe_file) else []
-                check("S3 [6.5] stale heartbeat, stand-in on: the row is answered, marked by standin, with the stand-in's reply",
-                      row and row.get("by") == "standin" and "代答" in (row.get("reply") or ""), row)
-                check("S4 [6.5] the stand-in ran in the working folder with SOP_STUDIO_STANDIN=1", probe and probe[-1]["standin_env"] == "1"
-                      and os.path.realpath(probe[-1]["cwd"]) == os.path.realpath(D), probe[-1:])
-                b = srv.board()["board"]
-                check("S5 [U48] its set landed and its remove was refused (T4 still there), the refusal named in its reply",
-                      step_of(b, "T3")["text"] == "代班改的字" and step_of(b, "T4") is not None and "refused" in ((row or {}).get("reply") or "").lower(), (row or {}).get("reply"))
-                rc, out = run([STUDIO_PY, "reply", "--dir", D, i, "会话补一句"], env=env)
-                chat = [json.loads(l) for l in read(os.path.join(D, ".studio", "chat.jsonl")).splitlines() if l.strip()]
-                me = next((x for x in srv.req("GET", "/api/inbox?since=")[1] if x["id"] == i), {})
-                check("S5b [13.22 item 7] the session's reply to a message the stand-in already answered is appended to the chat; the row keeps the stand-in's answer",
-                      any(c.get("id") == i and c.get("by") == "session" and c.get("text") == "会话补一句" for c in chat) and me.get("by") == "standin", (out[-150:], me))
-                dump(reply_spec, {"reply": "代答: 没改", "ops": [], "tamper": True})
-                quiet(D)
-                i = queue("再来一句")
-                row = wait_until(lambda: next((x for x in srv.req("GET", "/api/inbox?since=")[1] if x["id"] == i and x["state"] == "answered"), None), 40)
-                bt = read(os.path.join(D, "board.json"))
-                said = "restor" in ((row or {}).get("reply") or "").lower() or "restor" in read(os.path.join(D, ".studio", "chat.jsonl")).lower()
-                check("S6 [6.5, 13.7] the stand-in wrote board.json behind the server's back: the server restores it and says so",
-                      row and "TAMPERED-BY-FAKE-STANDIN" not in bt and _parses(bt) and said, (row, said))
-                # 13.22 item 2: a stand-in run that overlaps session work keeps the session's door stage and printed tables
-                dump(reply_spec, {"reply": "代答: 慢慢来", "ops": [], "sleep": 5})
-                quiet(D)
-                os.utime(hb, (old, old))
-                n0 = len(read(probe_file).splitlines())
-                i = queue("慢的一句")
-                started = wait_until(lambda: len(read(probe_file).splitlines()) > n0, 30)
-                door = os.path.join(D, "_Draft-State.md")
-                write(door, "---\nstage: 4\n---\n\n# Draft state\n\nThe session moved on to stage 4 while the stand-in ran.\n")
-                rc, out = run([STUDIO_PY, "tables", "--dir", D], env=env)
-                door_s, draft_s = read(door), read(os.path.join(D, "draft.md"))
-                row = wait_until(lambda: next((x for x in srv.req("GET", "/api/inbox?since=")[1] if x["id"] == i and x["state"] == "answered"), None), 40)
-                check("S8 [13.22 item 2, F4 must-fix 2] session work during a stand-in run: the door's stage and the printed tables survive the run",
-                      started and row and read(door) == door_s and read(os.path.join(D, "draft.md")) == draft_s
-                      and "stage: 4" in read(door) and "| # | Step |" in read(os.path.join(D, "draft.md")), (started, row, out[-150:]))
-                quiet(D)
-                st, r = srv.req("POST", "/api/standin", body={"on": False})
-                n_probe = len(read(probe_file).splitlines())
-                quiet(D)
-                i = queue("关了以后")
-                time.sleep(5)
-                check("S7 stand-in off: a queued row with a stale heartbeat waits for the session", len(read(probe_file).splitlines()) == n_probe
-                      and os.path.isfile(os.path.join(D, ".studio", "queue", "%s.json" % i)))
-                answer(i)
-                # 13.30 W2 (b): a failed stand-in leaves standin_error on the row and is not tried again until the toggle is pressed again
-                dump(reply_spec, {"reply": "不会出现", "ops": [], "fail": True})
-                quiet(D)
-                old = time.time() - 120
-                os.utime(hb, (old, old))
-                n0 = len(read(probe_file).splitlines())
-                srv.req("POST", "/api/standin", body={"on": True})
-                i = queue("代班会失败的一句")
-                row = wait_until(lambda: next((x for x in srv.req("GET", "/api/inbox?since=")[1] if x["id"] == i and x.get("standin_error")), None), 40)
-                check("S9 [13.30 W2 b] a failed stand-in run: the row is queued again with standin_error, returned by /api/inbox",
-                      row and row.get("state") == "queued" and len(read(probe_file).splitlines()) == n0 + 1, row)
-                time.sleep(6)
-                row2 = next((x for x in srv.req("GET", "/api/inbox?since=")[1] if x["id"] == i), {})
-                check("S10 [13.30 W2 b] the failed row is not offered to the stand-in again on its own", len(read(probe_file).splitlines()) == n0 + 1
-                      and row2.get("state") == "queued" and row2.get("standin_error"), row2)
-                dump(reply_spec, {"reply": "代答: 第二次好了", "ops": []})
-                srv.req("POST", "/api/standin", body={"on": True})
-                row3 = wait_until(lambda: next((x for x in srv.req("GET", "/api/inbox?since=")[1] if x["id"] == i and x["state"] == "answered"), None), 40)
-                check("S11 [13.30 W2 b] the owner presses the toggle again: the row is offered once more and answered",
-                      row3 and row3.get("by") == "standin" and not row3.get("standin_error"), row3)
-                srv.req("POST", "/api/standin", body={"on": False})
-                quiet(D)
-
-        # 5. a claim's lease, on its own server -------------------------------------------------------
-        with section("5 lease"):
-            LD = make_folder(os.path.join(tmp, "lease"), fixture_board(os.path.join(FX, "rules", "BASE.vault.json")))
-            lsrv = Server(LD, dict(env, SOP_STUDIO_LEASE_SECONDS="2"))
-            servers.append(lsrv)
-            lsrv.start()
-            i = lsrv.req("POST", "/api/inbox", body={"text": "认领了不回"})[1]["id"]
-            rc, out = run([STUDIO_PY, "wait", "--dir", LD, "--seconds", "3"], env=lsrv.env)
-            claimed = i in out
-            time.sleep(4)
-            rows = lsrv.req("GET", "/api/inbox?since=")[1]
-            me = next((r for r in rows if r["id"] == i), {})
-            check("5k [13.6] a claim with no activity past its lease returns to queued", claimed and me.get("state") == "queued", (out[-100:], me))
-            rc, out = run([STUDIO_PY, "wait", "--dir", LD, "--seconds", "3"], env=lsrv.env)
-            check("5l and the next waiter gets it", i in out, out[-100:])
-            old = time.time() - 60
-            os.utime(os.path.join(LD, ".studio", "heartbeat"), (old, old))
-            quiet(LD)
-            yes = lsrv.req("GET", "/api/status")[1].get("listening")
-            time.sleep(3.5)
-            os.utime(os.path.join(LD, ".studio", "heartbeat"), (old, old))
-            quiet(LD)
-            no = lsrv.req("GET", "/api/status")[1].get("listening")
-            check("5m [13.17 item 6] with a stale heartbeat, listening is yes while the claim's lease is live and no once it lapses", (yes, no) == ("yes", "no"), (yes, no))
-            lsrv.stop()
-
-        # 13.30 W2 (a): the Codex stand-in, on a server of its own started as Codex's owner would
-        with section("13.30 codex stand-in"):
-            XD = make_folder(os.path.join(tmp, "codex"), fixture_board(os.path.join(FX, "rules", "BASE.vault.json")))
-            os.makedirs(os.path.join(XD, ".studio"), exist_ok=True)
-            xprobe, xspec = os.path.join(tmp, "codex-probe.jsonl"), os.path.join(tmp, "codex-reply.json")
-            dump(xspec, {"reply": "codex 代答", "ops": []})
-            xenv = dict(env, FAKE_STANDIN_PROBE=xprobe, FAKE_STANDIN_REPLY=xspec)
-            with open(os.path.join(tmp, "codex-server.log"), "w") as xlog:
-                xp = subprocess.Popen([sys.executable, SERVER_PY, "--dir", XD, "--harness", "codex", "--port", str(free_port())],
-                                      env=xenv, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=xlog, cwd=XD, start_new_session=True)
-            chrome_procs.append(xp)
-            sjp = os.path.join(XD, ".studio", "studio.json")
-            info = wait_until(lambda: os.path.isfile(sjp) and _parses(read(sjp)) and load(sjp).get("pid") == xp.pid and load(sjp), 15)
-            xrow = None
-            if info:
-                xs = Server(XD, xenv)
-                xs.port, xs.pid = int(info["port"]), int(info["pid"])
-                xs.key = read(os.path.join(XD, ".studio", "key")).strip()
-                servers.append(xs)
-                quiet(XD)
-                xs.req("POST", "/api/standin", body={"on": True})
-                xi = xs.req("POST", "/api/inbox", body={"text": "codex 代班"})[1]["id"]
-                xrow = wait_until(lambda: next((x for x in xs.req("GET", "/api/inbox?since=")[1] if x["id"] == xi and x["state"] == "answered"), None), 40)
-            xargv = [json.loads(l_)["argv"] for l_ in read(xprobe).splitlines()] if os.path.exists(xprobe) else []
-            check("X1 [13.30 W2 a, R6 F1] the Codex stand-in runs `codex exec` with --skip-git-repo-check, and its answer lands",
-                  xargv and xargv[-1][:1] == ["exec"] and "--skip-git-repo-check" in xargv[-1] and xrow and xrow.get("by") == "standin"
-                  and "codex 代答" in (xrow.get("reply") or ""), (info, xargv[-1:], xrow))
+        with section("7 locks"):
+            r0 = load(os.path.join(D, "board.json"))["rev"]
+            rc, out = run([SOPBOARD, "lock", D, "before"])
+            bj = load(os.path.join(D, "board.json"))
+            check("7a [13.15] sopboard.py lock before marks meta.locked.before through the lock op, and rev moves by one",
+                  rc == 0 and bj["meta"]["locked"]["before"] is True and bj["rev"] == r0 + 1, out[-200:])
+            h = md5(os.path.join(D, "board.json"))
+            rc, out = run([SOPBOARD, "apply", D, json.dumps([{"op": "move", "id": "T1", "lane": "L2", "stage": "S2", "slot": 0}])])
+            check("7c the session's op on the locked Before is refused and writes nothing", rc != 0 and md5(os.path.join(D, "board.json")) == h, out[-200:])
+            rc, out = run([SOPBOARD, "apply", D, json.dumps([{"op": "set", "id": "T3", "field": "done", "value": "后面还开着"}])])
+            check("7d the After stays open", rc == 0, out[-200:])
+            rc, out = run([SOPBOARD, "unlock", D, "before"])
+            rc2, out2 = run([SOPBOARD, "apply", D, json.dumps([{"op": "set", "id": "T1", "field": "done", "value": "开了"}])])
+            check("7e unlock: the Before takes ops again", rc == 0 and rc2 == 0, (out[-200:], out2[-200:]))
 
         # 8. no vault --------------------------------------------------------------------------------
         with section("8 no vault"):
-            ND = make_folder(os.path.join(tmp, "nv-live"), fixture_board(os.path.join(FX, "rules", "BASE.no-vault.json")))
-            nsrv = Server(ND, env)
-            servers.append(nsrv)
-            nsrv.start()
-            st, page = nsrv.req("GET", "/?key=%s" % nsrv.key, key=None)
-            check("8a [Plan 7.4 item 8] the page source served for a no-vault board has no Session, bot, Lark, Data Hub, Watcher, Pipe",
-                  st == 200 and not vault_leaks(page), vault_leaks(page) if isinstance(page, str) else st)
-            nsrv.stop()
+            ND = make_folder(os.path.join(tmp, "nv-canvas"), fixture_board(os.path.join(FX, "rules", "BASE.no-vault.json")))
+            rc, out = run([SOPBOARD, "canvas", ND])
+            page = read(os.path.join(ND, "canvas.html")) if rc == 0 else ""
+            check("8a [Plan 7.4 item 8] the canvas written for a no-vault board has no Session, bot, Lark, Data Hub, Watcher, Pipe in its source",
+                  rc == 0 and page and not vault_leaks(page), vault_leaks(page) if page else out[-200:])
 
         # 9. platforms -------------------------------------------------------------------------------
         with section("9 platforms"):
@@ -4109,7 +1607,8 @@ def main():
             b0["meta"]["locked"] = {"before": False, "after": False}
             st_, res, _ = apply_ops(b0, [{"op": "set", "id": "L2", "board": "after", "field": "name", "value": "Mei Ling"}], "owner")
             names = [l["name"] for w in ("before", "after") for l in res[0]["boards"][w]["lanes"] if l["id"] == "L2"] if st_ == "ok" else []
-            check("Q2 [13.22 item 7] an op naming a board acts on that board's copy of a shared lane id", names == ["Mei", "Mei Ling"], (st_, names))
+            check("Q2 [13.22 item 7, v5.6.0] a person is one name on both boards: renaming a shared lane id from either board renames both",
+                  names == ["Mei Ling", "Mei Ling"], (st_, names))
             # shipped scripts cite no contract, U, J or O numbers in comments or docstrings
             cites = []
             for dp, dn, fn in os.walk(SKILL):
@@ -4211,7 +1710,7 @@ def main():
 
         # 12. headless Chrome ------------------------------------------------------------------------
         if not have_chrome:
-            check("12  headless Chrome not found: read-only page and live page checks SKIPPED (not passed)", True)
+            check("12  headless Chrome not found: read-only page checks SKIPPED (not passed)", True)
         else:
             with section("12 read-only page in Chrome"):
                 pb = probe_page(rmap, "", tmp)
@@ -4271,100 +1770,8 @@ def main():
                 check("12p [SF-101, F5] same words with an unbuilt machine wait: marked waiting on a machine or a Session, not counted as landed",
                       wt and all(re.fullmatch(r"machine:\d+|session:.+", x or "") for x in wt) and "9 of 9" not in (pw["landed"] or ""), (wt, pw["landed"]))
 
-            with section("12 live page in Chrome"):
-                CD = make_folder(os.path.join(tmp, "chrome-live"), fixture_board(os.path.join(FX, "rules", "LOAD-CARDS.trip.json")))
-                csrv = Server(CD, env)
-                servers.append(csrv)
-                csrv.start()
-                quiet(CD)
-                udd = os.path.join(tmp, "chrome-live-profile")
-                dport = free_port()
-                url = "http://127.0.0.1:%d/?key=%s#after" % (csrv.port, csrv.key)
-                cp = subprocess.Popen([CHROME, "--headless=new", "--disable-gpu", "--window-size=1500,1100"] + CHROME_FLAGS + ["--remote-debugging-port=%d" % dport,
-                                       "--user-data-dir=" + udd, url], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-                chrome_procs.append(cp)
-
-                def targets():
-                    with contextlib.suppress(Exception):
-                        return json.loads(urllib.request.urlopen("http://127.0.0.1:%d/json/list" % dport, timeout=5).read())
-                    return None
-                tg = wait_until(lambda: next((t for t in (targets() or []) if t.get("type") == "page" and "127.0.0.1:%d" % csrv.port in t.get("url", "")), None), 20)
-                cdp = CDP(tg["webSocketDebuggerUrl"])
-                chrome_focus(dport, cdp, tg["id"])
-                unguard = chrome_guard(dport, lambda: tg["id"])
-                try:
-                    wait_until(lambda: cdp.js("!!document.querySelector('[data-board=\"after\"] [data-step=\"T3\"]')"), 15)
-                    geo = cdp.js("""(function(){function c(e){var r=e.getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2,r.top,r.bottom,r.left,r.right];}
-                      var b=document.querySelector('[data-board="after"]'); var s=b.querySelector('[data-step="T3"]');
-                      s.scrollIntoView({block:'center',inline:'center'});
-                      var l=b.querySelector('[data-lane="L3"]'), g=b.querySelector('[data-stage="S3"]');
-                      return JSON.stringify({step:c(s), lane:c(l), stage:c(g)});})()""")
-                    geo = json.loads(geo)
-                    x0, y0 = geo["step"][0], geo["step"][1]
-                    x1, y1 = geo["stage"][0], geo["lane"][1]
-                    cdp.call("Input.dispatchMouseEvent", type="mouseMoved", x=x0, y=y0)
-                    cdp.call("Input.dispatchMouseEvent", type="mousePressed", x=x0, y=y0, button="left", buttons=1, clickCount=1)
-                    for k in range(1, 13):
-                        cdp.call("Input.dispatchMouseEvent", type="mouseMoved", x=x0 + (x1 - x0) * k / 12, y=y0 + (y1 - y0) * k / 12, button="left", buttons=1)
-                        time.sleep(0.03)
-                    cdp.call("Input.dispatchMouseEvent", type="mouseReleased", x=x1, y=y1, button="left", buttons=0, clickCount=1)
-                    moved = wait_until(lambda: step_of(csrv.board()["board"], "T3")["lane"] == "L3", 8)
-                    check("12q [Plan 7.4 item 12] a real mouse drags Mei's Watcher card into Ali's lane: the server takes the move", moved, step_of(csrv.board()["board"], "T3"))
-                    chip = wait_until(lambda: cdp.js("!!document.querySelector('[data-finding=\"CONFIRM-STAFF\"][data-target=\"T3\"]')"), 8)
-                    check("12r and the chip the linter returns (CONFIRM-STAFF on that card) appears on the page", chip)
-                    rect = json.loads(cdp.js("(function(){var e=document.querySelector('#chat-input');e.scrollIntoView();var r=e.getBoundingClientRect();"
-                                             "var s=document.querySelector('#chat-send').getBoundingClientRect();return JSON.stringify([r.left+r.width/2,r.top+r.height/2,s.left+s.width/2,s.top+s.height/2]);})()"))
-                    for typ in ("mousePressed", "mouseReleased"):
-                        cdp.call("Input.dispatchMouseEvent", type=typ, x=rect[0], y=rect[1], button="left", buttons=1 if typ == "mousePressed" else 0, clickCount=1)
-                    cdp.call("Input.insertText", text="从页面打的一句话")
-                    for typ in ("mousePressed", "mouseReleased"):
-                        cdp.call("Input.dispatchMouseEvent", type=typ, x=rect[2], y=rect[3], button="left", buttons=1 if typ == "mousePressed" else 0, clickCount=1)
-                    q = wait_until(lambda: cdp.js("!!document.querySelector('[data-msg-state=\"queued\"]')"), 8)
-                    rows = csrv.req("GET", "/api/inbox?since=")[1]
-                    check("12s typing in the chat and pressing send shows the message as queued, and the server holds the row",
-                          q and any(r.get("text") == "从页面打的一句话" and r.get("state") == "queued" for r in rows), rows)
-                    # 13.22 item 3 (F4 must-fix 3): a typed, unsent inspector field survives the page's polling and a new rev
-                    cdp.js("(function(){var e=document.querySelector('#insp [data-f]'); if(e) e.scrollIntoView({block:'center'});})()")
-                    fr = json.loads(cdp.js("(function(){var e=document.querySelector('#insp [data-f]'); if(!e) return 'null'; var r=e.getBoundingClientRect();"
-                                           "return JSON.stringify([r.left+r.width/2, r.top+r.height/2, e.getAttribute('data-f')]);})()") or "null")
-                    if fr:
-                        for typ in ("mousePressed", "mouseReleased"):
-                            cdp.call("Input.dispatchMouseEvent", type=typ, x=fr[0], y=fr[1], button="left", buttons=1 if typ == "mousePressed" else 0, clickCount=1)
-                        cdp.call("Input.insertText", text="还没送出的字")
-                        csrv.req("POST", "/api/inbox", body={"text": "让页面一直轮询"})
-                        rc_, _o = run([STUDIO_PY, "apply", "--dir", CD, "--rev", str(csrv.board()["rev"]),
-                                       json.dumps([{"op": "set", "id": "T4", "field": "done", "value": "会话在别处改了"}])], env=env)
-                        time.sleep(10)
-                        quiet(CD)   # the session apply above made it busy; 12t reads the nobody-listening wording
-                        time.sleep(3)
-                        kept = cdp.js("(function(){var e=document.querySelector('#insp [data-f=\"%s\"]'); return !!e && e === document.activeElement && e.value.indexOf('还没送出的字') >= 0;})()" % fr[2])
-                    else:
-                        kept = False
-                    check("12u [13.22 item 3] a typed, unsent inspector field keeps its text and focus through 10 s of polling and a new rev", kept, fr)
-                    words = cdp.js("document.body.innerText")
-                    check("12t [5] queued with nobody listening: the page says the session stopped listening, the message is saved, with the stand-in button",
-                          "Your session stopped listening. Your message is saved. Type anything in your session to pick it up." in (words or "")
-                          and cdp.js("!!document.querySelector('#standin-toggle')"), (words or "")[-300:])
-                    write(os.path.join(CD, ".studio", "busy"), str(time.time()))
-                    busy_line = "Your session is busy. Your message is saved, and it will see it when it finishes what it is doing."
-                    seen = wait_until(lambda: busy_line in (cdp.js("document.body.innerText") or ""), 10)
-                    check("12v [13.26, O9] listening busy: the live page says the session is busy and the message is saved",
-                          seen and csrv.req("GET", "/api/status")[1].get("listening") == "busy", (cdp.js("document.body.innerText") or "")[-300:])
-                    quiet(CD)
-                    # 13.30 W1: a stand-in failure shows beside its message
-                    eid = csrv.req("POST", "/api/inbox", body={"text": "代班失败的那句"})[1]["id"]
-                    qf = os.path.join(CD, ".studio", "queue", "%s.json" % eid)
-                    qrow = load(qf)
-                    qrow["standin_error"] = {"text": "stand-in failed: exit 1 (test)", "time": datetime.datetime.now().isoformat(timespec="seconds")}
-                    dump(qf, qrow)
-                    shown = wait_until(lambda: "stand-in failed: exit 1 (test)" in (cdp.js("document.body.innerText") or ""), 12)
-                    check("12x [13.30 W1, R1 F2] the live page shows a row's standin_error beside its message", shown,
-                          (cdp.js("document.body.innerText") or "")[-300:])
-                finally:
-                    unguard()
-                    cdp.close()
-                    cp.terminate()
-                    csrv.stop()
+        with section("PP source and data"):
+            pp_part(tmp, boards)
 
         # 13. v5.4.1 regressions found by the first full dry run ------------------------------------
         with section("13 v5.4.1"):
@@ -4387,21 +1794,14 @@ def main():
                   pairs(got) == [("T1", "T9"), ("T9", "T2")], pairs(got))
             got = H(["T1", "T2", "T3"], [], [])
             check("13e with no filed board the steps chain in table order", pairs(got) == [("T1", "T2"), ("T2", "T3")], pairs(got))
-            with open(os.path.join(SKILL, "studio", "index.html"), encoding="utf-8") as fh:
+            with open(INDEX, encoding="utf-8") as fh:
                 page = fh.read()
             check("13f the board row is pinned to the flexible grid track, so a hidden machine strip cannot collapse it",
                   re.search(r"#main\{grid-row:3;", page) is not None)
 
-        # contract 14: prototype parity, after everything above so those checks run as they always have
-        with section("PP prototype parity"):
-            pp_part(tmp, boards, servers, chrome_procs)
-        with section("E record editor"):
-            editor_part(tmp, boards, servers, chrome_procs)
     except _OnlyDone:
         pass
     finally:
-        for s in servers:
-            s.stop()
         for p in chrome_procs:
             with contextlib.suppress(Exception):
                 p.kill()
@@ -4412,7 +1812,7 @@ def main():
     failed = [r for r in results if not r[1]]
     print("")
     print("%d checks, %d passed, %d failed" % (len(results), len(results) - len(failed), len(failed)))
-    print("Green means the code holds the contract's shape. A real sitting run by a clean session is the only proof the Studio can be used; this script is not that.")
+    print("Green means the code holds the contract's shape. A real sitting run by a clean session is the only proof the canvas can be used; this script is not that.")
     return 1 if failed else 0
 
 

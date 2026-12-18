@@ -601,6 +601,12 @@ def rule_pairs():
     pair("LINK-DEAD-END", lambda b: third(b, [("T3", "T4"), ("T3", "T5")]), lambda b: third(b, [("T3", "T4"), ("T4", "T5")]))
     pair("LINK-ORPHAN", lambda b: third(b, [("T3", "T5"), ("T4", "T5")]), lambda b: third(b, [("T3", "T4"), ("T4", "T5")]))
 
+    # LINK-CYCLE (v5.6.0): Mei and Tan hand off to each other in a loop on the Before (clean: the line back is marked rework)
+    def cycle(b, kind):
+        k = add_link(b, "before", "T2", "T1", via="当面")
+        next(x for x in b["boards"]["before"]["links"] if x["id"] == k)["kind"] = kind
+    pair("LINK-CYCLE", lambda b: cycle(b, "handoff"), lambda b: cycle(b, "rework"))
+
     # LINK-RELAY: a Before step on Raj's lane that only passes Mei's message on (clean: it checks the order)
     def relay(b, text):
         t = add_step(b, "before", "L4", "S1", text, "Raj", 0)
