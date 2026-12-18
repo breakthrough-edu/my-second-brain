@@ -58,7 +58,7 @@ Checks, floor: `NOVAULT-MACHINE-WORD`.
 <!-- /no-vault -->
 
 **P5 Hand-offs.** What crosses from one person to another, through which channel, and what could be dropped there? Works on every hand-off. Use section 4.
-Checks: `LINK-NO-VIA`, `LINK-DEAD-END`, `LINK-ORPHAN`, `LINK-RELAY`.
+Checks: `LINK-NO-VIA`, `LINK-DEAD-END`, `LINK-ORPHAN`, `LINK-RELAY`, `LINK-CYCLE`.
 
 **P6 Gaps.** What is missing that nobody said? Works on the whole process. Use section 5. No checks: these are questions, and no program can answer them.
 

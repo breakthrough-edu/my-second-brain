@@ -14,19 +14,6 @@ description: >
   second brain, building a vault, capturing a business into rooms, weekly
   maintenance, or giving an AI a persona: those belong to the my-second-brain
   skill, which is installed and updated separately from this one.
-hooks:
-  Stop:
-    - hooks:
-        - type: command
-          command: |-
-            for d in "$HOME/.claude/skills/breakthrough-sop-builder" "$CLAUDE_PROJECT_DIR/.claude/skills/breakthrough-sop-builder"; do [ -f "$d/studio/hooks/stop_listen.py" ] && exec python3 "$d/studio/hooks/stop_listen.py"; done; echo '{}'
-          timeout: 960
-  UserPromptSubmit:
-    - hooks:
-        - type: command
-          command: |-
-            for d in "$HOME/.claude/skills/breakthrough-sop-builder" "$CLAUDE_PROJECT_DIR/.claude/skills/breakthrough-sop-builder"; do [ -f "$d/studio/hooks/turn_start.py" ] && exec python3 "$d/studio/hooks/turn_start.py"; done; echo '{}'
-          timeout: 10
 ---
 
 # Breakthrough SOP Builder

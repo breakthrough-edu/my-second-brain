@@ -42,8 +42,8 @@ WHAT IT DOES
             The rules of references/rules.json come from sopboard.lint on the
             board the tables make: floor and warn findings count as
             warnings, note findings print in their own Notes list.
-    render  Same reading, then write the filed map: the Studio page
-            (studio/index.html) copied whole, its live-only parts cut out
+    render  Same reading, then write the filed map: the canvas page
+            (canvas/template.html) copied whole, its live-only parts cut out
             (and its vault-only parts too without a vault), with one
             `<script type="application/json" id="studio-data">` block holding
             the board and everything printed for it (findings, machines and
@@ -62,8 +62,9 @@ USAGE
     python3 sopflow.py render <note.md> <flow.html> [--vault DIR] [--built-state FILE]
                               [--numbers FILE] [--convert | --restamp-old]
 
-    render writes the Studio page (studio/index.html with its studio-data
-    block filled from the note plus the filed board.json beside the map).
+    render writes the canvas page in read-only mode (canvas/template.html
+    with its studio-data block filled from the note plus the filed
+    board.json beside the map).
     An old map (any map with no studio-data block) is left alone and exit
     4 says "old map: convert with --convert on the owner's yes"; --convert
     writes the new page and keeps the old as flow.old.html; --restamp-old
@@ -1454,7 +1455,7 @@ def is_old_map(path):
 
 
 def render_new(args, note, built, numbers):
-    """The filed page: studio/index.html with its data block filled from the
+    """The filed page: canvas/template.html with its data block filled from the
     note's tables plus the filed board.json."""
     try:
         html, findings, errors = sopboard.render_page(args.note, args.html, vault=args.vault, built=built,

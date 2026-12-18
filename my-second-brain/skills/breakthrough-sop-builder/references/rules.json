@@ -337,6 +337,18 @@
   ]
  },
  {
+  "id": "LINK-CYCLE",
+  "severity": "note",
+  "applies": {
+   "board": "both",
+   "mode": "both"
+  },
+  "pass": "P5",
+  "en": "{bd} steps {steps} hand off to each other in a loop, and no line in it is marked rework. If the work really goes back, mark the line that goes back as rework; if not, one line points the wrong way",
+  "zh": "{bd} 第 {zsteps} 步互相交接，绕成一圈，圈里没有一条线标成退回 (rework)。工作真的会退回去，就把退回去的那条线标成 rework；不是的话，有一条线方向画反了",
+  "why": "A loop with no line marked as going back reads as work that never ends, and the step numbers cannot follow it."
+ },
+ {
   "id": "LOAD-CARDS",
   "severity": "note",
   "applies": {

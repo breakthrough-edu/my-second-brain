@@ -142,6 +142,7 @@ textarea{resize:vertical;line-height:1.4}
 #legend i.lg-rw{border-top-style:dashed}
 #legend i.lg-wr{border-top:1.6px dashed var(--rec)}
 #app[data-view="before"] #legend .lg-after{display:none}
+#app[data-view="after"] #legend .lg-before{display:none}
 #app[data-kind="table"] #legend{display:none}
 /*live*/
 #press-bar{position:absolute;z-index:26;top:calc(var(--top-h) + 8px);left:50%;transform:translateX(-50%);width:min(640px,calc(100% - var(--side-w) - 80px));
@@ -300,15 +301,36 @@ svg.tmpwire path{fill:none;stroke:var(--accent);stroke-width:2;stroke-linecap:ro
 .tview dd{margin:0;overflow-wrap:anywhere}
 .tview .none{padding:16px;color:var(--ink3)}
 
+/* canvas mode: the copy button, the pill, the dialog, the banners */
+#cv-copy,#cv-pill{display:none}
+.canvas #kind-toggle,.canvas .counts,.canvas #flow-status{display:none}
+.canvas #top{overflow:hidden}
+.canvas #top .title{min-width:0;max-width:200px;flex:0 1 auto}
+.canvas #top .title b,.canvas #top .title span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.canvas #cv-copy{display:inline-flex;white-space:nowrap}
+.canvas #cv-pill{display:inline-block;font-size:11px;padding:3px 9px;border-radius:99px;color:var(--ink3);white-space:nowrap}
+.canvas #cv-pill[data-on="yes"]{background:var(--warn-soft);color:var(--warn);font-weight:600}
+.canvas .pop{background:var(--glass-solid)}
+.canvas .shead{justify-content:flex-start}
+/* JW 19/12: no findings on the canvas; Claude reads them from the script and raises them in the conversation */
+.canvas #findings-box,.canvas .fmark,.canvas #insp .frows{display:none}
+.pop.cvd{left:50%;top:22%;transform:translateX(-50%);width:min(560px,calc(100vw - 32px));position:fixed}
+.pop.cvd textarea{width:100%;box-sizing:border-box;margin-top:8px;font-size:12.5px}
+.pop.cvd textarea[data-cv-block]{font-family:ui-monospace,Menlo,monospace;font-size:10.5px;height:120px}
+.pop.cvd .cvmsg{font-size:12px;color:var(--ink2);margin-top:6px;min-height:1em}
+#cv-banner,#cv-other{position:fixed;z-index:60;left:50%;transform:translateX(-50%);top:calc(var(--top-h) + 14px);display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:14px;font-size:13px;box-shadow:var(--glass-shadow)}
+.fchip[data-stale="yes"],.fmark[data-stale="yes"]{opacity:.45}
 /* side panel: inspector, findings, chat */
 #side{position:absolute;z-index:25;top:calc(var(--top-h) + 12px);right:12px;bottom:12px;width:var(--side-w);border-radius:20px;overflow:hidden;
   display:flex;flex-direction:column;min-height:0;border:1px solid var(--glass-b);box-shadow:var(--glass-shadow)}
 #side .sh{font-size:12px;font-weight:600;color:var(--ink2);letter-spacing:.01em;margin-bottom:8px}
 /*live*/
 #insp{padding:16px 16px 14px;border-bottom:1px solid var(--hair);max-height:46vh;overflow:auto;flex:none}
-#side[data-chat="empty"] #insp{max-height:none;flex:0 1 auto;min-height:0}
-#side[data-chat="empty"] #chat-box{flex:1 0 auto}
-#side[data-chat="empty"] #chat-log{min-height:0}
+/* no chat on the page (JW 2026-12-18): the panel is only as tall as what it holds */
+.live #side{bottom:auto;max-height:calc(100% - var(--top-h) - 24px)}
+.live #insp{max-height:none;flex:0 1 auto;min-height:0}
+.live #board-scroll{padding-right:24px;scroll-padding-right:24px}
+.live #board-fade{right:0}
 #insp .names{display:flex;flex-wrap:wrap;gap:5px;padding-top:3px}
 #insp .names button{font-size:11.5px;padding:3px 10px;border-radius:99px;border:1px solid var(--hair);background:transparent;color:var(--ink2)}
 #insp .names button[aria-pressed="true"]{background:var(--accent-soft);border-color:var(--accent);color:var(--accent-ink);font-weight:600}
@@ -484,7 +506,6 @@ svg.wires .du{stroke:var(--sync-line);stroke-width:1.4;stroke-dasharray:2 4;stro
     <aside id="side" class="glass">
       <div id="insp" data-shape="live"></div>
       <div id="findings-box" hidden><div class="sh" id="findings-head" data-t="Findings">Findings</div><div id="findings-list"></div></div>
-      <div id="chat-box" data-shape="live"></div>
     </aside>
   </div>
   <header id="top" class="glass">
@@ -503,12 +524,14 @@ svg.wires .du{stroke:var(--sync-line);stroke-width:1.4;stroke-dasharray:2 4;stro
     <button type="button" id="raci-toggle" class="tint" aria-pressed="true" data-t-title="Show who is R, A, C and I on each step" title="Show who is R, A, C and I on each step" data-ic="person">RACI</button>
     <div class="seg" id="lang-toggle" role="group" aria-label="Language"><button type="button" data-l="en" aria-pressed="true">EN</button><button type="button" data-l="zh" aria-pressed="false">中文</button></div>
     <span id="flow-status"></span>
+    <span id="cv-pill" data-shape="live" data-on="no"></span>
+    <button type="button" id="cv-copy" class="primary" data-shape="live" data-t="Copy for Claude">Copy for Claude</button>
   </header>
   <div id="machine-strip" class="glass" data-shape="vault" hidden></div>
   <div id="legend" class="glass" aria-label="Lines on the board">
     <span data-t="hand-off"><i class="lg-ho"></i>hand-off</span>
     <span data-t="rework"><i class="lg-rw"></i>rework</span>
-    <span class="lg-after" data-t="writes a record"><i class="lg-wr"></i>writes a record</span>
+    <span class="lg-after" data-t="writes a record"><i class="lg-wr"></i>writes a record</span><span class="lg-after" data-t="reads a record"><i class="lg-wr"></i>reads a record</span><span class="lg-before" data-t="lands in a system"><i class="lg-wr"></i>lands in a system</span><span class="lg-before" data-t="reads from a system"><i class="lg-wr"></i>reads from a system</span>
     <span class="lg-after" data-shape="vault" data-t="Pipe copy"><i class="lg-cp"></i>Pipe copy</span>
     <span class="lg-after" data-shape="vault" data-t="Watcher feed"><i class="lg-fd"></i>Watcher feed</span>
   </div>
@@ -527,7 +550,15 @@ var NS = 'http://www.w3.org/2000/svg';
 
 function $(id){ return document.getElementById(id); }
 function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
-function norm(s){ return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); }
+/* the one name compare, byte for byte the script's nname (COPY-FORMAT 3a) */
+var NAME_WS = /[\t\n\v\f\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+/g;
+var NAME_LINK = /^\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]$/;
+function norm(s){
+  s = String(s == null ? '' : s); if (s.normalize) s = s.normalize('NFKC');
+  s = s.replace(NAME_WS, ' ').replace(/^ +| +$/g, '');
+  var m = s.match(NAME_LINK); if (m) s = m[1].replace(/^ +| +$/g, '');
+  return s.toLowerCase();
+}
 function arr(x){ return Array.isArray(x) ? x : []; }
 function obj(x){ return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
 function idNum(id){ var m = String(id || '').match(/\d+/); return m ? +m[0] : 0; }
@@ -572,7 +603,7 @@ var DICT = {
   'Before · today': '之前 · 现在的做法', 'After · decided': '之后 · 定好的新做法', 'Map': '流程图', 'Master Table': '总表',
   '+ Person': '+ 人员', '+ System': '+ 系统', '+ Stage': '+ 阶段', '+ Record': '+ 记录',
   'Show who is R, A, C and I on each step': '显示每一步谁是 R、A、C、I',
-  'hand-off': '交接', 'rework': '退回重做', 'writes a record': '写入记录', 'Findings': '检查结果',
+  'hand-off': '交接', 'rework': '退回重做', 'writes a record': '写入记录', 'reads a record': '读取记录', 'lands in a system': '落在哪个系统', 'reads from a system': '从哪个系统读', 'Reads from': '从哪里读', 'Drag to a system row: this step lands there': '拖到系统行: 这一步落在那里', 'Findings': '检查结果',
   'Findings on the {0} ({1})': '{0}的检查结果 ({1})', 'After': '之后', 'Before': '之前',
   'Systems · where records live': '系统 · 记录放在哪里', 'Nobody checks today:': '现在没有人核对:', '{0} (noticed only when {1})': '{0} (要等到{1}才发现)',
   'owner': '老板', 'same as today': '和现在一样', 'changes in the After': '之后会改', 'lands in: {0}': '落在: {0}', 'waiting': '等待中',
@@ -634,6 +665,7 @@ function setLang(l){
   document.documentElement.setAttribute('lang', l === 'zh' ? 'zh-Hans' : 'en');
   paintStatic();
   if (S.board){ render(); if (L.paintChat) L.paintChat(); }
+  if (typeof CV !== 'undefined' && CV.on) CV.paintPill();
 }
 document.documentElement.setAttribute('data-lang', S.lang);
 document.documentElement.setAttribute('lang', S.lang === 'zh' ? 'zh-Hans' : 'en');
@@ -677,7 +709,7 @@ function ownerName(){
 function numbers(which){
   var rows = arr(obj(P().master_table)[which]), m = {};
   rows.forEach(function(r){ if (r && r.step) m[r.step] = r.n; });
-  if (rows.length || RO) return m;
+  if ((rows.length && !(typeof CV !== 'undefined' && CV.on)) || RO) return m;
   return L.flow ? L.flow(which) : m;
 }
 function findings(){ return RO ? arr(P().findings) : arr(S.findings); }
@@ -692,21 +724,23 @@ function landedOf(id){
 }
 function waitLabel(w){ return V.waitLabel ? V.waitLabel(w) : tr('waiting'); }
 
+/* where a Before step lands: its lands_in ids, or (older boards) the system row whose name its words match */
+function landsOf(b, t){
+  if (arr(t.lands_in).length) return arr(t.lands_in).filter(function(id){ var l = laneById(b, id); return l && l.kind === 'system'; });
+  var hit = arr(b.lanes).filter(function(l){ return l.kind === 'system' && norm(l.name) === norm(t.system || ''); })[0];
+  return hit ? [hit.id] : [];
+}
 /* record boxes, derived from born_in (never authored); `at` is the step a box sits under */
 function boxesFor(which){
   var b = B(which), out = [];
   if (which === 'before'){
     /* today's places: one box per (place, column) naming the steps that land there */
-    var nums = numbers('before'), places = {};
-    arr(b.lanes).forEach(function(l){ if (l.kind === 'system') places[norm(l.name)] = l.id; });
-    var seen = {};
+    /* JW 19/12: one box per step, under that step's own column */
+    var nums = numbers('before');
     byPlace(b).forEach(function(t){
-      var lid = places[norm(t.system)]; if (!lid) return;
-      var k = lid + '|' + t.stage;
-      if (!seen[k]){ seen[k] = {kind: 'today', lane: lid, stage: t.stage, steps: [], at: t.id}; out.push(seen[k]); }
-      seen[k].steps.push(t.id);
+      landsOf(b, t).forEach(function(lid){ out.push({kind: 'today', lane: lid, stage: t.stage, steps: [t.id], at: t.id, label: tr('lands here from step {0}', [nums[t.id] || t.id])}); });
+      arr(t.reads_from).forEach(function(lid){ if (laneById(b, lid)) out.push({kind: 'today', read: true, lane: lid, stage: t.stage, steps: [t.id], at: t.id, label: tr('step {0} reads from here', [nums[t.id] || t.id])}); });
     });
-    out.forEach(function(x){ x.label = 'lands here from step ' + x.steps.map(function(id){ return nums[id] || id; }).join(', '); });
     return out;
   }
   var steps = byPlace(b), first = stagesOf(b)[0];
@@ -733,10 +767,10 @@ function recLabel(x){
   return x.rec.route === 'none' ? 'born here · stays here, not copied' : 'born here';
 }
 function boxHTML(x, mk){
-  if (x.kind === 'today') return '<div class="rbox today" data-box="today"><span data-record-label>' + esc(x.label) + '</span></div>';
+  if (x.kind === 'today') return '<div class="rbox today" data-box="today" data-box-lane="' + esc(x.lane) + '" data-box-stage="' + esc(x.stage) + '" data-box-step="' + esc(x.at) + '"' + (x.read ? ' data-box-read="yes"' : '') + '><span data-record-label>' + esc(x.label) + '</span></div>';
   if (V.boxHTML){ var vb = V.boxHTML(x); if (vb != null) return vb; }
   var r = x.rec;
-  return '<div class="rbox ' + x.kind + '" data-record="' + esc(r.id) + '" data-box="' + x.kind + '"><b><span data-edit="record-name">' + esc(r.name) + '</span>' + (mk || '') + '</b><span data-record-label>' + esc(recLabel(x)) + '</span>' +
+  return '<div class="rbox ' + x.kind + '" data-record="' + esc(r.id) + '" data-box="' + x.kind + '" data-box-lane="' + esc(x.lane || '') + '"><b><span data-edit="record-name">' + esc(r.name) + '</span>' + (mk || '') + '</b><span data-record-label>' + esc(recLabel(x)) + '</span>' +
     (r.unverified ? '<span class="flag" data-flag="unverified">unverified</span>' : '') + '</div>';
 }
 
@@ -755,7 +789,7 @@ function marksOn(which){
 }
 function markHTML(list){
   return arr(list).map(function(f){
-    return '<i class="fmark sev-' + esc(f.severity) + '" data-finding="' + esc(f.rule) + '" data-target="' + esc(f.target || '') + '" data-severity="' + esc(f.severity) + '" title="' + esc(fText(f)) + '">!</i>';
+    return '<i class="fmark sev-' + esc(f.severity) + '" data-finding="' + esc(f.rule) + '" data-target="' + esc(f.target || '') + '" data-severity="' + esc(f.severity) + '"' + (f.stale ? ' data-stale="yes"' : '') + ' title="' + esc(fText(f)) + '">!</i>';
   }).join('');
 }
 
@@ -785,9 +819,12 @@ function cardHTML(b, which, t, nums, marks){
   var head = (marks && marks[t.id] ? '<span class="marks">' + markHTML(marks[t.id]) + '</span>' : '') +
     '<div class="ctop"><span class="num" title="' + (n ? 'Step ' + esc(n) : esc(t.id)) + '">' + (n ? esc(n) : esc(t.id)) + '</span><div class="txt" data-edit="step-text">' + esc(t.text) + '</div></div>';
   var lands = which === 'before' && t.system ? '<div class="lands">' + esc(tr('lands in: {0}', [t.system])) + '</div>' : '';
+  /* JW 19/12: what to read before the step, shown on the card as a book and the page's name */
+  var rfw = String(t.read_first || '').trim();
+  if (rfw && rfw !== '-') lands += '<div class="lands rfirst" title="' + esc(tr('Read first')) + '">\ud83d\udcd6 ' + esc(rfw.replace(/\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|([^\]]*))?\]\]/g, function(m, pg, al){ return al || pg; })) + '</div>';
   if (L.flashing && L.flashing(t.id)) attrs += ' data-flash="yes"';
   return '<div class="card" data-step="' + esc(t.id) + '"' + attrs + ' tabindex="0">' + head + lands +
-    (foot.length ? '<div class="foot">' + foot.join('') + '</div>' : '') + (L.dot || '') + (which === 'after' && L.wdot ? L.wdot() : '') + '</div>';
+    (foot.length ? '<div class="foot">' + foot.join('') + '</div>' : '') + (L.dot || '') + (L.wdot ? L.wdot(which) : '') + '</div>';
 }
 function linkFrom(b, id){ var k = arr(b.links).filter(function(x){ return x.id === id; })[0]; return k ? k.from : null; }
 function rowFor(which, id){ return arr(obj(P().master_table)[which]).filter(function(r){ return r.step === id; })[0] || null; }
@@ -1014,7 +1051,46 @@ function draw(){
     if (!RO) out.push('<path class="hit" data-hit="' + esc(k.id) + '" d="' + d + '"/>');
     if (k.via) out.push('<text x="' + (mid[0] + 4) + '" y="' + (mid[1] - 4) + '">' + esc(k.via) + '</text>');
   });
+  if (which === 'before'){
+    /* where a step lands today: a dashed line from the card down to its box in the system row */
+    arr(b.steps).forEach(function(t){ var a = stepEl(t.id); if (a) landsOf(b, t).forEach(function(lid){
+      var bx = canvas.querySelector('.rbox.today[data-box-lane="' + lid + '"][data-box-step="' + t.id + '"]:not([data-box-read])'); if (!bx) return;
+      var A = rect(a, c), T = rect(bx, c), gx = A.l - 11, cy = A.cy - 6, by = T.cy - 6, d;
+      if (gx < T.l + 6) d = ortho([[A.l, cy], [gx, cy], [gx, by], [T.l, by]]);
+      else d = ortho([[A.l, cy], [gx, cy], [gx, T.t > cy ? T.t : T.b]]);
+      out.push('<path class="wr" data-link-kind="lands" data-from="' + esc(t.id) + '" data-to-lane="' + esc(lid) + '" d="' + d + '" marker-end="url(#' + p + 'aw)"/>');
+    }); });
+    /* where a step reads today: a dashed line from that system row up into the card, arrow into the card */
+    arr(b.steps).forEach(function(t){
+      var a = stepEl(t.id); if (!a || !arr(t.reads_from).length) return;
+      var A = rect(a, c);
+      arr(t.reads_from).forEach(function(lid, i){
+        /* from the step's own read box in that system row, up the card's right side, into the card */
+        var rb = canvas.querySelector('.rbox.today[data-box-read][data-box-lane="' + lid + '"][data-box-step="' + t.id + '"]'); if (!rb) return;
+        var Q = rect(rb, c), gx = Math.max(A.r, Q.r) + 11 + (i % 3) * 3, cy = A.cy + 6 + (i % 3) * 4;
+        out.push('<path class="wr rd" data-link-kind="read" data-to="' + esc(t.id) + '" data-from-lane="' + esc(lid) + '" d="' + ortho([[Q.r, Q.cy], [gx, Q.cy], [gx, cy], [A.r, cy]]) + '" marker-end="url(#' + p + 'aw)"/>');
+      });
+    });
+  }
   if (which === 'after'){
+    /* reads: a dashed line from the record's box up to the step, arrow into the step (right side, so it never shares the writes' gutter) */
+    arr(b.steps).forEach(function(t){
+      var a = stepEl(t.id); if (!a || !arr(t.reads).length) return;
+      var A = rect(a, c);
+      arr(t.reads).forEach(function(rd, i){
+        var best = null, bestD = 1e9;
+        canvas.querySelectorAll('.rbox[data-record="' + rd.record + '"]').forEach(function(r){
+          var R = rect(r, c), dd = Math.abs(R.cx - A.cx) + (rd.lane && r.getAttribute('data-box-lane') !== rd.lane ? 4000 : 0);
+          if (dd < bestD){ bestD = dd; best = r; }
+        });
+        if (!best) return;
+        var T = rect(best, c), gx = A.r + 11 + (i % 3) * 3, cy = A.cy + 6 + (i % 3) * 4, d;
+        if (gx > T.r - 6) d = ortho([[T.r, T.cy + 6], [gx, T.cy + 6], [gx, cy], [A.r, cy]]);
+        else if (gx < T.l + 6) d = ortho([[T.l, T.cy + 6], [gx, T.cy + 6], [gx, cy], [A.r, cy]]);
+        else d = ortho([[gx, T.t > cy ? T.t : T.b], [gx, cy], [A.r, cy]]);
+        out.push('<path class="wr rd" data-link-kind="read" data-to="' + esc(t.id) + '" data-record="' + esc(rd.record) + '" d="' + d + '" marker-end="url(#' + p + 'aw)"/>');
+      });
+    });
     /* writes drop down the step's own column to where the record is born or changed */
     var cols = {};
     arr(b.steps).forEach(function(t){ var e = stepEl(t.id); if (e && arr(t.writes).length){ var k = Math.round(rect(e, c).l); (cols[k] = cols[k] || []).push([t, e]); } });
@@ -1238,7 +1314,7 @@ function renderFindings(){
   if (RO) box.setAttribute('data-folded', S.findFold ? 'yes' : 'no');
   $('findings-head').textContent = tr('Findings on the {0} ({1})', [tr(S.view === 'after' ? 'After' : 'Before'), F.length]);
   $('findings-list').innerHTML = F.map(function(f){
-    return '<div class="fchip sev-' + esc(f.severity) + '" data-list-finding="' + esc(f.rule) + '" data-list-target="' + esc(f.target || '') + '" data-goto="' + esc(f.target || '') + '">' + esc(fText(f)) + '</div>';
+    return '<div class="fchip sev-' + esc(f.severity) + '" data-list-finding="' + esc(f.rule) + '" data-list-target="' + esc(f.target || '') + '" data-goto="' + esc(f.target || '') + '"' + (f.stale ? ' data-stale="yes"' : '') + '>' + esc(fText(f)) + (f.stale ? ' <em>(' + esc(tr('changed since, Claude will recheck')) + ')</em>' : '') + '</div>';
   }).join('');
 }
 function show(){
@@ -1495,7 +1571,7 @@ L.key = '';
 L.tableNote = function(){ return 'Live draft, rev ' + esc(S.rev) + '.'; };
 L.dot = '<span class="dot" title="Drag to the next step"></span>';
 /* the write handle: drag it onto a record box (this step writes that record) or an empty cell of a system row (a new record there) */
-L.wdot = function(){ return '<span class="dot w" data-wdot title="' + esc(tr('Drag to a record, or to an empty cell of a system row: this step writes it')) + '"></span>'; };
+L.wdot = function(which){ return '<span class="dot w" data-wdot title="' + esc(tr(which === 'before' ? 'Drag to a system row: this step lands there' : 'Drag to a record, or to an empty cell of a system row: this step writes it')) + '"></span>'; };
 L.chatHTML = '<div id="chat-head"><b data-t="Your session">Your session</b><span id="listen-pill" data-on="no">not listening</span>' +
   '<button type="button" id="standin-toggle" aria-pressed="false" title="The stand-in answers small things (wording, moving a card, a question) while your session is away. It never locks a stage, never removes steps, and every reply it gives is marked as the stand-in\'s.">Stand-in: off</button></div>' +
   '<div id="chat-log"></div><div id="chat-notice" hidden></div>' +
@@ -1766,10 +1842,10 @@ L.draft = function(which, h){
     if (done) return; done = true; L.busy = false; var stale = L.stale; L.stale = false;
     var v = ta.value.trim(); d.remove();
     if (!save || !v){ if (stale) L.loadBoard(); return; }
-    var last = inCell.length ? inCell[inCell.length - 1].id : null;
+    var place = L.placeIn(inCell, h.col, M);
     var fields = {text: v, A: ownerName(), C: '-', I: '-', done: '', read_first: '-', hand: '-', writes: [], reads: [], 'class': []};
     if (which === 'before') fields.system = '';
-    L.send([{op: 'add-step', board: which, lane: h.row.key, stage: h.stage, after: last, fields: fields}]);
+    L.send([Object.assign({op: 'add-step', board: which, lane: h.row.key, stage: h.stage, fields: fields}, place)]);
   }
   d.addEventListener('pointerdown', function(e){ e.stopPropagation(); });
   ta.addEventListener('keydown', function(e){
@@ -1866,17 +1942,29 @@ L.press = function(id){
 };
 
 /* flow order, for the STEP numbers only: start where nothing leads in, follow the links, ties by stage then slot */
+/* step numbers, the script's flow_order exactly (COPY-FORMAT 3b) */
 L.flow = function(which){
-  var b = B(which), steps = byPlace(b), rank = {}, out = {}, n = 0, seen = {};
-  steps.forEach(function(t, i){ rank[t.id] = i; });
-  var hand = arr(b.links).filter(function(k){ return k.kind !== 'rework'; }), into = {}, from = {};
-  hand.forEach(function(k){ into[k.to] = 1; (from[k.from] = from[k.from] || []).push(k.to); });
-  function walk(id){
-    if (seen[id] || !(id in rank)) return; seen[id] = 1; out[id] = ++n;
-    arr(from[id]).slice().sort(function(a, c){ return rank[a] - rank[c]; }).forEach(walk);
+  var b = B(which), steps = arr(b.steps), ids = {}, cnt = {}, outs = {}, out = {}, n = 0, done = {};
+  var ord = arr(obj(obj(b.layout).order).stages).slice(), sp = {};
+  arr(b.stages).forEach(function(x){ if (ord.indexOf(x.id) < 0) ord.push(x.id); });
+  ord.forEach(function(id, i){ sp[id] = i; });
+  var sl = obj(obj(b.layout).slot);
+  function key(t){ return [t.stage in sp ? sp[t.stage] : 1e9, typeof sl[t.id] === 'number' ? sl[t.id] : 0, idNum(t.id)]; }
+  function less(a, c){ var x = key(a), y = key(c); for (var i = 0; i < 3; i++){ if (x[i] !== y[i]) return x[i] < y[i]; } return false; }
+  steps.forEach(function(t){ ids[t.id] = t; cnt[t.id] = 0; outs[t.id] = []; });
+  arr(b.links).forEach(function(k){
+    if (k.kind === 'rework' || k.from === k.to || !ids[k.from] || !ids[k.to]) return;
+    cnt[k.to]++; outs[k.from].push(k.to);
+  });
+  var ready = steps.filter(function(t){ return !cnt[t.id]; });
+  while (n < steps.length){
+    var pick = null;
+    ready.forEach(function(t){ if (!done[t.id] && (!pick || less(t, pick))) pick = t; });
+    if (!pick) steps.forEach(function(t){ if (!done[t.id] && (!pick || less(t, pick))) pick = t; });
+    done[pick.id] = 1; out[pick.id] = ++n;
+    ready = ready.filter(function(t){ return t !== pick; });
+    outs[pick.id].forEach(function(to){ cnt[to]--; if (cnt[to] === 0 && !done[to]) ready.push(ids[to]); });
   }
-  steps.filter(function(t){ return !into[t.id]; }).forEach(function(t){ walk(t.id); });
-  steps.forEach(function(t){ walk(t.id); });
   return out;
 };
 /* the Master Table while no printed rows exist: the board's own words, nothing judged */
@@ -1886,7 +1974,7 @@ L.rows = function(which){
     var lane = laneById(b, t.lane), recs = [];
     arr(t.writes).concat(arr(t.reads)).forEach(function(x){ var r = recById(x.record); if (r && recs.indexOf(r.name) < 0) recs.push(r.name); });
     var det = [['Done looks like', t.done], ['Answers for it (A)', t.A], ['Asked first (C)', t.C], ['Told after (I)', t.I], ['Read first', t.read_first]];
-    if (which === 'before') det.push(['Lands in', t.system || '']);
+    if (which === 'before'){ det.push(['Lands in', t.system || '']); if (arr(t.reads_from).length) det.push(['Reads from', arr(t.reads_from).map(function(id){ var l = laneById(b, id); return l ? l.name : id; }).join(', ')]); }
     arr(t.writes).forEach(function(w){ var r = recById(w.record); det.push(['Writes', w.verb + ' ' + (r ? r.name : w.record) + (w.field ? ' (' + w.field + ')' : '') + (w['in'] ? ' in ' + w['in'] : '')]); });
     arr(t.reads).forEach(function(x){ var r = recById(x.record); det.push(['Reads', (r ? r.name : x.record) + (x.view ? ' [' + x.view + ']' : '')]); });
     return {n: nums[t.id] || 0, step: t.id, who: lane ? lane.name : '', text: t.text, hand: t.hand && t.hand !== '-' ? t.hand : 'by hand',
@@ -1923,7 +2011,17 @@ L.inspect = function(){
     var lane = laneById(b, t.lane);
     h += '<div class="sh">' + esc(tr('Step {0}', [t.id])) + '</div>' + L.findingRows(which, t.id) + field('text', 'Step', 'textarea') + ro('R', lane ? lane.name : '') +
       L.peopleRows(b, t, dis) + field('done', 'Done looks like') + field('read_first', 'Read first');
-    if (which === 'before') h += field('system', 'Lands in');
+    if (which === 'before'){
+      var li = landsOf(b, t), sysl = lanesOf(b).filter(function(l){ return l.kind === 'system'; });
+      h += '<div class="row"><label>' + esc(tr('Lands in')) + '</label><div class="names">' + sysl.map(function(l){
+        return '<button type="button" data-lands-in="' + esc(l.id) + '" aria-pressed="' + (li.indexOf(l.id) >= 0) + '"' + dis + '>' + esc(l.name) + '</button>';
+      }).join('') + '</div></div>';
+      if (!arr(t.lands_in).length) h += field('system', 'Lands in (in words, when no row fits)');
+      var rf = arr(t.reads_from);
+      h += '<div class="row"><label>' + esc(tr('Reads from')) + '</label><div class="names">' + lanesOf(b).filter(function(l){ return l.kind === 'system'; }).map(function(l){
+        return '<button type="button" data-reads-from="' + esc(l.id) + '" aria-pressed="' + (rf.indexOf(l.id) >= 0) + '"' + dis + '>' + esc(l.name) + '</button>';
+      }).join('') + '</div></div>';
+    }
     if (V.inspectStep) h += V.inspectStep(t, field);
     if (which === 'after'){
       var cls = arr(t['class']);
@@ -2111,6 +2209,23 @@ L.wireInspector = function(){
       var c = document.querySelector('.boardwrap[data-board="' + w + '"] .card[data-step="' + S.sel.id + '"]'); if (c) c.scrollIntoView({block: 'center', inline: 'center', behavior: 'smooth'});
       return;
     }
+    var lt = e.target.closest('[data-lands-in]');
+    if (lt && S.sel && S.sel.type === 'step' && !lt.disabled){
+      var ls = stepById(B('before'), S.sel.id), lli = lt.getAttribute('data-lands-in'); if (!ls) return;
+      var ll = landsOf(B('before'), ls).slice(), lwas = ll.indexOf(lli) >= 0;
+      ll = lwas ? ll.filter(function(x){ return x !== lli; }) : ll.concat([lli]);
+      L.send([{op: 'set', id: ls.id, field: 'lands_in', value: ll}].concat(ll.length ? [] : [{op: 'set', id: ls.id, field: 'system', value: ''}]));
+      return;
+    }
+    var rt = e.target.closest('[data-reads-from]');
+    if (rt && !rt.disabled && S.sel && S.sel.type === 'step' && S.view === 'before'){
+      var rs = stepById(B('before'), S.sel.id), lid = rt.getAttribute('data-reads-from'); if (!rs) return;
+      var list = arr(rs.reads_from).slice(), was = list.indexOf(lid) >= 0;
+      list = was ? list.filter(function(x){ return x !== lid; }) : list.concat([lid]);
+      rt.setAttribute('aria-pressed', String(!was));
+      L.send([{op: 'set', id: rs.id, field: 'reads_from', value: list}]);
+      return;
+    }
     var nt = e.target.closest('[data-name-tog]');
     if (nt && !nt.disabled && S.sel && S.sel.type === 'step'){
       var st = stepById(B(S.view), S.sel.id), k = nt.getAttribute('data-name-tog'), nm = nt.getAttribute('data-name'); if (!st) return;
@@ -2124,13 +2239,20 @@ L.wireInspector = function(){
     var d = e.target.closest('[data-do]'); if (!d || d.disabled) return;
     var what = d.getAttribute('data-do'), which = S.view, b = B(which), sel = S.sel || {};
     if (what === 'remove'){
+      if (CV.on){ CV.remove(sel, d); return; }
       var noun = sel.type === 'step' ? 'this step' : sel.type === 'lane' ? 'this lane' : 'this stage', rid = sel.id;
       L.ask({title: 'Remove ' + noun + '?', ok: 'Remove', danger: true, anchor: d}).then(function(a){ if (!a) return; S.sel = null; L.send([{op: 'remove', id: rid}]); });
     } else if (what === 'unlink'){ S.sel = null; L.send([{op: 'unlink', id: sel.id}]); }
+    else if (what === 'remove-record' && CV.on) CV.remove(sel, d);
     else if (what === 'remove-record'){ var rr = sel.id; L.send([{op: 'remove', id: rr}]).then(function(body){ if (body){ S.sel = null; L.afterSelect(); } }); }
   });
 };
 
+/* a new card's place in its cell: right after the last card left of where it was dropped, or first in the cell */
+L.placeIn = function(inCell, col, M){
+  var left = inCell.filter(function(s){ return M.col[s.id] < col; });
+  return left.length ? {after: left[left.length - 1].id} : (inCell.length ? {first: true} : {});
+};
 /* pointer work on the board: select, drag to move, drag the dot to link, double click to add or edit.
    Where a drop lands is read from the geometry (the row under the pointer, the stage, the sub-column), never guessed from the DOM. */
 L.hit = function(which, cx, cy){
@@ -2170,7 +2292,7 @@ L.drag = function(e, el, id, mode){
   function writeAt(cx, cy){
     var u = document.elementFromPoint(cx, cy), rb = u && u.closest('.rbox[data-record]');
     if (rb && rb.closest('.boardwrap[data-board="' + which + '"]')) return {box: rb};
-    if (u && u.closest('.card,.pill,.rbox')) return null;
+    if (u && u.closest('.card,.pill,.rbox') && !(which === 'before' && u.closest('.rbox.today'))) return null;
     var hw = L.hit(which, cx, cy);
     return hw && hw.row.kind === 'system' ? {row: hw.row, cell: L.cellEl(which, hw.row.key, hw.stage)} : null;
   }
@@ -2214,7 +2336,14 @@ L.drag = function(e, el, id, mode){
     var stale = L.stale; L.stale = false;
     if (!moved){ if (stale) L.loadBoard(); return; }
     var ops = [], t = stepById(B(which), id);
-    if (mode === 'write' && t){
+    if (mode === 'write' && t && which === 'before'){
+      var dl = writeAt(ev.clientX, ev.clientY), ln = dl && dl.row ? laneById(B(which), dl.row.key) : null;
+      if (ln && ln.kind === 'system'){
+        var fld = ev.altKey ? 'reads_from' : 'lands_in', cur = fld === 'lands_in' ? landsOf(B(which), t) : arr(t.reads_from);
+        if (cur.indexOf(ln.id) < 0) ops = [{op: 'set', id: id, field: fld, value: cur.concat([ln.id])}];
+        else toast(fld === 'lands_in' ? 'This step already lands there.' : 'This step already reads from there.');
+      }
+    } else if (mode === 'write' && t){
       var dw = writeAt(ev.clientX, ev.clientY);
       if (dw && dw.box){
         var rid = dw.box.getAttribute('data-record');
@@ -2230,7 +2359,7 @@ L.drag = function(e, el, id, mode){
             .sort(function(x, y){ return M2.col[x.id] - M2.col[y.id]; });
           var nf = {text: tr('New step'), A: ownerName(), C: '-', I: '-', done: '', read_first: '-', hand: '-', writes: [], reads: [], 'class': []};
           if (which === 'before') nf.system = '';
-          L.send([{op: 'add-step', board: which, lane: hc.row.key, stage: hc.stage, after: inCell.length ? inCell[inCell.length - 1].id : null, fields: nf}]).then(function(body){
+          L.send([Object.assign({op: 'add-step', board: which, lane: hc.row.key, stage: hc.stage, fields: nf}, L.placeIn(inCell, hc.col, M2))]).then(function(body){
             var nid = body && arr(body.changed).filter(function(x){ return /^T\d+$/.test(x); })[0];
             if (nid) L.send([{op: 'link', board: which, from: id, to: nid, via: '', kind: 'handoff'}]).then(function(){
               S.sel = {type: 'step', id: nid}; L.afterSelect();
@@ -2306,6 +2435,7 @@ L.wireBoard = function(){
     if ((e.metaKey || e.ctrlKey) && (e.key === 'z' || e.key === 'Z')){ e.preventDefault(); if (e.shiftKey) L.redoStep(); else L.undoStep(); return; }
     if (e.key === 'Escape'){ S.sel = null; L.afterSelect(); }
     if ((e.key === 'Delete' || e.key === 'Backspace') && S.sel && !isLocked(S.view)){
+      if (CV.on && /^(step|lane|stage|record)$/.test(S.sel.type)){ CV.remove(S.sel, null); return; }
       if (S.sel.type === 'step'){
         var id = S.sel.id, at = document.querySelector('.boardwrap[data-board="' + S.view + '"] .card[data-step="' + id + '"]');
         L.ask({title: 'Remove this step?', ok: 'Remove', danger: true, anchor: at}).then(function(a){ if (!a) return; S.sel = null; L.send([{op: 'remove', id: id}]); });
@@ -2424,38 +2554,523 @@ L.setStandin = function(on){
   });
 };
 L.wireChat = function(){
-  $('chat-send').addEventListener('click', L.sendChat);
-  $('chat-input').addEventListener('keydown', function(e){ if (e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); L.sendChat(); } });
-  $('chat-input').addEventListener('input', function(){ var t = $('chat-input'); t.style.height = ''; t.style.height = Math.min(160, t.scrollHeight) + 'px'; });
   $('press-bar').addEventListener('click', function(e){ var b = e.target.closest('[data-press]'); if (b){ b.disabled = true; L.press(b.getAttribute('data-press')); } });
-  $('standin-toggle').addEventListener('click', function(){ L.setStandin(!L.standin); });
-  $('chat-notice').addEventListener('click', function(e){ if (e.target.closest('[data-standin-on]')) L.setStandin(true); });
 };
+/*canvas*/
+/* Canvas mode: the board lives in this file and in the browser. No server. Every edit is applied here,
+   undone from whole snapshots, saved to local storage, and handed back with the Copy button. */
+var CV = {on: RAW.mode === 'canvas'};
+CV.clone = function(x){ return JSON.parse(JSON.stringify(x)); };
+CV.KEY = function(){ return 'sop-canvas:' + (RAW.uid || 'x'); };
+CV.bad = function(msg){ var e = new Error(msg); e.canvas = true; throw e; };
+CV.maxId = function(bd, kind){
+  var m = 0, re = new RegExp('^' + kind + '(\\d+)$');
+  function see(x){ var r = re.exec(x && x.id || ''); if (r) m = Math.max(m, +r[1]); }
+  ['before', 'after'].forEach(function(w){ var b = obj(obj(bd.boards)[w]); ['steps', 'lanes', 'stages', 'links'].forEach(function(k){ arr(b[k]).forEach(see); }); });
+  arr(bd.records).forEach(see); arr(bd.gaps).forEach(see);
+  return m;
+};
+CV.newId = function(bd, kind){
+  bd.hi = bd.hi || {};
+  var n = Math.max(bd.hi[kind] || 0, CV.maxId(bd, kind)) + 1;
+  bd.hi[kind] = n; return kind + n;
+};
+CV.locate = function(bd, id, which){
+  if (id === 'meta') return {k: 'meta', which: null, obj: bd.meta};
+  var k = String(id || '').replace(/\d+$/, ''), hit = null, at = null;
+  if (k === 'R' || k === 'G'){ arr(k === 'R' ? bd.records : bd.gaps).forEach(function(x){ if (x.id === id) hit = x; }); return {k: k, which: null, obj: hit}; }
+  var list = {T: 'steps', L: 'lanes', S: 'stages', K: 'links'}[k];
+  (which ? [which] : ['before', 'after']).forEach(function(w){
+    if (hit) return;
+    arr(obj(obj(bd.boards)[w])[list]).forEach(function(x){ if (!hit && x.id === id){ hit = x; at = w; } });
+  });
+  return {k: k, which: at, obj: hit};
+};
+CV.nameList = function(v){ return String(v || '').split(/[,，、;；]/).map(function(x){ return x.trim(); }).filter(function(x){ return x && x !== '-'; }); };
+CV.landsWords = function(b, t){
+  var names = arr(t.lands_in).map(function(id){ var l = laneById(b, id); return l ? l.name : ''; }).filter(Boolean);
+  if (names.length) t.system = names.join(' + ');
+};
+/* one person's name changed or went away: A, C and I follow, on both boards */
+CV.renamePerson = function(bd, oldName, newName, boards){
+  (boards || ['before', 'after']).forEach(function(w){
+    arr(obj(obj(bd.boards)[w]).steps).forEach(function(t){
+      if (norm(t.A || '') === norm(oldName)) t.A = newName || '-';
+      ['C', 'I'].forEach(function(k){
+        var l = CV.nameList(t[k]), hit = false;
+        l = l.map(function(x){ if (norm(x) === norm(oldName)){ hit = true; return newName; } return x; }).filter(Boolean);
+        if (hit) t[k] = l.length ? l.join(', ') : '-';
+      });
+    });
+  });
+};
+CV.dropStep = function(bd, b, id){
+  b.steps = arr(b.steps).filter(function(s){ return s.id !== id; });
+  b.links = arr(b.links).filter(function(k){ return k.from !== id && k.to !== id; });
+  if (obj(b.layout).slot) delete b.layout.slot[id];
+  bd.only_owner = arr(bd.only_owner).filter(function(x){ return x.step !== id; });
+};
+/* text from the owner: no control characters, no half emoji, line breaks only where a field takes them, and a sane length */
+CV.MULTI = {text: 1, done: 1, read_first: 1, note: 1};
+CV.clean = function(field, v){
+  if (Array.isArray(v)) return v.map(function(x){ return typeof x === 'string' ? CV.clean(field, x) : x; });
+  if (typeof v !== 'string') return v;
+  v = v.replace(/[\ud800-\udbff](?![\udc00-\udfff])|(^|[^\ud800-\udbff])[\udc00-\udfff]/g, '$1').replace(/\t/g, ' ').replace(/\r\n?/g, '\n');
+  v = CV.MULTI[field] ? v.replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '') : v.replace(/\n+/g, ' ').replace(/[\u0000-\u001f\u007f]/g, '');
+  v = v.trim();
+  var max = field === 'name' ? 80 : 2000;
+  if (v.length > max) CV.bad(tr('that is longer than {0} characters', [max]));
+  return v;
+};
+CV.recName = function(bd, v, rid){
+  if (!String(v || '').trim() || String(v).trim() === '-') CV.bad('a record has a name');
+  if (/[,;，、()\[\]|]/.test(v)) CV.bad(tr('a record name cannot hold a comma, a semicolon, brackets or a pipe'));
+  if (arr(bd.records).some(function(r){ return r.id !== rid && norm(r.name) === norm(v); })) CV.bad(tr('a record with that name already exists'));
+};
+CV.apply = function(bd, ops){
+  var changed = [], m = bd.meta = obj(bd.meta);
+  ops.forEach(function(op){
+    var kind = op.op, which = op.board, loc = null, o = null;
+    if (/^(set|move|remove|unlink)$/.test(kind)){
+      loc = CV.locate(bd, op.id, op.board || (/^[LSTK]\d/.test(String(op.id)) ? S.view : null)); o = loc.obj; if (!o) CV.bad('no such id: ' + op.id); which = loc.which || which;
+    }
+    if (kind === 'add-record') which = 'after';
+    if (which && obj(m.locked)[which]) CV.bad('locked');
+    var b = which ? bd.boards[which] : null;
+    if (b){ b.layout = b.layout || {}; b.layout.order = b.layout.order || {lanes: [], stages: []}; b.layout.slot = b.layout.slot || {}; }
+    if (kind === 'add-step'){
+      var lane = laneById(b, op.lane); if (!lane || lane.kind !== 'person') CV.bad('a step sits in a person lane');
+      if (!arr(b.stages).some(function(s){ return s.id === op.stage; })) CV.bad('no such stage');
+      var st = {id: op.id || CV.newId(bd, 'T'), lane: op.lane, stage: op.stage, text: '', A: ownerName() || '-', C: '-', I: '-', done: '', read_first: '-', hand: '-', writes: [], reads: [], 'class': []};
+      if (op.id){ bd.hi = bd.hi || {}; bd.hi.T = Math.max(bd.hi.T || 0, idNum(op.id)); }
+      Object.keys(obj(op.fields)).forEach(function(k){ st[k] = CV.clean(k, op.fields[k]); });
+      b.steps.push(st);
+      var slots = b.layout.slot, same = b.steps.filter(function(s){ return s !== st && s.lane === st.lane && s.stage === st.stage; }), at;
+      if (op.first){
+        at = 0; same.forEach(function(s){ slots[s.id] = (slots[s.id] || 0) + 1; });
+      } else if (op.after && op.after in slots && same.some(function(s){ return s.id === op.after; })){
+        at = slots[op.after] + 1; same.forEach(function(s){ if ((slots[s.id] || 0) >= at) slots[s.id] = (slots[s.id] || 0) + 1; });
+      } else at = Math.max.apply(null, [0].concat(same.map(function(s){ return (slots[s.id] || 0) + 1; })));
+      slots[st.id] = at; changed.push(st.id);
+    } else if (kind === 'set'){
+      var f = op.field, v = CV.clean(f, CV.clone(op.value === undefined ? '' : op.value));
+      if (loc.k === 'L' && f === 'name'){
+        ['before', 'after'].forEach(function(w){
+          if (!obj(m.locked)[w]) return;
+          var bw = tr(w === 'before' ? 'Before' : 'After');
+          if (laneById(bd.boards[w], o.id)) CV.bad(tr('the {0} is locked and this row is on it; tell Claude if it has to change', [bw]));
+          if (o.kind === 'person' && arr(bd.boards[w].steps).some(function(t){ return norm(t.A) === norm(o.name) || CV.nameList(t.C).concat(CV.nameList(t.I)).some(function(x){ return norm(x) === norm(o.name); }); }))
+            CV.bad(tr('the {0} is locked and names {1} in its steps; tell Claude if it has to change', [bw, o.name]));
+        });
+        ['before', 'after'].forEach(function(w){ if (arr(bd.boards[w].lanes).some(function(l){ return l.id !== o.id && norm(l.name) === norm(v); })) CV.bad(tr('another row on the {0} is already called that', [tr(w === 'before' ? 'Before' : 'After')])); });
+        var old = o.name; if (!String(v).trim()) CV.bad('a lane has a name'); if (/[|\n\r]/.test(v)) CV.bad('a name has no | and no line break');
+        var dup = arr(b.lanes).some(function(l){ return l !== o && norm(l.name) === norm(v); }); if (dup) CV.bad('two lanes with one name');
+        ['before', 'after'].forEach(function(w){ var twin = laneById(bd.boards[w], o.id); if (twin) twin.name = v; });
+        if (o.kind === 'person') CV.renamePerson(bd, old, v);
+        ['before', 'after'].forEach(function(w){ arr(bd.boards[w].steps).forEach(function(t){ if (arr(t.lands_in).indexOf(o.id) >= 0) CV.landsWords(bd.boards[w], t); }); });
+      } else if (loc.k === 'T' && (f === 'lands_in' || f === 'reads_from')){
+        if (which !== 'before') CV.bad(f + ' is a Before field');
+        v = arr(v).filter(function(id, i, a){ var l = laneById(b, id); return l && l.kind === 'system' && a.indexOf(id) === i; });
+        if (v.length) o[f] = v; else delete o[f];
+        if (f === 'lands_in') CV.landsWords(b, o);
+      } else {
+        if (loc.k === 'R' && f === 'name') CV.recName(bd, v, o.id);
+        o[f] = v;
+      }
+      if (loc.k === 'R' && f === 'born_in'){
+        var home = laneById(bd.boards.after, v);
+        if (home && !ops.some(function(x){ return x.op === 'set' && x.id === op.id && x.field === 'route'; })) o.route = home.sys === 'data-hub' ? '-' : (m.mode === 'vault' ? 'unknown' : 'none');
+      }
+      changed.push(op.id);
+    } else if (kind === 'move'){
+      var ln = laneById(b, op.lane || o.lane); if (!ln || ln.kind !== 'person') CV.bad('a step sits in a person lane');
+      o.lane = op.lane || o.lane; o.stage = op.stage || o.stage;
+      if ('slot' in op) b.layout.slot[o.id] = +op.slot || 0;
+      changed.push(o.id);
+    } else if (kind === 'link'){
+      if (!stepById(b, op.from) || !stepById(b, op.to)) CV.bad('a link joins two steps of the same board');
+      if (op.from === op.to) CV.bad('a step cannot hand off to itself');
+      if (arr(b.links).some(function(k){ return (k.from === op.from && k.to === op.to) || (k.from === op.to && k.to === op.from); })) CV.bad('those two steps are already linked');
+      var lk = {id: op.id || CV.newId(bd, 'K'), from: op.from, to: op.to, via: op.via || '', kind: op.kind === 'rework' ? 'rework' : 'handoff'};
+      b.links.push(lk); changed.push(lk.id);
+    } else if (kind === 'unlink'){
+      b.links = arr(b.links).filter(function(k){ return k.id !== op.id; }); changed.push(op.id);
+    } else if (kind === 'add-lane'){
+      var fl = obj(op.fields); fl.name = CV.clean('name', fl.name || ''); if (!String(fl.name || '').trim()) CV.bad('a lane has a name'); if (/[|\n\r]/.test(fl.name)) CV.bad('a name has no | and no line break');
+      if (arr(b.lanes).some(function(l){ return norm(l.name) === norm(fl.name); })) CV.bad('two lanes with one name');
+      var nl = {id: op.id || CV.newId(bd, 'L'), name: fl.name, kind: fl.kind === 'system' ? 'system' : 'person'};
+      if (nl.kind === 'system') nl.sys = fl.sys || (which === 'before' ? 'today' : 'outside'); else nl.role = fl.role || '';
+      b.lanes.push(nl); b.layout.order.lanes = arr(b.layout.order.lanes).concat([nl.id]); changed.push(nl.id);
+    } else if (kind === 'add-stage'){
+      var ns = {id: op.id || CV.newId(bd, 'S'), name: CV.clean('name', obj(op.fields).name || '')};
+      b.stages.push(ns); b.layout.order.stages = arr(b.layout.order.stages).concat([ns.id]); changed.push(ns.id);
+    } else if (kind === 'add-record'){
+      var fr = obj(op.fields); fr.name = CV.clean('name', fr.name || ''); CV.recName(bd, fr.name, null);
+      var hl = laneById(bd.boards.after, fr.born_in); if (!hl) CV.bad('a record lives in a system lane of the After');
+      var rec = {id: op.id || CV.newId(bd, 'R'), name: fr.name, born_in: fr.born_in, route: fr.route || (hl.sys === 'data-hub' ? '-' : (m.mode === 'vault' ? 'unknown' : 'none')), platform: fr.platform || '', unverified: !!fr.unverified};
+      bd.records = arr(bd.records).concat([rec]); changed.push(rec.id);
+    } else if (kind === 'remove'){
+      var x = op.id;
+      if (loc.k === 'T') CV.dropStep(bd, b, x);
+      else if (loc.k === 'L'){
+        if (x === m.owner_lane) CV.bad('the owner\'s own lane stays');
+        if (o.kind === 'person') ['before', 'after'].forEach(function(w){
+          if (!obj(m.locked)[w] || (w !== which && arr(bd.boards[w].lanes).some(function(l){ return l.kind === 'person' && norm(l.name) === norm(o.name); }))) return;
+          if (arr(bd.boards[w].steps).some(function(t){ return norm(t.A) === norm(o.name) || CV.nameList(t.C).concat(CV.nameList(t.I)).some(function(y){ return norm(y) === norm(o.name); }); }))
+            CV.bad(tr('the {0} is locked and names {1} in its steps; tell Claude if it has to change', [tr(w === 'before' ? 'Before' : 'After'), o.name]));
+        });
+        arr(b.steps).filter(function(s){ return s.lane === x; }).forEach(function(s){ CV.dropStep(bd, b, s.id); });
+        /* the name leaves A, C and I only on a board where no row of that name is left */
+        if (o.kind === 'person') CV.renamePerson(bd, o.name, '', ['before', 'after'].filter(function(w){
+          return !arr(bd.boards[w].lanes).some(function(l){ return !(w === which && l.id === x) && l.kind === 'person' && norm(l.name) === norm(o.name); });
+        }));
+        arr(b.steps).forEach(function(s){
+          ['lands_in', 'reads_from'].forEach(function(f){ if (arr(s[f]).indexOf(x) >= 0){ s[f] = s[f].filter(function(y){ return y !== x; }); if (!s[f].length) delete s[f]; if (f === 'lands_in') CV.landsWords(b, s); } });
+        });
+        b.lanes = b.lanes.filter(function(l){ return l.id !== x; }); b.layout.order.lanes = arr(b.layout.order.lanes).filter(function(y){ return y !== x; });
+      } else if (loc.k === 'S'){
+        arr(b.steps).filter(function(s){ return s.stage === x; }).forEach(function(s){ CV.dropStep(bd, b, s.id); });
+        b.stages = b.stages.filter(function(s){ return s.id !== x; }); b.layout.order.stages = arr(b.layout.order.stages).filter(function(y){ return y !== x; });
+        if (b.layout.width){ delete b.layout.width[x]; if (!Object.keys(b.layout.width).length) delete b.layout.width; }
+      } else if (loc.k === 'K') b.links = b.links.filter(function(k){ return k.id !== x; });
+      else if (loc.k === 'R'){
+        bd.records = arr(bd.records).filter(function(r){ return r.id !== x; });
+        ['before', 'after'].forEach(function(w){ arr(bd.boards[w].steps).forEach(function(s){
+          s.writes = arr(s.writes).filter(function(y){ return y.record !== x; }); s.reads = arr(s.reads).filter(function(y){ return y.record !== x; });
+        }); });
+      } else CV.bad('cannot remove ' + x);
+      changed.push(x);
+    } else if (kind === 'reorder'){
+      var have = arr(b[op.what]).map(function(y){ return y.id; }), ord = arr(op.order).filter(function(y){ return have.indexOf(y) >= 0; });
+      b.layout.order[op.what] = ord.concat(have.filter(function(y){ return ord.indexOf(y) < 0; })); changed.push(which);
+    } else if (kind === 'resize'){
+      b.layout.width = b.layout.width || {};
+      if (op.width == null) delete b.layout.width[op.stage]; else b.layout.width[op.stage] = Math.max(244, Math.min(640, Math.round(op.width)));
+      if (!Object.keys(b.layout.width).length) delete b.layout.width;
+      changed.push(which);
+    } else CV.bad('unknown op ' + kind);
+  });
+  return changed;
+};
+/* what the page offers for a record's home and route, worked out here from the board (the server used to send it) */
+CV.recEdit = function(bd){
+  var vault = obj(bd.meta).mode === 'vault', legal = vault ? ['data-hub', 'outside'] : ['outside', 'channel'], a = obj(obj(bd.boards).after);
+  var homes = lanesOf(a).filter(function(l){ return l.kind === 'system' && legal.indexOf(l.sys) >= 0; }).map(function(l){ return l.id; }), routes = {};
+  if (vault) arr(bd.records).forEach(function(r){ var h = laneById(a, r.born_in); routes[r.id] = h && h.sys === 'data-hub' ? ['-'] : ['api', 'auto-export', 'manual-export', 'unknown', 'none']; });
+  return {homes: homes, routes: routes};
+};
+/* findings were worked out by Claude when it wrote this file: a finding on something changed since is greyed, on something gone is hidden */
+CV.findings = function(){
+  var base = CV.base, cur = CV.board;
+  function at(bd, f){ return f.target ? CV.locate(bd, f.target, /^(before|after)$/.test(f.board) ? f.board : null).obj : null; }
+  return arr(obj(RAW.printed).findings).filter(function(f){ return !f.target || at(cur, f) || f.target === 'meta' || /^(before|after)$/.test(f.target); })
+    .map(function(f){
+      var a = at(base, f), b = at(cur, f);
+      if (a && b && JSON.stringify(a) !== JSON.stringify(b)) return Object.assign({}, f, {stale: true});
+      return f;
+    });
+};
+/* how far the page has moved from what was last handed back: ids added, removed or changed, layout aside */
+CV.countChanges = function(a, b){
+  function ids(bd){
+    var m = {};
+    ['before', 'after'].forEach(function(w){ var x = obj(obj(bd.boards)[w]); ['steps', 'lanes', 'stages', 'links'].forEach(function(k){ arr(x[k]).forEach(function(y){ m[w + ':' + y.id] = JSON.stringify(y); }); }); });
+    arr(bd.records).forEach(function(y){ m['r:' + y.id] = JSON.stringify(y); });
+    m.meta = JSON.stringify({t: obj(bd.meta).title, tr: obj(bd.meta).trigger, f: obj(bd.meta).finished_when});
+    ['before', 'after'].forEach(function(w){ m['layout:' + w] = JSON.stringify(obj(obj(obj(bd.boards)[w]).layout)); });
+    return m;
+  }
+  var x = ids(a), y = ids(b), add = 0, del = 0, chg = 0, lay = 0;
+  Object.keys(y).forEach(function(k){ if (!(k in x)) add++; else if (x[k] !== y[k]){ if (/^layout:/.test(k)) lay++; else chg++; } });
+  Object.keys(x).forEach(function(k){ if (!(k in y)) del++; });
+  var t = add + del + chg;
+  return {added: add, removed: del, changed: chg, layout: lay, total: t || (lay ? 1 : 0)};
+};
+/* the saved draft in this browser: one per SOP (uid) */
+CV.save = function(){
+  if (!CV.storage) return;
+  try {
+    localStorage.setItem(CV.KEY(), JSON.stringify({rev: RAW.rev, board: CV.board, copied: CV.copiedBoard, lastCopy: CV.lastCopy, at: new Date().toISOString(), tab: CV.tab}));
+  } catch (e) { CV.storage = false; }
+  CV.paintPill();
+};
+CV.load = function(){
+  try { localStorage.setItem('sop-canvas-probe', '1'); localStorage.removeItem('sop-canvas-probe'); CV.storage = true; } catch (e) { CV.storage = false; return null; }
+  try { return JSON.parse(localStorage.getItem(CV.KEY()) || 'null'); } catch (e) { return null; }
+};
+CV.pending = function(){ return CV.countChanges(CV.copiedBoard, CV.board).total; };
+CV.paintPill = function(){
+  var p = $('cv-pill'); if (!p) return;
+  var n = CV.pending();
+  p.setAttribute('data-on', n ? 'yes' : 'no');
+  var long = !CV.storage ? tr('Not autosaving in this browser: copy before you close') : n ? tr('{0} changes not copied yet', [n]) : tr('Nothing new since your last copy');
+  p.textContent = !CV.storage ? tr('not autosaving') : n ? tr('{0} not copied', [n]) : tr('all copied'); p.title = long;
+};
+/* the Copy block: the whole board, ASCII only, wrapped, with a sum that a cut or a mangled paste cannot keep */
+CV.ascii = function(s){ return s.replace(/[\u007f-￿]/g, function(c){ return '\\u' + ('0000' + c.charCodeAt(0).toString(16)).slice(-4); }); };
+CV.fnv = function(s){
+  var h = 0x811c9dc5;
+  for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i) & 0xff; h = Math.imul(h, 0x01000193) >>> 0; }
+  return ('00000000' + (h >>> 0).toString(16)).slice(-8);
+};
+CV.block = function(board, rev, note, view){
+  var payload = CV.ascii(JSON.stringify({board: board, note: note || '', view: view || S.view})), dense = payload.replace(/[\r\n]/g, '');
+  var lines = []; for (var i = 0; i < payload.length; i += 1000) lines.push(payload.slice(i, i + 1000));
+  var c = CV.countChanges(CV.copiedBoard, board), n = CV.lastCopy + 1;
+  return {n: n, text: ['SOP-CANVAS-COPY 1',
+    'uid: ' + (RAW.uid || '') + ' | process: ' + CV.ascii(String(obj(board.meta).process || '')) + ' | rev: ' + rev + ' | copy: ' + n + ' | at: ' + new Date().toISOString().replace(/\.\d+Z$/, 'Z'),
+    'changed: ' + c.added + ' added | ' + c.removed + ' removed | ' + c.changed + ' changed',
+    'sum: ' + CV.fnv(dense) + ' | chars: ' + dense.length].concat(lines).concat(['SOP-CANVAS-END']).join('\n')};
+};
+CV.toClip = function(text){
+  function viaField(){
+    var t = document.createElement('textarea'); t.value = text; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;left:-9999px;top:0';
+    document.body.appendChild(t); t.select(); var ok = false; try { ok = document.execCommand('copy'); } catch (e) {} t.remove(); return ok;
+  }
+  if (navigator.clipboard && navigator.clipboard.writeText) return navigator.clipboard.writeText(text).then(function(){ return true; }, function(){ return viaField(); });
+  return Promise.resolve(viaField());
+};
+/* the dialog: a note to Claude, then the block, shown selected so it can be copied by hand when the browser says no */
+CV.copyDialog = function(prefill, oldDraft){
+  var old = $('cv-dialog'); if (old) old.remove();
+  var d = document.createElement('div'); d.id = 'cv-dialog'; d.className = 'pop cvd'; d.setAttribute('role', 'dialog');
+  d.innerHTML = '<b>' + esc(tr('Copy for Claude')) + '</b><div class="hint">' + esc(tr('Add a note if you like, press Copy, then paste it into your Claude Code session.')) + '</div>' +
+    '<textarea data-cv-note rows="3" placeholder="' + esc(tr('A note to Claude (optional)')) + '"></textarea>' +
+    '<textarea data-cv-block rows="6" readonly hidden></textarea><div class="cvmsg" data-cv-msg></div>' +
+    '<div class="foot"><button type="button" data-cv="close">' + esc(tr('Close')) + '</button><button type="button" class="primary" data-cv="copy">' + esc(tr('Copy')) + '</button></div>';
+  document.body.appendChild(d);
+  var note = d.querySelector('[data-cv-note]'); note.value = prefill || ''; note.focus(); note.setSelectionRange(note.value.length, note.value.length);
+  d.addEventListener('keydown', function(e){ if (e.key === 'Escape'){ e.stopPropagation(); d.remove(); } });
+  d.addEventListener('click', function(e){
+    var bt = e.target.closest('[data-cv]'); if (!bt) return;
+    if (bt.getAttribute('data-cv') === 'close'){ d.remove(); return; }
+    var msg;
+    if (CV.frozen && !oldDraft){ msg = d.querySelector('[data-cv-msg]'); msg.textContent = tr('This canvas is open in another tab. Copy from that tab, or press Use this tab.'); return; }
+    var kept = CV.load(); if (kept) CV.lastCopy = Math.max(CV.lastCopy, +kept.lastCopy || 0);
+    var src = oldDraft || {board: CV.board, rev: RAW.rev}, blk = CV.block(src.board, src.rev, note.value.trim()), area = d.querySelector('[data-cv-block]'); msg = d.querySelector('[data-cv-msg]');
+    area.value = blk.text; area.hidden = false; area.focus(); area.select();
+    CV.toClip(blk.text).then(function(ok){
+      CV.lastCopy = blk.n;
+      if (!oldDraft) CV.copiedBoard = CV.clone(CV.board);
+      else { CV.dropOld(); }
+      CV.save();
+      msg.textContent = ok ? tr('Copied. Paste it into your Claude Code session.') : tr('Your browser would not copy by itself: the block is selected, press Ctrl or Cmd + C.');
+    });
+  });
+};
+/* a reload into a newer file while changes made on the older one were never copied */
+CV.oldDraft = null;
+CV.OLDKEY = function(){ return 'sop-canvas-old:' + (RAW.uid || 'x'); };
+CV.dropOld = function(){ CV.oldDraft = null; try { localStorage.removeItem(CV.OLDKEY()); } catch (e) {} var bn = $('cv-banner'); if (bn) bn.remove(); };
+CV.banner = function(){
+  var bn = document.createElement('div'); bn.id = 'cv-banner'; bn.className = 'glass';
+  bn.innerHTML = '<span>' + esc(tr('You changed things on the earlier version that Claude has not seen.')) + '</span><button type="button" data-cvb="copy">' + esc(tr('Copy them')) + '</button><button type="button" data-cvb="drop">' + esc(tr('Drop them')) + '</button>';
+  document.body.appendChild(bn);
+  bn.addEventListener('click', function(e){
+    var b = e.target.closest('[data-cvb]'); if (!b) return;
+    if (b.getAttribute('data-cvb') === 'copy') CV.copyDialog('', CV.oldDraft); else CV.dropOld();
+  });
+};
+CV.boot = function(){
+  CV.base = CV.clone(obj(RAW.board));
+  CV.board = CV.clone(CV.base); CV.copiedBoard = CV.clone(CV.base);
+  CV.lastCopy = +RAW.copy_base || 0; CV.tab = Math.random().toString(36).slice(2, 8);
+  var saved = CV.load();
+  if (saved && saved.board){
+    CV.lastCopy = Math.max(CV.lastCopy, +saved.lastCopy || 0);
+    var savedCopied = saved.copied || CV.base, unsent = CV.countChanges(savedCopied, saved.board).total;
+    if (saved.rev === RAW.rev){
+      if (CV.countChanges(CV.base, saved.board).total){ CV.board = saved.board; CV.copiedBoard = savedCopied; CV.restored = saved.at; }
+    } else if (saved.rev < RAW.rev && unsent){
+      CV.oldDraft = {board: saved.board, rev: saved.rev};
+      try { localStorage.setItem(CV.OLDKEY(), JSON.stringify(CV.oldDraft)); } catch (e) {}
+    }
+  }
+  if (!CV.oldDraft && CV.storage){
+    try { var od = JSON.parse(localStorage.getItem(CV.OLDKEY()) || 'null'); if (od && od.board && od.rev < RAW.rev) CV.oldDraft = od; } catch (e) {}
+  }
+  if (CV.oldDraft){
+    var ob = CV.oldDraft.board, hiOld = {};
+    ['T', 'L', 'S', 'K', 'R', 'G'].forEach(function(k){ hiOld[k] = Math.max(obj(ob.hi)[k] || 0, CV.maxId(ob, k)); });
+    CV.keepHi({hi: hiOld}, CV.board);
+  }
+  CV.undo = []; CV.redo = []; CV.rev = 1;
+  addEventListener('storage', function(e){
+    if (e.key !== CV.KEY() || !e.newValue) return;
+    try { var o = JSON.parse(e.newValue); if (o.tab && o.tab !== CV.tab) CV.otherTab(); } catch (x) {}
+  });
+  addEventListener('beforeunload', function(e){ if (CV.pending()){ e.preventDefault(); e.returnValue = ''; } });
+};
+CV.otherTab = function(){
+  if ($('cv-other')) return;
+  CV.frozen = true;
+  var bn = document.createElement('div'); bn.id = 'cv-other'; bn.className = 'glass';
+  bn.innerHTML = '<span>' + esc(tr('This canvas is open in another tab. This tab is view only.')) + '</span><button type="button">' + esc(tr('Use this tab')) + '</button>';
+  document.body.appendChild(bn);
+  bn.querySelector('button').addEventListener('click', function(){
+    var saved = CV.load(); if (saved && saved.rev === RAW.rev && saved.board){ CV.board = saved.board; CV.copiedBoard = saved.copied || CV.copiedBoard; CV.lastCopy = Math.max(CV.lastCopy, +saved.lastCopy || 0); }
+    CV.frozen = false; bn.remove(); CV.save(); CV.rev++; L.loadBoard();
+  });
+};
+/* removing: a step, an empty row or stage, an unused record go at once (undo brings them back);
+   a row or stage that still holds steps, or a record steps still use, asks once */
+CV.remove = function(sel, anchor){
+  var which = S.view, b = B(which), id = sel.id, ask = null, n;
+  if (sel.type === 'lane'){
+    n = arr(b.steps).filter(function(t){ return t.lane === id; }).length; var ln = laneById(b, id);
+    if (id === meta().owner_lane){ toast('The owner\'s own row stays.'); return; }
+    if (n) ask = tr('{0} holds {1} steps. Delete the row with its steps and their lines?', [ln ? ln.name : id, n]);
+  } else if (sel.type === 'stage'){
+    n = arr(b.steps).filter(function(t){ return t.stage === id; }).length; var sg = arr(b.stages).filter(function(x){ return x.id === id; })[0];
+    if (n) ask = tr('{0} holds {1} steps. Delete the stage with its steps and their lines?', [sg ? (sg.name || id) : id, n]);
+  } else if (sel.type === 'record'){
+    var us = L.recUsers ? L.recUsers(id) : [];
+    if (us.length) ask = tr('Steps still use this record: {0}. Remove it from them too?', [us.map(function(u){ var k = numbers(u.which)[u.step.id]; return k ? tr('step {0}', [k]) : u.step.id; }).join(', ')]);
+  }
+  function go(){ S.sel = null; L.send([{op: 'remove', id: id}]).then(function(r){ if (r){ L.afterSelect(); toast(tr('Removed. Cmd or Ctrl + Z brings it back.')); } }); }
+  if (!ask) return go();
+  L.ask({title: ask, ok: 'Delete', danger: true, anchor: anchor || document.querySelector('#insp .danger')}).then(function(a){ if (a) go(); });
+};
+/* the data check before drawing: every step in a person row and a stage of its own board, every line and touch pointing at something there */
+CV.check = function(bd){
+  try {
+    var recs = {}; arr(bd.records).forEach(function(r){ recs[r.id] = 1; });
+    return ['before', 'after'].every(function(w){
+      var b = obj(obj(bd.boards)[w]), lanes = {}, stages = {}, steps = {};
+      arr(b.lanes).forEach(function(l){ lanes[l.id] = l; }); arr(b.stages).forEach(function(x){ stages[x.id] = 1; });
+      arr(b.steps).forEach(function(t){ steps[t.id] = 1; });
+      return arr(b.steps).every(function(t){
+        return lanes[t.lane] && lanes[t.lane].kind === 'person' && stages[t.stage] &&
+          arr(t.lands_in).concat(arr(t.reads_from)).every(function(id){ return lanes[id] && lanes[id].kind === 'system'; }) &&
+          arr(t.writes).concat(arr(t.reads)).every(function(x){ return recs[x.record]; });
+      }) && arr(b.links).every(function(k){ return steps[k.from] && steps[k.to]; });
+    });
+  } catch (e) { return false; }
+};
+/* the transport the live page used to have, answered here */
+CV.call = function(method, path, body){
+  var p = path.split('?')[0], done = function(status, b){ return Promise.resolve({status: status, ok: status < 300, body: b}); };
+  if (method === 'GET' && p === '/api/board')
+    return done(200, {board: CV.clone(CV.board), rev: CV.rev, findings: CV.findings(), printed: obj(RAW.printed), record_edit: CV.recEdit(CV.board)});
+  if (method === 'POST' && p === '/api/ops'){
+    if (CV.frozen) return done(409, {error: tr('This canvas is open in another tab.')});
+    var nb = CV.clone(CV.board), ch;
+    try { ch = CV.apply(nb, arr(body && body.ops)); }
+    catch (e) { if (!e.canvas) console.error(e); return done(e.message === 'locked' ? 423 : 400, {error: e.message}); }
+    CV.undo.push(CV.board); if (CV.undo.length > 200) CV.undo.shift(); CV.redo = [];
+    CV.board = nb; CV.rev++; CV.save(); L.paintUndo();
+    return done(200, {changed: ch, rev: CV.rev});
+  }
+  return done(200, {});
+};
+CV.keepHi = function(from, to){
+  to.hi = Object.assign({}, to.hi || {});
+  Object.keys(obj(from.hi)).forEach(function(k){ to.hi[k] = Math.max(to.hi[k] || 0, from.hi[k] || 0); });
+  return to;
+};
+CV.undoStep = function(){
+  if (!CV.undo.length || CV.frozen) return;
+  CV.redo.push(CV.board); CV.board = CV.keepHi(CV.board, CV.undo.pop()); CV.rev++; CV.save(); L.paintUndo(); L.own = true; L.loadBoard();
+};
+CV.redoStep = function(){
+  if (!CV.redo.length || CV.frozen) return;
+  CV.undo.push(CV.board); CV.board = CV.keepHi(CV.board, CV.redo.pop()); CV.rev++; CV.save(); L.paintUndo(); L.own = true; L.loadBoard();
+};
+if (CV.on){
+  L.call = CV.call;
+  L.undoStep = CV.undoStep; L.redoStep = CV.redoStep;
+  L.paintUndo = function(){ var u = $('undo-btn'), r = $('redo-btn'); if (u) u.disabled = !arr(CV.undo).length; if (r) r.disabled = !arr(CV.redo).length; };
+  L.clearUndo = function(){};
+  L.remember = function(){};
+  L.send = function(ops){
+    L.sending = (L.sending || 0) + 1;
+    return L.call('POST', '/api/ops', {rev: S.rev, ops: ops}).then(function(res){
+      L.sending--;
+      if (res.ok){ L.own = true; return L.loadBoard().then(function(){ return res.body; }); }
+      if (res.status === 423) toast('This board is locked. Tell Claude if it has to change.');
+      else toast(tr('The change was not made:') + ' ' + (res.body.error || res.status));
+      return L.loadBoard().then(function(){ render(); if (L.inspect) L.inspect(); return null; });
+    });
+  };
+  L.tableNote = function(){ return tr('Your working copy. Findings were checked when Claude wrote this file.'); };
+  L.status = function(){ return tr('CANVAS · rev {0}', [RAW.rev]); };
+  L.DICT["This board is locked. Tell Claude if it has to change."] = "这张图已锁定, 要改请告诉 Claude。";
+  L.DICT["Copy for Claude"] = "复制给 Claude";
+  L.DICT['another row on the {0} is already called that'] = '{0}已经有一行叫这个名字';
+  L.DICT['that is longer than {0} characters'] = '超过 {0} 个字';
+  L.DICT['lands here from step {0}'] = '第 {0} 步落在这里';
+  L.DICT['step {0} reads from here'] = '第 {0} 步从这里读';
+  L.DICT['the {0} is locked and this row is on it; tell Claude if it has to change'] = '{0}已锁定, 这一行也在上面; 要改请告诉 Claude';
+  L.DICT['the {0} is locked and names {1} in its steps; tell Claude if it has to change'] = '{0}已锁定, 上面的步骤写着 {1}; 要改请告诉 Claude';
+  L.DICT['a record name cannot hold a comma, a semicolon, brackets or a pipe'] = '记录名称不能有逗号、分号、括号或 |';
+  L.DICT['a record with that name already exists'] = '已经有同名的记录';
+  L.DICT['This canvas is open in another tab. Copy from that tab, or press Use this tab.'] = '这张图在另一个分页开着。到那个分页复制, 或按「改用这个分页」。';
+  L.DICT['This file is damaged or was not written by the canvas command. Ask Claude to write it again.'] = '这个档坏了, 或不是用 canvas 指令写的。请 Claude 重新写一次。';
+  L.DICT["Add a note if you like, press Copy, then paste it into your Claude Code session."] = "想留话就写在下面, 按复制, 再贴进你的 Claude Code 对话。";
+  L.DICT["A note to Claude (optional)"] = "给 Claude 的话 (可不写)";
+  L.DICT["Close"] = "关闭";
+  L.DICT["Copy"] = "复制";
+  L.DICT["Delete"] = "删除";
+  L.DICT["Copied. Paste it into your Claude Code session."] = "已复制, 贴进你的 Claude Code 对话就好。";
+  L.DICT["Your browser would not copy by itself: the block is selected, press Ctrl or Cmd + C."] = "浏览器不让自动复制: 那段已经选好, 按 Ctrl 或 Cmd + C。";
+  L.DICT["You changed things on the earlier version that Claude has not seen."] = "你在旧版上改的东西, Claude 还没看到。";
+  L.DICT["Copy them"] = "复制给 Claude";
+  L.DICT["Drop them"] = "不要了";
+  L.DICT["This canvas is open in another tab. This tab is view only."] = "这张图在另一个分页开着, 这个分页只能看。";
+  L.DICT["Use this tab"] = "改用这个分页";
+  L.DICT["This canvas is open in another tab."] = "这张图在另一个分页开着。";
+  L.DICT["Not autosaving in this browser: copy before you close"] = "这个浏览器不会自动存: 关掉前先复制";
+  L.DICT["{0} changes not copied yet"] = "{0} 处改动还没复制";
+  L.DICT["Nothing new since your last copy"] = "上次复制后没有新改动";
+  L.DICT["not autosaving"] = "没在自动存";
+  L.DICT["{0} not copied"] = "{0} 处未复制";
+  L.DICT["all copied"] = "都复制了";
+  L.DICT["Restored your changes from {0}"] = "已还原你 {0} 的改动";
+  L.DICT["Your working copy. Findings were checked when Claude wrote this file."] = "这是你的工作副本。提醒是 Claude 写这份档时检查的。";
+  L.DICT["CANVAS · rev {0}"] = "画布 · 第 {0} 版";
+  L.DICT["{0} holds {1} steps. Delete the row with its steps and their lines?"] = "{0} 这一行有 {1} 步。连步骤和线一起删掉吗?";
+  L.DICT["{0} holds {1} steps. Delete the stage with its steps and their lines?"] = "{0} 这一段有 {1} 步。连步骤和线一起删掉吗?";
+  L.DICT["Steps still use this record: {0}. Remove it from them too?"] = "还有步骤在用这份记录: {0}。一起拿掉吗?";
+  L.DICT["step {0}"] = "第 {0} 步";
+  L.DICT["Removed. Cmd or Ctrl + Z brings it back."] = "已删除。按 Cmd 或 Ctrl + Z 可以还原。";
+  L.DICT["The owner's own row stays."] = "老板自己那一行不能删。";
+  L.DICT["This step already lands there."] = "这一步已经落在那里了。";
+  L.DICT["This step already reads from there."] = "这一步已经从那里读了。";
+  L.DICT["Lands in"] = "落在";
+  L.DICT["Lands in (in words, when no row fits)"] = "落在 (没有合适的行时用文字写)";
+  L.DICT["changed since, Claude will recheck"] = "之后改过, Claude 会再检查";
+  CV.boot();
+}
+/*/canvas*/
 L.start = function(){
   document.body.classList.add('live');
+  if (CV.on) document.body.classList.add('canvas');
   try {
     var u = new URL(location.href), k = u.searchParams.get('key');
     /* the key stays in the address too: the server asks for it on the page itself, so a reload still opens */
     if (k) sessionStorage.setItem('studio-key', k);
     L.key = sessionStorage.getItem('studio-key') || '';
   } catch (e) { L.key = ''; }
-  if (location.protocol === 'file:'){
+  if (location.protocol === 'file:' && !CV.on){
     $('stagearea').innerHTML = '<div id="nolive">This is the Studio page with no board in it. During a sitting, open it from the address your session printed; a filed map carries its board inside.</div>';
     $('side').remove(); return;
   }
-  $('chat-box').innerHTML = L.chatHTML;
   applyHash();
   L.wireInspector(); L.wireBoard(); L.wireChat();
   $('undo-btn').innerHTML = ic('undo'); $('redo-btn').innerHTML = ic('redo');
   $('undo-btn').addEventListener('click', L.undoStep); $('redo-btn').addEventListener('click', L.redoStep);
   $('add-capsule').addEventListener('click', function(e){ var a = e.target.closest('[data-add]'); if (a) L.addThing(a.getAttribute('data-add'), a); });
   $('t-title').addEventListener('dblclick', function(){ L.editName($('t-title'), meta().title || '', function(v){ L.send([{op: 'set', id: 'meta', field: 'title', value: v}]); }); });
-  L.loadBoard().then(function(){
-    return L.call('GET', '/api/inbox?since=').then(function(res){ if (res.ok){ L.merge(res.body); L.paintChat(); if (L.pending()) L.poll(); } });
-  }).then(function(){ openAllIfAsked(); });
+  L.loadBoard().then(function(){ openAllIfAsked(); });
   L.call('GET', '/api/status').then(function(s){ if (s.ok){ L.applyStatus(s.body); L.paintChat(); } });
   /* a quiet board poll: a change made by the session or the stand-in shows (and flashes) within a few seconds */
-  setInterval(function(){ if (!L.busy && !L.sending) L.loadBoard(); }, 2000);
+  if (!CV.on) setInterval(function(){ if (!L.busy && !L.sending) L.loadBoard(); }, 2000);
+  if (CV.on){
+    $('cv-copy').addEventListener('click', function(){ CV.copyDialog(''); });
+    CV.paintPill(); L.paintUndo();
+    if (CV.restored) toast(tr('Restored your changes from {0}', [new Date(CV.restored).toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})]));
+    if (CV.oldDraft) CV.banner();
+  }
   document.addEventListener('visibilitychange', function(){
     if (document.visibilityState !== 'visible' || L.busy) return;
     L.loadBoard();
@@ -2465,6 +3080,10 @@ L.start = function(){
 /*/live*/
 
 if (RO) startReadOnly();
+else if ($('studio-data') && !(RAW.board && obj(RAW.board).boards && CV.check(RAW.board))){
+  document.body.classList.add('ro');
+  $('stagearea').innerHTML = '<div id="nolive">' + esc(tr('This file is damaged or was not written by the canvas command. Ask Claude to write it again.')) + '</div>';
+}
 else if (L.start) L.start();
 else $('stagearea').innerHTML = '<div id="nolive">This page has no board in it.</div>';
 })();

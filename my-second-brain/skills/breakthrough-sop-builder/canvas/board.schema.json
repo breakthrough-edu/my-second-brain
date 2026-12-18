@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "breakthrough-sop-builder/studio/board.schema.json",
+  "$id": "breakthrough-sop-builder/canvas/board.schema.json",
   "title": "SOP Studio board",
   "description": "One file holds the Before and After boards of one SOP. The fields and what each means are described in references/swimlane.md. Cross-field rules (mode, hands, lanes) are checked by scripts/sopboard.py; this schema fixes the shape and the closed values.",
   "type": "object",
@@ -495,6 +495,23 @@
         },
         "system": {
           "type": "string"
+        },
+        "lands_in": {
+          "type": "array",
+          "uniqueItems": true,
+          "description": "Before only: the system lanes this step's work lands in. When not empty, `system` is made from their names joined with \" + \"; when empty, `system` is free text.",
+          "items": {
+            "type": "string",
+            "pattern": "^L[0-9]+$"
+          }
+        },
+        "reads_from": {
+          "type": "array",
+          "uniqueItems": true,
+          "items": {
+            "type": "string",
+            "pattern": "^L[0-9]+$"
+          }
         },
         "hand": {
           "enum": [

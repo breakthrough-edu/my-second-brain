@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-sopboard.py: the SOP Studio board: its rules, its operations, and the
+sopboard.py: the SOP board: its rules, its operations, the canvas, and the
 printers between the board and the note's tables.
 
 THE BOARD
     One JSON file holds the Before and the After board of one SOP
-    (studio/board.schema.json). During the sitting the board is the living
+    (canvas/board.schema.json). During the sitting the board is the living
     draft; the note's tables are printed from it at each lock and at the
     finish. After the finish the note's tables are the source, and the filed
     board.json beside the note holds only what the tables do not carry
@@ -25,7 +25,7 @@ WHAT IT DOES
               reprinted. Refused when nothing matches or the machine is not built
     buildpack <sop_home>/<Process-Name>/Build-Pack.md, whole, every time
 
-    Two calls for the Studio server: lint(board, mode) -> [finding] and
+    Two calls other scripts use: lint(board, mode) -> [finding] and
     apply_ops(board, ops, actor) -> (board, changed_ids). sopflow.py check
     calls lint on the note; sopflow.py render calls render_page here.
 
@@ -37,11 +37,21 @@ USAGE
     python3 sopboard.py land <note.md> <After step number> [--vault DIR] [--built-state FILE]
     python3 sopboard.py land <note.md> --removed <Before step number> [--vault DIR]
     python3 sopboard.py buildpack <note.md> [--vault DIR] [--built-state FILE]
+    python3 sopboard.py canvas <folder> [--open]
+    python3 sopboard.py apply <folder> '<json ops>' [--pressed]
+    python3 sopboard.py canvas-in <folder> [--file F]
 
 EXIT CODES
     0  done (findings may still be printed)
     1  the input breaks a rule (lint: a floor finding; board: the note has errors)
     2  the files could not be read
+    canvas-in and apply only:
+    3  the Copy block is cut off, mangled or fails its sum
+    4  the block is from another SOP (uid)
+    5  an older copy than the one already taken
+    6  stale: Claude changed the board since that file was written
+    7  a change the rules refuse
+    8  the self-check: replaying the changes does not give the pasted board
 
 Standard library only. No network.
 """
@@ -54,13 +64,15 @@ import json
 import os
 import re
 import sys
+import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SKILL = os.path.dirname(HERE)
 RULES_PATH = os.path.join(SKILL, "references", "rules.json")
 PLATFORMS_PATH = os.path.join(SKILL, "references", "platforms.json")
 DUTY_PATH = os.path.join(SKILL, "references", "duty-labels.json")
-PAGE_PATH = os.path.join(SKILL, "studio", "index.html")
+PAGE_PATH = os.path.join(SKILL, "canvas", "template.html")
+SCHEMA_PATH = os.path.join(SKILL, "canvas", "board.schema.json")
 GENERATOR = "sopboard 1"
 
 DATA_HUB = "Data Hub"
@@ -408,6 +420,51 @@ def lint(board, mode=None, ctx=None):
     return res
 
 
+def hand_off_loops(v):
+    """Groups of two or more steps that reach each other along hand-off
+    lines (rework lines and a step's line to itself do not count): the
+    strongly connected components, each as a list of step ids."""
+    succ = {sid: [] for sid in v.steps}
+    for k in v.b.get("links", []):
+        if k.get("kind") != "rework" and k.get("from") in succ and k.get("to") in succ and k["from"] != k["to"]:
+            succ[k["from"]].append(k["to"])
+    index, low, on, stack, out, n = {}, {}, set(), [], [], [0]
+    for root in v.order:
+        if root in index:
+            continue
+        work = [(root, iter(succ[root]))]
+        index[root] = low[root] = n[0]
+        n[0] += 1
+        stack.append(root)
+        on.add(root)
+        while work:
+            node, it = work[-1]
+            nxt = next(it, None)
+            if nxt is None:
+                work.pop()
+                if work:
+                    low[work[-1][0]] = min(low[work[-1][0]], low[node])
+                if low[node] == index[node]:
+                    comp = []
+                    while True:
+                        x = stack.pop()
+                        on.discard(x)
+                        comp.append(x)
+                        if x == node:
+                            break
+                    if len(comp) > 1:
+                        out.append(comp)
+            elif nxt not in index:
+                index[nxt] = low[nxt] = n[0]
+                n[0] += 1
+                stack.append(nxt)
+                on.add(nxt)
+                work.append((nxt, iter(succ[nxt])))
+            elif nxt in on:
+                low[node] = min(low[node], index[nxt])
+    return out
+
+
 def _lint_links(board, v, ctx):
     out = []
     w = v.which
@@ -424,6 +481,11 @@ def _lint_links(board, v, ctx):
             if (v.lanes.get(s.get("lane"), {}).get("kind") == "person" and len(hand_ins) == 1 and len(hand_outs) == 1
                     and not s.get("writes") and relay_re().search(s.get("text", ""))):
                 out.append(finding("LINK-RELAY", w, sid, n=v.num[sid], who=v.r_name(s)))
+    for loop in hand_off_loops(v):
+        nums = sorted(v.num[x] for x in loop)
+        first = min(loop, key=lambda x: v.num[x])
+        en = ", ".join(str(n) for n in nums[:-1]) + " and %d" % nums[-1]
+        out.append(finding("LINK-CYCLE", w, first, bd=w.capitalize(), steps=en, zsteps="、".join(str(n) for n in nums)))
     for k in v.b.get("links", []):
         a, b = v.steps.get(k.get("from")), v.steps.get(k.get("to"))
         if a and b and a.get("lane") != b.get("lane") and not (k.get("via") or "").strip():
@@ -791,7 +853,7 @@ def sort_findings(fs):
 # ---------------------------------------------------------------- operations
 
 TEXT_FIELDS = ("text", "done", "read_first", "name", "via", "title")
-STEP_FIELDS = ("text", "A", "C", "I", "done", "read_first", "system", "hand", "hand_name", "batch",
+STEP_FIELDS = ("text", "A", "C", "I", "done", "read_first", "system", "lands_in", "reads_from", "hand", "hand_name", "batch",
                "writes", "reads", "class", "approve_rule", "menu_action")
 LANE_FIELDS = ("name", "kind", "sys", "role", "it_page")
 RECORD_FIELDS = ("name", "born_in", "route", "platform", "unverified")
@@ -828,6 +890,97 @@ def _new_id(board, kind):
     return "%s%d" % (kind, board["hi"][kind])
 
 
+LANE_LISTS = ("lands_in", "reads_from")  # Before only: system lane ids a step lands in / looks things up in
+OPTIONAL_STEP = ("system", "lands_in", "reads_from", "hand_name", "batch", "approve_rule", "menu_action")
+
+
+NAME_WS = re.compile("[\t\n\v\f\r \u0085\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff]+")
+NAME_LINK = re.compile(r"^\[\[([^\]|#]+)(?:#[^\]|]*)?(?:\|[^\]]*)?\]\]$")
+
+
+def nname(s):
+    """A row name as two names are compared (the page does exactly this,
+    canvas/COPY-FORMAT.md): NFKC, runs of whitespace to one space, trimmed,
+    [[link]] brackets off (and trimmed again), lower case."""
+    s = NAME_WS.sub(" ", unicodedata.normalize("NFKC", s or "")).strip(" ")
+    m = NAME_LINK.match(s)
+    if m:
+        s = m.group(1).strip(" ")
+    return s.lower()
+
+
+def _split_names(v):
+    return [x.strip() for x in re.split(r"[,，、;；]", v or "") if x.strip() and x.strip() != "-"]
+
+
+def _rename_in_raci(board, old, new, which_boards):
+    """A person row renamed: every A, C, I naming it (normalized compare) on
+    the given boards follows; new None removes the name (A becomes -)."""
+    o = nname(old)
+    if not o:
+        return
+    for which in which_boards:
+        for s in board["boards"][which]["steps"]:
+            if nname(s.get("A")) == o:
+                s["A"] = new if new is not None else "-"
+            for f in ("C", "I"):
+                parts = _split_names(s.get(f))
+                if any(nname(x) == o for x in parts):
+                    keep = []
+                    for x in parts:
+                        if nname(x) == o:
+                            if new is not None:
+                                keep.append(new)
+                        else:
+                            keep.append(x)
+                    s[f] = ", ".join(keep) if keep else "-"
+
+
+def _sync_system(board):
+    """A Before step with lands_in: its `system` words are made from the row
+    names, joined with " + ". With lands_in empty `system` stays free text."""
+    b = board["boards"]["before"]
+    names = {l["id"]: l["name"] for l in b["lanes"]}
+    for s in b["steps"]:
+        if s.get("lands_in"):
+            s["system"] = " + ".join(names.get(x, x) for x in s["lands_in"])
+
+
+def _take_id(board, kind, want, other_lane=None):
+    """The id an add op makes: its own `id` when above the counter (the
+    counter moves up to it), else the next one."""
+    if want is None:
+        return _new_id(board, kind)
+    if not isinstance(want, str) or not re.match(r"^%s[0-9]+$" % kind, want):
+        _bad("an id for this add is %s followed by a number" % kind)
+    if other_lane:
+        return want
+    n = idnum(want)
+    if n <= board["hi"].get(kind, 0):
+        _bad("id %s is not above the counter (%s%d); ids are never reused" % (want, kind, board["hi"].get(kind, 0)))
+    board["hi"][kind] = n
+    return want
+
+
+def _check_lane_name(b, value, lid=None, other=None):
+    if not isinstance(value, str) or not value.strip():
+        _bad("a row has a name")
+    if "|" in value or "\n" in value or "\r" in value:
+        _bad("a row's name cannot hold a | or a line break")
+    for l in b["lanes"]:
+        if l["id"] != lid and nname(l["name"]) == nname(value):
+            if other:
+                _bad("the %s already has a row named `%s`, and this person's row is on both boards; two rows on one board cannot share a name"
+                     % (other.capitalize(), l["name"]))
+            _bad("a row named `%s` already exists on this board" % l["name"])
+
+
+def _names_on(board, which, name):
+    o = nname(name)
+    return any(nname(s.get("A")) == o or any(nname(x) == o for f in ("C", "I") for x in _split_names(s.get(f)))
+               for s in board["boards"][which]["steps"])
+
+
 def _check_step_value(field, value, board=None):
     if field == "hand" and value not in HANDS:
         _bad("hand %r is not one of %s" % (value, ", ".join(HANDS)))
@@ -852,7 +1005,10 @@ def _check_step_value(field, value, board=None):
         for r in value:
             r.setdefault("view", "")
             r.setdefault("lane", "")
-    if field not in ("writes", "reads", "class") and not isinstance(value, str):
+    if field in LANE_LISTS and (not isinstance(value, list) or any(not isinstance(x, str) or not re.match(r"^L[0-9]+$", x) for x in value)
+                                or len(set(value)) != len(value)):
+        _bad("%s is a list of system lane ids, each once" % field)
+    if field not in ("writes", "reads", "class") + LANE_LISTS and not isinstance(value, str):
         _bad("%s is text" % field)
 
 
@@ -890,6 +1046,17 @@ def _check_list(board, field, value):
     return out
 
 
+def _check_link_ends(b, frm, to, lid=None):
+    ids = {s["id"] for s in b["steps"]}
+    if frm not in ids or to not in ids:
+        _bad("a link joins two steps of the same board")
+    if frm == to:
+        _bad("a link joins two different steps")
+    for k in b["links"]:
+        if k["id"] != lid and {k["from"], k["to"]} == {frm, to}:
+            _bad("%s -> %s already has a line (%s); two steps have one line between them" % (frm, to, k["id"]))
+
+
 def _seed_after(board):
     """seed-after: the After starts as a copy of the
     Before. Person lanes keep their ids; stages, steps and links get new ids.
@@ -909,6 +1076,8 @@ def _seed_after(board):
         c = copy.deepcopy(st)
         c["id"], c["stage"], c["hand"] = tmap[st["id"]], smap.get(st["stage"], st["stage"]), "-"
         c.pop("system", None)
+        c.pop("reads_from", None)
+        c.pop("lands_in", None)
         a["steps"].append(c)
     for k in b["links"]:
         if k["from"] in tmap and k["to"] in tmap:
@@ -999,7 +1168,7 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
 
     # a removal of two or more steps waits for the owner's press
     removes = [o.get("id") for o in ops if o.get("op") == "remove" and str(o.get("id", "")).startswith("T")]
-    if len(removes) >= 2 and len(ops) > len(removes):
+    if len(removes) >= 2 and len(ops) > len(removes) and not pressed:
         raise OpRefused("invalid", {"error": "send the removals of two or more steps on their own"})
     if len(removes) >= 2 and not pressed and actor != "standin":
         raise OpRefused("needs-press", {"ids": removes})
@@ -1034,10 +1203,14 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             changed.append("meta")
             continue
         # a lane's role is read from Company role and holds on both boards,
-        # so it may be written while the Before is locked; a lane's name may not
+        # so it may be written while a board is locked; a lane's name may not
+        # change while any board holding that lane id is locked (the A, C, I
+        # cascade onto a locked board is checked where the rename happens)
         lane_role = kind == "set" and k == "L" and op.get("field") == "role"
-        if kind == "set" and k == "L" and op.get("field") == "name" and meta.get("locked", {}).get("before"):
-            raise OpRefused("locked", {"locked": "before"})
+        if kind == "set" and k == "L" and op.get("field") == "name":
+            for wb in ("before", "after"):
+                if meta.get("locked", {}).get(wb) and any(l["id"] == obj["id"] for l in new["boards"][wb]["lanes"]):
+                    raise OpRefused("locked", {"locked": wb})
         if which and meta.get("locked", {}).get(which) and not lane_role:
             raise OpRefused("locked", {"locked": which})
         if kind == "seed-after":
@@ -1068,13 +1241,21 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             if op.get("stage") not in {s["id"] for s in b["stages"]}:
                 _bad("no such stage on the %s board: %r" % (which, op.get("stage")))
             f = dict(op.get("fields") or {})
-            step = {"id": _new_id(new, "T"), "lane": op["lane"], "stage": op["stage"], "text": "",
+            step = {"id": _take_id(new, "T", op.get("id")), "lane": op["lane"], "stage": op["stage"], "text": "",
                     "A": owner_name(new), "C": "-", "I": "-", "done": "", "read_first": "-",
                     "hand": "-", "writes": [], "reads": [], "class": []}
             for key, val in f.items():
                 if key not in STEP_FIELDS:
                     _bad("a step has no field %r" % key)
                 _check_step_value(key, val, new)
+                if key in LANE_LISTS:
+                    if which != "before":
+                        _bad("%s is a Before field; an After step writes and reads records" % key)
+                    syslanes = {l["id"] for l in b["lanes"] if l.get("kind") == "system"}
+                    if any(x not in syslanes for x in val):
+                        _bad("%s names a row that is not a system lane on the Before" % key)
+                    if not val:
+                        continue
                 step[key] = val
             if which == "before" and step["hand"] != "-":
                 _bad("a Before step's hand is always -")
@@ -1082,7 +1263,9 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             slots = b["layout"].setdefault("slot", {})
             prev = op.get("after")
             same = [s for s in b["steps"] if s["lane"] == step["lane"] and s["stage"] == step["stage"] and s is not step]
-            if prev and prev in slots and any(s["id"] == prev for s in same):
+            if "slot" in op:
+                at = int(op["slot"])
+            elif prev and prev in slots and any(s["id"] == prev for s in same):
                 at = slots[prev] + 1
                 for s in same:
                     if slots.get(s["id"], 0) >= at:
@@ -1116,12 +1299,47 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
                 _check_step_value(field, value, new)
                 if which == "before" and field == "hand" and value != "-":
                     _bad("a Before step's hand is always -")
+                if field in LANE_LISTS:
+                    if which != "before":
+                        _bad("%s is a Before field; an After step writes and reads records" % field)
+                    syslanes = {l["id"] for l in b["lanes"] if l.get("kind") == "system"}
+                    for x in value:
+                        if x not in syslanes:
+                            _bad("%s names %s, which is not a system lane on the Before" % (field, x))
+                    if not value:
+                        obj.pop(field, None)
+                        touched.append((obj["id"], field))
+                        changed.append(obj["id"])
+                        continue
                 obj[field] = value
             elif k == "L":
                 if field not in LANE_FIELDS:
                     _bad("a lane has no field %r" % field)
                 if field == "role" and actor == "owner":
                     _bad("a lane's role is read from Company role, never set on the page")
+                if field == "kind" and value != obj.get("kind"):
+                    _bad("a row's kind is fixed when it is made")
+                if field == "name":
+                    _check_lane_name(b, value, obj["id"])
+                    value = value.strip()
+                    if obj.get("kind") == "person" and nname(value) != nname(obj["name"]):
+                        old = obj["name"]
+                        for wb in ("before", "after"):
+                            twin = any(l["id"] == obj["id"] for l in new["boards"][wb]["lanes"])
+                            if wb != which and meta.get("locked", {}).get(wb) and (twin or _names_on(new, wb, old)):
+                                _bad("the %s is locked, and %s is named there too (%s); renaming would change the locked board. "
+                                     "Tell Claude, who can unlock it or leave the name as it is"
+                                     % (wb.capitalize(), old, "a row of its own" if twin else "in A, C or I"))
+                        for wb in ("before", "after"):
+                            for l in new["boards"][wb]["lanes"]:
+                                if l["id"] == obj["id"] and l.get("kind") == "person":
+                                    if wb != which:
+                                        _check_lane_name(new["boards"][wb], value, l["id"], other=wb)
+                                    l["name"] = value
+                        _rename_in_raci(new, old, value, ("before", "after"))
+                        touched.append((op["id"], field))
+                        changed.append(op["id"])
+                        continue
                 if field == "sys" and value not in LANE_SYS:
                     _bad("sys %r is not one of %s" % (value, ", ".join(LANE_SYS)))
                 if field == "sys" and which == "after" and value == "today":
@@ -1161,6 +1379,11 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
                 if field == "kind" and value not in ("handoff", "rework"):
                     _bad("a link's kind is handoff or rework")
                 obj[field] = value
+            elif k == "K" and field == "ends":
+                if not isinstance(value, list) or len(value) != 2:
+                    _bad("a link's ends are [from, to]")
+                _check_link_ends(b, value[0], value[1], obj["id"])
+                obj["from"], obj["to"] = value
             elif k == "G" and field in ("what", "noticed"):
                 obj[field] = value
             else:
@@ -1183,13 +1406,11 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             touched += [(obj["id"], "lane"), (obj["id"], "stage"), (obj["id"], "slot")]
             changed.append(obj["id"])
         elif kind == "link":
-            ids = {s["id"] for s in b["steps"]}
-            if op.get("from") not in ids or op.get("to") not in ids:
-                _bad("a link joins two steps of the same board")
+            _check_link_ends(b, op.get("from"), op.get("to"))
             kd = op.get("kind", "handoff")
             if kd not in ("handoff", "rework"):
                 _bad("a link's kind is handoff or rework")
-            lk = {"id": _new_id(new, "K"), "from": op["from"], "to": op["to"], "via": op.get("via", "") or "", "kind": kd}
+            lk = {"id": _take_id(new, "K", op.get("id")), "from": op["from"], "to": op["to"], "via": op.get("via", "") or "", "kind": kd}
             b["links"].append(lk)
             changed.append(lk["id"])
         elif kind == "unlink":
@@ -1202,7 +1423,12 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             f = dict(op.get("fields") or {})
             if not (f.get("name") or "").strip():
                 _bad("a lane has a name")
-            lane = {"id": _new_id(new, "L"), "name": f["name"], "kind": f.get("kind", "person")}
+            _check_lane_name(b, f["name"])
+            other = [l for wb in ("before", "after") if wb != which for l in new["boards"][wb]["lanes"]
+                     if l["id"] == op.get("id") and l.get("kind") == "person" == f.get("kind", "person")]
+            if any(l["id"] == op.get("id") for l in b["lanes"]):
+                _bad("row %s is already on this board" % op.get("id"))
+            lane = {"id": _take_id(new, "L", op.get("id"), other_lane=bool(other)), "name": f["name"].strip(), "kind": f.get("kind", "person")}
             if lane["kind"] == "system":
                 if f.get("sys") not in LANE_SYS:
                     _bad("a system lane has sys: %s" % ", ".join(LANE_SYS))
@@ -1212,7 +1438,7 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
                 if f.get("it_page"):
                     lane["it_page"] = f["it_page"]
             elif lane["kind"] == "person":
-                lane["role"] = f.get("role", "") if actor != "owner" else ""
+                lane["role"] = other[0].get("role", "") if other else (f.get("role", "") if actor != "owner" else "")
                 if lane["role"] not in ROLES:
                     _bad("role %r is not one of %s" % (lane["role"], ", ".join(ROLES)))
             else:
@@ -1222,7 +1448,7 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             order.setdefault("lanes", []).append(lane["id"])
             changed.append(lane["id"])
         elif kind == "add-stage":
-            st = {"id": _new_id(new, "S"), "name": (op.get("fields") or {}).get("name", "")}
+            st = {"id": _take_id(new, "S", op.get("id")), "name": (op.get("fields") or {}).get("name", "")}
             b["stages"].append(st)
             order = b["layout"].setdefault("order", {"lanes": [], "stages": []}).setdefault("stages", [])
             after_id = op.get("after")
@@ -1240,7 +1466,7 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             route = f["route"] if "route" in f else _default_route(new, home)
             if route not in ROUTES:
                 _bad("route %r is not one of %s" % (route, ", ".join(ROUTES)))
-            rec = {"id": _new_id(new, "R"), "name": f["name"], "born_in": f["born_in"], "route": route,
+            rec = {"id": _take_id(new, "R", op.get("id")), "name": f["name"], "born_in": f["born_in"], "route": route,
                    "platform": f.get("platform", ""), "unverified": bool(f.get("unverified", False))}
             new["records"].append(rec)
             changed.append(rec["id"])
@@ -1259,7 +1485,23 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
             elif k == "L":
                 if any(s["lane"] == xid for s in b["steps"]) or any(r.get("born_in") == xid for r in new["records"]):
                     _bad("lane %s still holds steps or records" % xid)
+                if xid == meta.get("owner_lane") and obj.get("kind") == "person":
+                    _bad("the owner's own row cannot be deleted")
                 b["lanes"] = [x for x in b["lanes"] if x["id"] != xid]
+                for s in b["steps"]:
+                    for fl in LANE_LISTS:
+                        if xid in s.get(fl, []):
+                            s[fl] = [x for x in s[fl] if x != xid]
+                            if not s[fl]:
+                                s.pop(fl)
+                if obj.get("kind") == "person":
+                    elsewhere = [wb for wb in ("before", "after") if wb != which
+                                 and not any(l["id"] == xid for l in new["boards"][wb]["lanes"])]
+                    for wb in elsewhere:
+                        if meta.get("locked", {}).get(wb) and _names_on(new, wb, obj["name"]):
+                            _bad("the %s is locked, and %s is named there in A, C or I; removing the row would change the locked board. "
+                                 "Tell Claude" % (wb.capitalize(), obj["name"]))
+                    _rename_in_raci(new, obj["name"], None, [which] + elsewhere)
                 b["layout"].get("order", {}).get("lanes", []).__iadd__([])
                 b["layout"]["order"]["lanes"] = [x for x in b["layout"].get("order", {}).get("lanes", []) if x != xid]
             elif k == "S":
@@ -1323,6 +1565,7 @@ def apply_ops(board, ops, actor, rev=None, log=None, pressed=False):
         else:
             _bad("unknown op %r" % kind)
 
+    _sync_system(new)
     # merge by rev: an older base lands only when nothing it touches changed since
     if base_rev is not None and base_rev < board.get("rev", 0):
         since = [e for e in (log or []) if e.get("rev", 0) > base_rev]
@@ -1574,7 +1817,7 @@ class _Builder:
                     "stage": card["stage"] if card else None, "text": st["text"],
                     "A": st["a"], "C": st["c"] or "-", "I": st["i"] or "-", "done": st["done"],
                     "read_first": st["read_first"] or "-", "hand": "-", "writes": [], "reads": [], "class": []}
-            for extra in ("system", "menu_action"):
+            for extra in ("system", "lands_in", "reads_from", "menu_action"):
                 if card and card.get(extra):
                     step[extra] = card[extra]
             row = flow_rows.get(st["n"]) if flow_rows is not None else None
@@ -2516,7 +2759,7 @@ def page_html(board, pr, template=None):
 def render_page(note_path, map_path, vault=None, built=None, numbers=None, date=None, sop_errors=None):
     """sopflow.py render on a new page (or a map not yet written): the
     board rebuilt from the note plus the filed board.json, the page copied
-    from studio/index.html with its data block filled. Returns (html,
+    from canvas/template.html with its data block filled. Returns (html,
     findings, note errors)."""
     bj = board_json_for(note_path, map_path)
     board, layout, errors = board_from_note(note_path, vault=vault, board_json=bj)
@@ -2801,6 +3044,1045 @@ def land(note_path, after_n=None, removed=None, vault=None, built_path=None):
     return out
 
 
+# ---------------------------------------------------------------- the canvas
+#
+# canvas <folder>     board.json -> canvas.html (template + one data block)
+# apply <folder> ops  Claude's own changes, through apply_ops as the session
+# canvas-in <folder>  the owner's Copy block -> checked, diffed, replayed as
+#                     the owner through apply_ops, self-checked, written
+#
+# Files in <folder>/.canvas/: state.json (uid, rev written, last copy taken,
+# whether apply ran since), issued.json (the board inside canvas.html),
+# base.json (the last board taken from that file: issued.json until a copy
+# is taken), issued-<rev>.json and base-<rev>.json (the same two for every
+# file ever written, so a copy from an older file is compared with what was
+# last taken from THAT file), taken/, stale/ and refused/ (every block kept).
+
+CANVAS_FORMAT = "sop-canvas/1"
+COPY_HEAD = "SOP-CANVAS-COPY 1"
+COPY_END = "SOP-CANVAS-END"
+COPY_WRAP = 1000
+EXIT_DAMAGED, EXIT_WRONG_UID, EXIT_OLD_COPY, EXIT_STALE, EXIT_REFUSED, EXIT_MISMATCH = 3, 4, 5, 6, 7, 8
+OWNER_META = ("process", "title", "trigger", "finished_when")
+FROM_DISK = ("special_cases", "only_owner", "unresolved", "gaps")
+LINE_BREAKS = re.compile(r"[\r\n]")
+ID_RE = re.compile(r"^[LSTKRG][0-9]+$")
+BIG_PAYLOAD = 60 * 1024
+
+
+def refusal_words(exc):
+    """An OpRefused in plain words, never raw JSON."""
+    p = exc.payload or {}
+    if exc.kind == "locked":
+        b = "Before" if p.get("locked") == "before" else "After"
+        return "the %s is locked, so nothing on it can change; tell Claude if it has to" % b
+    if exc.kind == "needs-press":
+        return "removing %s needs the owner's yes first (after he says so, run apply again with --pressed)" % ", ".join(p.get("ids", []))
+    if exc.kind == "conflict":
+        return "the same field was changed by someone else since: %s" % ", ".join("%s %s" % (c.get("id"), c.get("field")) for c in p.get("conflict", []))
+    if exc.kind == "standin-refused":
+        return "the stand-in may not make this change"
+    return str(p.get("error") or exc.kind)
+
+
+class CopyRefused(Exception):
+    def __init__(self, code, text):
+        Exception.__init__(self, text)
+        self.code = code
+        self.text = text
+
+
+def copy_sum(payload):
+    """(sum) 32-bit FNV-1a, lowercase 8 hex, over the payload with its line
+    breaks (CR and LF) removed and nothing else, so a space lost inside a
+    card's words fails the sum. Char
+    codes are taken one UTF-16 unit at a time, as JavaScript's charCodeAt;
+    a valid payload is ASCII, so a unit is a byte."""
+    h = 0x811c9dc5
+    for ch in _utf16_units(LINE_BREAKS.sub("", payload)):
+        h ^= ch
+        h = (h * 0x01000193) & 0xffffffff
+    return "%08x" % h
+
+
+def _utf16_units(s):
+    for c in s:
+        o = ord(c)
+        if o > 0xffff:
+            o -= 0x10000
+            yield 0xd800 + (o >> 10)
+            yield 0xdc00 + (o & 0x3ff)
+        else:
+            yield o
+
+
+def copy_chars(payload):
+    return len(LINE_BREAKS.sub("", payload))
+
+
+def ascii_escape(s):
+    return "".join(c if ord(c) < 128 else "".join("\\u%04x" % u for u in _utf16_units(c)) for c in s)
+
+
+def _unescape(s):
+    try:
+        return json.loads('"%s"' % s.replace('"', '\\"'))
+    except ValueError:
+        return s
+
+
+LONE = re.compile(r"[\ud800-\udfff]")  # after json.loads a valid pair is one character, so any left is half of one
+
+
+def _drop_lone_surrogates(x, count):
+    if isinstance(x, str):
+        n = len(LONE.findall(x))
+        if n:
+            count[0] += n
+            return LONE.sub("", x)
+        return x
+    if isinstance(x, list):
+        return [_drop_lone_surrogates(v, count) for v in x]
+    if isinstance(x, dict):
+        return {_drop_lone_surrogates(k, count): _drop_lone_surrogates(v, count) for k, v in x.items()}
+    return x
+
+
+def make_copy_block(uid, process, rev, copy_n, board, note="", view="before", at=None, changed=""):
+    """The block the page's Copy button makes, in Python (tests, and the
+    reference for canvas/COPY-FORMAT.md)."""
+    payload = json.dumps({"board": board, "note": note, "view": view}, ensure_ascii=True, separators=(",", ":"))
+    at = at or datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    lines = [COPY_HEAD,
+             "uid: %s | process: %s | rev: %d | copy: %d | at: %s" % (uid, ascii_escape(process or ""), rev, copy_n, at),
+             "changed: %s" % (changed or "-"),
+             "sum: %s | chars: %d" % (copy_sum(payload), copy_chars(payload))]
+    lines += [payload[i:i + COPY_WRAP] for i in range(0, len(payload), COPY_WRAP)] or [""]
+    lines.append(COPY_END)
+    return "\n".join(lines)
+
+
+def _field(line, key):
+    m = re.search(r"(?:^|[|·])\s*%s\s*:\s*(.*?)\s*(?=[|·]|$)" % key, line)
+    return m.group(1).strip() if m else None
+
+
+def parse_copy_block(text):
+    """The last Copy block in some text, checked: frame, sum, chars, parse.
+    Raises CopyRefused(EXIT_DAMAGED) on any of them."""
+    lines = (text or "").replace("\r\n", "\n").replace("\r", "\n").split("\n")
+    starts = [i for i, l in enumerate(lines) if l.strip() == COPY_HEAD]
+    if not starts:
+        raise CopyRefused(EXIT_DAMAGED, "no SOP-CANVAS-COPY block found. Press Copy on the canvas again.")
+    rest = lines[starts[-1] + 1:]
+    head = []
+    while rest and len(head) < 3:
+        l = rest.pop(0)
+        if l.strip():
+            head.append(l.strip())
+    if len(head) < 3 or not head[0].startswith("uid:") or not head[1].startswith("changed:") or not head[2].startswith("sum:"):
+        raise CopyRefused(EXIT_DAMAGED, "the block's header is cut off or mangled. Copy again.")
+    ends = [i for i, l in enumerate(rest) if l.strip() == COPY_END]
+    if not ends:
+        raise CopyRefused(EXIT_DAMAGED, "the block is cut off (no SOP-CANVAS-END line). Copy again.")
+    payload = "".join(l.strip("\r\n") for l in rest[:ends[0]])
+    out = {"uid": _field(head[0], "uid") or "", "process": _unescape(_field(head[0], "process") or ""),
+           "at": _field(head[0], "at") or "", "changed": head[1][len("changed:"):].strip(),
+           "sum": (_field(head[2], "sum") or "").lower(), "block": "\n".join(lines[starts[-1]:starts[-1] + 4 + ends[0] + 1])}
+    try:
+        out["rev"], out["copy"] = int(_field(head[0], "rev")), int(_field(head[0], "copy"))
+        want_chars = int(_field(head[2], "chars"))
+    except (TypeError, ValueError):
+        raise CopyRefused(EXIT_DAMAGED, "the block's header is mangled (rev, copy or chars unreadable). Copy again.")
+    if any(ord(c) > 127 for c in payload):
+        raise CopyRefused(EXIT_DAMAGED, "the payload holds non-ASCII characters, so something rewrote it on the way. Copy again.")
+    if copy_chars(payload) != want_chars:
+        raise CopyRefused(EXIT_DAMAGED, "the payload is %d characters, the header says %d: cut off or mangled. Copy again."
+                          % (copy_chars(payload), want_chars))
+    got = copy_sum(payload)
+    if got != out["sum"]:
+        raise CopyRefused(EXIT_DAMAGED, "the sum does not match (header %s, payload %s): the block was changed on the way. Copy again."
+                          % (out["sum"], got))
+    try:
+        data = json.loads(payload)
+    except ValueError as exc:
+        raise CopyRefused(EXIT_DAMAGED, "the payload does not parse (%s). Copy again." % exc)
+    if not isinstance(data, dict) or not isinstance(data.get("board"), dict):
+        raise CopyRefused(EXIT_DAMAGED, "the payload holds no board. Copy again.")
+    dropped = [0]
+    out["payload"] = _drop_lone_surrogates(data, dropped)
+    out["dropped"] = dropped[0]
+    return out
+
+
+# ---- comparing boards
+
+def _canon_step(s):
+    c = {}
+    for k, v in s.items():
+        if k in OPTIONAL_STEP and not v:
+            continue
+        c[k] = v
+    c["writes"] = [dict({"field": "", "in": ""}, **w) for w in c.get("writes", []) or []]
+    c["reads"] = [dict({"view": "", "lane": ""}, **r) for r in c.get("reads", []) or []]
+    c.setdefault("class", [])
+    return c
+
+
+def _canon_lane(l):
+    c = {k: v for k, v in l.items() if not (k == "it_page" and not v)}
+    if c.get("kind") == "person":
+        c.setdefault("role", "")
+    else:
+        c.pop("role", None)
+    return c
+
+
+def comparable(board):
+    """A board as two are compared: rev, hi and history dropped, lists keyed
+    by id, empty optional step fields dropped."""
+    out = {k: copy.deepcopy(v) for k, v in board.items() if k not in ("rev", "hi", "history")}
+    byid = lambda xs: sorted(xs, key=lambda x: (str(x.get("id", ""))[:1], idnum(x.get("id", ""))))
+    for which in ("before", "after"):
+        b = out.get("boards", {}).get(which)
+        if not isinstance(b, dict):
+            continue
+        b["lanes"] = byid([_canon_lane(l) for l in b.get("lanes", [])])
+        b["stages"] = byid(b.get("stages", []))
+        b["steps"] = byid([_canon_step(s) for s in b.get("steps", [])])
+        b["links"] = byid([dict({"via": "", "kind": "handoff"}, **k) for k in b.get("links", [])])
+        lay = b.setdefault("layout", {})
+        if not lay.get("width"):
+            lay.pop("width", None)
+        lay.setdefault("slot", {})
+    out["records"] = byid([dict({"platform": "", "unverified": False}, **r) for r in out.get("records", [])])
+    out["gaps"] = byid(out.get("gaps", []))
+    return out
+
+
+def take_owner_fields(pasted, disk):
+    """The pasted board with every field the owner may not change read from
+    disk. Returns (board, ignored lines) when asked through
+    take_owner_fields_report; this form returns the board only."""
+    return _take_owner(pasted, disk)[0]
+
+
+def _take_owner(pasted, disk):
+    t = copy.deepcopy(pasted)
+    ignored = []
+    t["schema"] = disk.get("schema", 1)
+    pm = t.get("meta") if isinstance(t.get("meta"), dict) else {}
+    meta = copy.deepcopy(disk["meta"])
+    for k, v in pm.items():
+        if k in OWNER_META:
+            meta[k] = v
+        elif v != disk["meta"].get(k):
+            ignored.append("meta.%s %s -> %s" % (k, json.dumps(disk["meta"].get(k), ensure_ascii=False), json.dumps(v, ensure_ascii=False)))
+    t["meta"] = meta
+    for k in FROM_DISK:
+        if k in t and comparable({k: t[k]}).get(k) != comparable({k: disk.get(k)}).get(k) and k != "only_owner":
+            ignored.append(k)
+        t[k] = copy.deepcopy(disk.get(k, []))
+    steps = {s["id"] for b in (t.get("boards") or {}).values() if isinstance(b, dict) for s in b.get("steps", [])}
+    t["only_owner"] = [x for x in t["only_owner"] if x.get("step") in steps]
+    roles = {}
+    for which in ("before", "after"):
+        for l in disk["boards"][which]["lanes"]:
+            if l.get("kind") == "person":
+                roles.setdefault(l["id"], l.get("role", ""))
+    for which in ("before", "after"):
+        b = (t.get("boards") or {}).get(which)
+        if not isinstance(b, dict):
+            continue
+        dl = {l["id"]: l for l in disk["boards"][which]["lanes"]}
+        for l in b.get("lanes", []):
+            if l.get("kind") == "person":
+                want = dl[l["id"]].get("role", "") if l["id"] in dl else roles.get(l["id"], "")
+                if (l.get("role") or "") != want:
+                    ignored.append("role of row %s" % l["id"])
+                l["role"] = want
+    t["rev"] = disk.get("rev", 0)
+    t["history"] = disk.get("history", [])
+    hi = dict(disk.get("hi", {}))
+    for k, v in (pasted.get("hi") or {}).items():
+        if isinstance(v, int) and v > hi.get(k, 0):
+            hi[k] = v
+    t["hi"] = hi
+    return t, ignored
+
+
+def check_board(b):
+    """The data check (PLAN D1): the shape first, then every reference.
+    Returns a list of plain errors, empty when the board reads."""
+    bad = check_board_shape(b)
+    if bad:
+        return [bad]
+    errs = []
+    recs = {r["id"] for r in b.get("records", [])}
+    for which in ("before", "after"):
+        bd = b["boards"][which]
+        W = which.capitalize()
+        lanes = {l["id"]: l for l in bd["lanes"]}
+        stages = {st["id"] for st in bd["stages"]}
+        steps = {s["id"] for s in bd["steps"]}
+        for s in bd["steps"]:
+            sid = s["id"]
+            ln = lanes.get(s.get("lane"))
+            if ln is None:
+                errs.append("%s step %s sits in row %s, which is not on the %s" % (W, sid, s.get("lane"), W))
+            elif ln.get("kind") != "person":
+                errs.append("%s step %s sits in row %s (%s), which is not a person's row" % (W, sid, s.get("lane"), ln.get("name")))
+            if s.get("stage") not in stages:
+                errs.append("%s step %s sits in stage %s, which is not on the %s" % (W, sid, s.get("stage"), W))
+            for fl, words in (("lands_in", "lands in"), ("reads_from", "reads from")):
+                v = s.get(fl)
+                if not v:
+                    continue
+                if which == "after":
+                    errs.append("After step %s has %s, which only a Before step has" % (sid, words))
+                    continue
+                if not isinstance(v, list):
+                    errs.append("Before step %s: %s is not a list" % (sid, words))
+                    continue
+                for x in v:
+                    if lanes.get(x, {}).get("kind") != "system":
+                        errs.append("Before step %s %s %s, which is not a system row on the Before" % (sid, words, x))
+            for fl, words in (("writes", "writes"), ("reads", "reads")):
+                for t in s.get(fl) or []:
+                    if not isinstance(t, dict) or t.get("record") not in recs:
+                        errs.append("%s step %s %s record %s, which does not exist" % (W, sid, words, t.get("record") if isinstance(t, dict) else t))
+        for k in bd["links"]:
+            for end in ("from", "to"):
+                if k.get(end) not in steps:
+                    errs.append("%s line %s: its %s end %s is not a step on the %s" % (W, k["id"], end, k.get(end), W))
+    after_lanes = {l["id"] for l in b["boards"]["after"]["lanes"]}
+    for r in b.get("records", []):
+        if r.get("born_in") not in after_lanes:
+            errs.append("record %s is born in row %s, which is not on the After" % (r["id"], r.get("born_in")))
+    return errs
+
+
+def check_board_shape(b):
+    """The pasted board reads as a board: keys there, ids well formed and
+    not doubled. Returns an error text or None."""
+    if not isinstance(b.get("meta"), dict) or not isinstance(b.get("boards"), dict):
+        return "the board has no meta or no boards"
+    seen = set()
+    for which in ("before", "after"):
+        bd = b["boards"].get(which)
+        if not isinstance(bd, dict):
+            return "the board has no %s board" % which
+        for key, kind in (("lanes", "L"), ("stages", "S"), ("steps", "T"), ("links", "K")):
+            xs = bd.get(key)
+            if not isinstance(xs, list) or any(not isinstance(x, dict) for x in xs):
+                return "the %s board's %s is not a list of objects" % (which, key)
+            mine = set()
+            for x in xs:
+                xid = x.get("id")
+                if not isinstance(xid, str) or not ID_RE.match(xid) or xid[0] != kind:
+                    return "a %s id on the %s board is malformed: %r" % (key[:-1], which, xid)
+                if xid in mine or (kind != "L" and xid in seen):
+                    return "id %s appears twice" % xid
+                mine.add(xid)
+            seen |= mine if key != "lanes" else set()
+        lay = bd.get("layout")
+        if not isinstance(lay, dict) or not isinstance(lay.get("order"), dict) or not isinstance(lay.get("slot", {}), dict):
+            return "the %s board's layout is malformed" % which
+    recs = b.get("records", [])
+    if not isinstance(recs, list) or len({r.get("id") for r in recs}) != len(recs) or \
+            any(not ID_RE.match(str(r.get("id", ""))) or not str(r.get("id")).startswith("R") for r in recs):
+        return "the records are malformed or doubled"
+    return None
+
+
+def _diff_paths(a, b, path="", out=None):
+    out = [] if out is None else out
+    if len(out) >= 25:
+        return out
+    if isinstance(a, dict) and isinstance(b, dict):
+        for k in sorted(set(a) | set(b), key=str):
+            if a.get(k, "<missing>") != b.get(k, "<missing>"):
+                _diff_paths(a.get(k, "<missing>"), b.get(k, "<missing>"), "%s.%s" % (path, k) if path else str(k), out)
+    elif isinstance(a, list) and isinstance(b, list) and all(isinstance(x, dict) and "id" in x for x in a + b):
+        ia, ib = {x["id"]: x for x in a}, {x["id"]: x for x in b}
+        for k in sorted(set(ia) | set(ib), key=lambda x: (x[:1], idnum(x))):
+            if ia.get(k) != ib.get(k):
+                _diff_paths(ia.get(k, "<missing>"), ib.get(k, "<missing>"), "%s[%s]" % (path, k), out)
+    else:
+        out.append("%s: script %s, page %s" % (path, json.dumps(a, ensure_ascii=False), json.dumps(b, ensure_ascii=False)))
+    return out
+
+
+# ---- the diff: two boards to ops in apply_ops's own vocabulary
+
+def _sv(field, v):
+    """A step field's value as two are compared."""
+    if field in OPTIONAL_STEP and not v:
+        return None
+    if field == "writes":
+        return [dict({"field": "", "in": ""}, **w) for w in v or []]
+    if field == "reads":
+        return [dict({"view": "", "lane": ""}, **r) for r in v or []]
+    if field == "class":
+        return list(v or [])
+    return v
+
+
+def _order_after(old_order, old_ids, new_ids, added):
+    return [x for x in old_order if x in new_ids and x in old_ids] + [x for x in added if x not in old_order]
+
+
+def diff_board(old, new):
+    """Ops that turn `old` into `new` through apply_ops (actor owner, pressed).
+    Order: lines removed; rows and stages added and changed; the board's
+    words; records added and changed; steps added, changed and moved; lines
+    added and changed; steps, records, stages, rows removed; order and widths."""
+    ops = []
+    W = ("before", "after")
+    ob = {w: old["boards"][w] for w in W}
+    nb = {w: new["boards"][w] for w in W}
+    idx = lambda xs: {x["id"]: x for x in xs}
+    # lines gone
+    for w in W:
+        nk = idx(nb[w]["links"])
+        for k in ob[w]["links"]:
+            if k["id"] not in nk:
+                ops.append({"op": "unlink", "board": w, "id": k["id"]})
+    # rows and stages
+    added_lanes, added_stages = {w: [] for w in W}, {w: [] for w in W}
+    for w in W:
+        ol, os_ = idx(ob[w]["lanes"]), idx(ob[w]["stages"])
+        for l in nb[w]["lanes"]:
+            if l["id"] not in ol:
+                f = {"name": l.get("name", ""), "kind": l.get("kind", "person")}
+                if l.get("kind") == "system":
+                    f["sys"] = l.get("sys")
+                    if l.get("it_page"):
+                        f["it_page"] = l["it_page"]
+                ops.append({"op": "add-lane", "board": w, "id": l["id"], "fields": f})
+                added_lanes[w].append(l["id"])
+        for st in nb[w]["stages"]:
+            if st["id"] not in os_:
+                ops.append({"op": "add-stage", "board": w, "id": st["id"], "fields": {"name": st.get("name", "")}})
+                added_stages[w].append(st["id"])
+        for l in nb[w]["lanes"]:
+            o = ol.get(l["id"])
+            if o is None:
+                continue
+            for f in ("kind", "name", "sys", "it_page"):
+                if (l.get(f) or "") != (o.get(f) or ""):
+                    ops.append({"op": "set", "board": w, "id": l["id"], "field": f, "value": l.get(f) or ""})
+        for st in nb[w]["stages"]:
+            o = os_.get(st["id"])
+            if o is not None and st.get("name", "") != o.get("name", ""):
+                ops.append({"op": "set", "board": w, "id": st["id"], "field": "name", "value": st.get("name", "")})
+    # the board's words
+    for f in OWNER_META:
+        if new["meta"].get(f, "") != old["meta"].get(f, ""):
+            ops.append({"op": "set", "id": "meta", "field": f, "value": new["meta"].get(f, "")})
+    # records
+    orc = idx(old.get("records", []))
+    for r in new.get("records", []):
+        o = orc.get(r["id"])
+        if o is None:
+            f = {k: r[k] for k in ("name", "born_in", "route", "platform", "unverified") if k in r}
+            ops.append({"op": "add-record", "id": r["id"], "fields": f})
+            continue
+        for f in ("name", "born_in", "route", "platform", "unverified"):
+            changed_home = f == "route" and r.get("born_in") != o.get("born_in")
+            if r.get(f) != o.get(f) or changed_home:
+                ops.append({"op": "set", "id": r["id"], "field": f, "value": r.get(f)})
+    # steps
+    for w in W:
+        os_ = idx(ob[w]["steps"])
+        nslot = nb[w]["layout"].get("slot", {}) or {}
+        oslot = ob[w]["layout"].get("slot", {}) or {}
+        for s in nb[w]["steps"]:
+            o = os_.get(s["id"])
+            if o is None:
+                f = {}
+                for k in STEP_FIELDS:
+                    v = _sv(k, s.get(k))
+                    if v is None or (k == "system" and s.get("lands_in")):
+                        continue
+                    f[k] = v
+                op = {"op": "add-step", "board": w, "id": s["id"], "lane": s["lane"], "stage": s["stage"], "fields": f}
+                if s["id"] in nslot:
+                    op["slot"] = nslot[s["id"]]
+                ops.append(op)
+                continue
+            for k in LANE_LISTS + tuple(x for x in STEP_FIELDS if x not in LANE_LISTS):
+                if k == "system" and s.get("lands_in"):
+                    continue
+                a, c = _sv(k, o.get(k)), _sv(k, s.get(k))
+                if a != c:
+                    empty = [] if k in LANE_LISTS + ("writes", "reads", "class") else ""
+                    ops.append({"op": "set", "board": w, "id": s["id"], "field": k, "value": c if c is not None else empty})
+            if (s["lane"], s["stage"]) != (o["lane"], o["stage"]) or nslot.get(s["id"]) != oslot.get(s["id"]):
+                op = {"op": "move", "board": w, "id": s["id"], "lane": s["lane"], "stage": s["stage"]}
+                if s["id"] in nslot:
+                    op["slot"] = nslot[s["id"]]
+                ops.append(op)
+    # lines
+    for w in W:
+        ok = idx(ob[w]["links"])
+        for k in nb[w]["links"]:
+            o = ok.get(k["id"])
+            if o is None:
+                ops.append({"op": "link", "board": w, "id": k["id"], "from": k["from"], "to": k["to"],
+                            "via": k.get("via", "") or "", "kind": k.get("kind", "handoff")})
+                continue
+            if (k["from"], k["to"]) != (o["from"], o["to"]):
+                ops.append({"op": "set", "board": w, "id": k["id"], "field": "ends", "value": [k["from"], k["to"]]})
+            for f, dflt in (("via", ""), ("kind", "handoff")):
+                if (k.get(f) or dflt) != (o.get(f) or dflt):
+                    ops.append({"op": "set", "board": w, "id": k["id"], "field": f, "value": k.get(f) or dflt})
+    # removals: steps, records, stages, rows
+    for w in W:
+        ns = idx(nb[w]["steps"])
+        for s in ob[w]["steps"]:
+            if s["id"] not in ns:
+                ops.append({"op": "remove", "board": w, "id": s["id"]})
+    nr = idx(new.get("records", []))
+    for r in old.get("records", []):
+        if r["id"] not in nr:
+            ops.append({"op": "remove", "id": r["id"]})
+    for w in W:
+        ns = idx(nb[w]["stages"])
+        for st in ob[w]["stages"]:
+            if st["id"] not in ns:
+                ops.append({"op": "remove", "board": w, "id": st["id"]})
+        nl = idx(nb[w]["lanes"])
+        for l in ob[w]["lanes"]:
+            if l["id"] not in nl:
+                ops.append({"op": "remove", "board": w, "id": l["id"]})
+    # order and widths
+    for w in W:
+        for what, added in (("lanes", added_lanes[w]), ("stages", added_stages[w])):
+            new_ids = {x["id"] for x in nb[w][what]}
+            old_ids = {x["id"] for x in ob[w][what]}
+            got = _order_after(ob[w]["layout"].get("order", {}).get(what, []), old_ids, new_ids, added)
+            want = list(nb[w]["layout"].get("order", {}).get(what, []))
+            if got != want:
+                ops.append({"op": "reorder", "board": w, "what": what, "order": want})
+        ow, nw = ob[w]["layout"].get("width") or {}, nb[w]["layout"].get("width") or {}
+        for sid in sorted(set(ow) | set(nw), key=idnum):
+            if ow.get(sid) != nw.get(sid) and sid in {x["id"] for x in nb[w]["stages"]}:
+                ops.append({"op": "resize", "board": w, "stage": sid, "width": nw.get(sid)})
+    # ids only rise: the adds of one kind go in id order, across both boards
+    for kind in ("add-lane", "add-stage", "add-step", "link", "add-record"):
+        at = [i for i, op in enumerate(ops) if op["op"] == kind]
+        for i, op in zip(at, sorted((ops[i] for i in at), key=lambda o: idnum(o.get("id")))):
+            ops[i] = op
+    return ops
+
+
+# ---- the change list, in words
+
+STEP_LABEL = {"text": "words", "A": "A", "C": "C", "I": "I", "done": "done looks like", "read_first": "read first",
+              "system": "lands in (words)", "hand": "hand", "hand_name": "hand's name", "batch": "how often",
+              "class": "approval class", "approve_rule": "approve rule", "menu_action": "menu action",
+              "writes": "writes", "reads": "reads"}
+
+
+def _q(v):
+    return '"%s"' % ("" if v is None else v)
+
+
+def describe_ops(ops, old, new):
+    """{"BOARD"|"BEFORE"|"AFTER": {category: [lines]}}, and the layout lines
+    apart. Categories: rows, stages, steps, lines, records, layout."""
+    out = {sec: {c: [] for c in ("rows", "stages", "steps", "lines", "records", "layout")} for sec in ("BOARD", "BEFORE", "AFTER")}
+    views = {("old", w): View(old, w) for w in ("before", "after")}
+    views.update({("new", w): View(new, w) for w in ("before", "after")})
+
+    def lane_name(w, lid, side="new"):
+        b = (new if side == "new" else old)["boards"][w]
+        for l in b["lanes"]:
+            if l["id"] == lid:
+                return l["name"]
+        return lid
+
+    def stage_name(w, sid, side="new"):
+        b = (new if side == "new" else old)["boards"][w]
+        for st in b["stages"]:
+            if st["id"] == sid:
+                return st.get("name") or sid
+        return sid
+
+    def num(w, sid, side="old"):
+        n = views[(side, w)].num.get(sid)
+        return " (step %d)" % n if n else ""
+
+    def rec_name(rid):
+        for r in new.get("records", []) + old.get("records", []):
+            if r["id"] == rid:
+                return r.get("name", rid)
+        return rid
+
+    def touches(v):
+        return ", ".join("%s%s" % (rec_name(x.get("record")), (" " + x["verb"]) if x.get("verb") else "") for x in v or []) or "none"
+
+    def find(w, key, xid, side):
+        for x in (new if side == "new" else old)["boards"][w][key]:
+            if x["id"] == xid:
+                return x
+        return {}
+
+    for op in ops:
+        kind, w = op["op"], op.get("board")
+        sec = (w or "").upper() if w else ("AFTER" if kind in ("add-record",) or str(op.get("id", "")).startswith("R") else "BOARD")
+        put = lambda cat, line: out[sec][cat].append(line)
+        xid = op.get("id")
+        if kind == "add-lane":
+            f = op["fields"]
+            put("rows", '+ row %s "%s" (%s)' % (xid, f["name"], "person" if f.get("kind") == "person" else "system: %s" % f.get("sys")))
+        elif kind == "add-stage":
+            put("stages", '+ stage %s "%s"' % (xid, op["fields"].get("name", "")))
+        elif kind == "add-step":
+            n = views[("new", w)].num.get(xid)
+            tail = "".join("  %s: %s" % (lab, ", ".join(lane_name(w, x) for x in op["fields"][fl]))
+                           for fl, lab in (("lands_in", "lands in"), ("reads_from", "reads from")) if op["fields"].get(fl))
+            if not op["fields"].get("lands_in") and op["fields"].get("system") and w == "before":
+                tail = "  lands in (words): %s%s" % (op["fields"]["system"], tail)
+            put("steps", '+ step %s in %s / %s: "%s"%s%s' % (xid, lane_name(w, op["lane"]), stage_name(w, op["stage"]),
+                                                          op["fields"].get("text", ""), tail, "   (will be step %d)" % n if n else ""))
+        elif kind == "add-record":
+            f = op["fields"]
+            put("records", '+ record %s "%s", born in %s' % (xid, f.get("name"), lane_name("after", f.get("born_in"))))
+        elif kind == "link":
+            put("lines", "+ %s %s -> %s%s" % ("hand-off" if op.get("kind", "handoff") == "handoff" else "rework line",
+                                              op["from"], op["to"], ", via %s" % op["via"] if op.get("via") else ""))
+        elif kind == "unlink":
+            k = find(w, "links", xid, "old")
+            put("lines", "- %s %s -> %s" % ("hand-off" if k.get("kind", "handoff") == "handoff" else "rework line", k.get("from"), k.get("to")))
+        elif kind == "remove":
+            if xid.startswith("T"):
+                s = find(w, "steps", xid, "old")
+                put("steps", '- step %s%s in %s / %s: "%s"' % (xid, num(w, xid).replace("(step", "(was step"), lane_name(w, s.get("lane"), "old"),
+                                                          stage_name(w, s.get("stage"), "old"), s.get("text", "")))
+            elif xid.startswith("L"):
+                put("rows", '- row %s "%s"' % (xid, lane_name(w, xid, "old")))
+            elif xid.startswith("S"):
+                put("stages", '- stage %s "%s"' % (xid, stage_name(w, xid, "old")))
+            elif xid.startswith("R"):
+                put("records", '- record %s "%s"' % (xid, rec_name(xid)))
+        elif kind == "move":
+            s = find(w, "steps", xid, "old")
+            if (op["lane"], op["stage"]) != (s.get("lane"), s.get("stage")):
+                line = "~ step %s%s moved: %s / %s -> %s / %s" % (xid, num(w, xid), lane_name(w, s.get("lane"), "old"), stage_name(w, s.get("stage"), "old"),
+                                                                  lane_name(w, op["lane"]), stage_name(w, op["stage"]))
+                if op["lane"] != s.get("lane"):
+                    line += "        R: %s -> %s" % (lane_name(w, s.get("lane"), "old"), lane_name(w, op["lane"]))
+                put("steps", line)
+            else:
+                oslot = (old["boards"][w]["layout"].get("slot") or {}).get(xid, 0)
+                put("layout", "step %s slot %s -> %s" % (xid, oslot, op.get("slot")))
+        elif kind == "reorder":
+            put("layout", "%s reordered" % ("rows" if op["what"] == "lanes" else "stages"))
+        elif kind == "resize":
+            ow = (old["boards"][w]["layout"].get("width") or {}).get(op["stage"], WIDTH_MIN)
+            put("layout", "stage %s width %s -> %s" % (op["stage"], ow, op["width"] if op["width"] is not None else WIDTH_MIN))
+        elif kind == "set":
+            f, v = op["field"], op["value"]
+            if xid == "meta":
+                put("rows", "~ %s: %s -> %s" % (f.replace("_", " "), _q(old["meta"].get(f)), _q(v)))
+            elif xid.startswith("L"):
+                o = find(w, "lanes", xid, "old")
+                if f == "name":
+                    put("rows", '~ row %s renamed: "%s" -> "%s"' % (xid, o.get("name"), v))
+                else:
+                    put("rows", "~ row %s %s: %s -> %s" % (xid, f, _q(o.get(f)), _q(v)))
+            elif xid.startswith("S"):
+                put("stages", '~ stage %s renamed: "%s" -> "%s"' % (xid, stage_name(w, xid, "old"), v))
+            elif xid.startswith("K"):
+                k = find(w, "links", xid, "old")
+                if f == "ends":
+                    put("lines", "~ line %s now %s -> %s (was %s -> %s)" % (xid, v[0], v[1], k.get("from"), k.get("to")))
+                else:
+                    put("lines", "~ line %s -> %s %s: %s -> %s" % (k.get("from"), k.get("to"), f, _q(k.get(f)), _q(v)))
+            elif xid.startswith("R"):
+                o = next((r for r in old.get("records", []) if r["id"] == xid), {})
+                if f == "born_in":
+                    put("records", "~ record %s born in: %s -> %s" % (xid, lane_name("after", o.get("born_in"), "old"), lane_name("after", v)))
+                elif f == "route" and v == o.get("route"):
+                    continue
+                else:
+                    put("records", "~ record %s %s: %s -> %s" % (xid, f, _q(o.get(f)), _q(v)))
+            elif xid.startswith("T"):
+                s = find(w, "steps", xid, "old")
+                if f in LANE_LISTS:
+                    was, now = s.get(f) or [], v or []
+                    bits = ["+ %s" % lane_name(w, x) for x in now if x not in was] + ["- %s" % lane_name(w, x, "old") for x in was if x not in now]
+                    put("steps", "~ step %s%s %s: %s" % (xid, num(w, xid), "lands in" if f == "lands_in" else "reads from", ", ".join(bits)))
+                elif f in ("writes", "reads"):
+                    put("steps", "~ step %s%s %s: %s -> %s" % (xid, num(w, xid), f, touches(s.get(f)), touches(v)))
+                elif f == "class":
+                    put("steps", "~ step %s%s approval class: %s -> %s" % (xid, num(w, xid), ", ".join(s.get(f) or []) or "none", ", ".join(v) or "none"))
+                else:
+                    put("steps", "~ step %s%s %s: %s -> %s" % (xid, num(w, xid), STEP_LABEL.get(f, f), _q(s.get(f)), _q(v)))
+    return out
+
+
+def change_lines(ops, old, new, marks=None):
+    """The fixed change list (sections BOARD, BEFORE, AFTER; rows, stages,
+    steps, lines, records, layout). Returns (lines, counted changes)."""
+    d = describe_ops(ops, old, new)
+    lines, n = [], 0
+    for sec in ("BOARD", "BEFORE", "AFTER"):
+        body = []
+        for cat in ("rows", "stages", "steps", "lines", "records"):
+            body += d[sec][cat]
+        n += len(body)
+        body += ["layout only (not counted): %s" % x for x in d[sec]["layout"]]
+        if body:
+            lines.append(sec)
+            lines += body
+    return lines, n
+
+
+def _op_keys(op):
+    kind = op["op"]
+    if kind == "set":
+        return {(op["id"], op["field"])}
+    if kind == "move":
+        return {(op["id"], "lane"), (op["id"], "stage"), (op["id"], "slot")}
+    if kind in ("remove", "unlink"):
+        return {(op["id"], "*")}
+    if kind in ("add-step", "add-lane", "add-stage", "add-record"):
+        return {(op["id"], "*")}
+    if kind == "link":
+        return {(op.get("id"), "*"), (op["from"], "links"), (op["to"], "links")}
+    if kind == "reorder":
+        return {("%s:%s" % (op["board"], op["what"]), "order")}
+    if kind == "resize":
+        return {("%s:width:%s" % (op["board"], op["stage"]), "width")}
+    return set()
+
+
+def _clashes(op, theirs):
+    for xid, f in _op_keys(op):
+        for yid, g in theirs:
+            if xid == yid and (f == g or "*" in (f, g)):
+                return True
+    return False
+
+
+# ---- folder files
+
+def _canvas_paths(folder):
+    c = os.path.join(folder, ".canvas")
+    return {"board": os.path.join(folder, "board.json"), "html": os.path.join(folder, "canvas.html"), "dir": c,
+            "file_base": lambda rev: os.path.join(c, "base-%d.json" % rev),
+            "file_issued": lambda rev: os.path.join(c, "issued-%d.json" % rev), "stale": os.path.join(c, "stale"),
+            "state": os.path.join(c, "state.json"), "issued": os.path.join(c, "issued.json"),
+            "base": os.path.join(c, "base.json"), "taken": os.path.join(c, "taken"), "refused": os.path.join(c, "refused")}
+
+
+def _write_atomic(path, text):
+    os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+    data = text.encode("utf-8")  # fails here, before any file is touched
+    tmp = "%s.tmp-%d" % (path, os.getpid())
+    try:
+        with open(tmp, "wb") as fh:
+            fh.write(data)
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+def _write_json(path, obj):
+    _write_atomic(path, json.dumps(obj, ensure_ascii=False, indent=1) + "\n")
+
+
+def _now_iso():
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def _load_state(P):
+    if os.path.isfile(P["state"]):
+        return json.loads(read_text(P["state"]))
+    return None
+
+
+def _keep_block(P, sub, name, text):
+    d = P[sub]
+    os.makedirs(d, exist_ok=True)
+    path = os.path.join(d, name)
+    i = 2
+    while os.path.exists(path):
+        path = os.path.join(d, "%s-%d" % (name, i))
+        i += 1
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write(text if text.endswith("\n") else text + "\n")
+    return path
+
+
+def _counts(fs):
+    return tuple(sum(1 for f in fs if f["severity"] == s) for s in ("floor", "warn", "note"))
+
+
+def read_data_block(html):
+    m = DATA_RE.search(html)
+    if not m:
+        raise ValueError("the page has no studio-data block")
+    body = m.group(0)
+    body = body[body.index(">") + 1:body.rindex("</script>")]
+    return json.loads(body)
+
+
+def _page_shell(html):
+    return DATA_RE.sub("", html)
+
+
+def canvas_html(board, data, template=None):
+    """The template, its vault-only parts cut without a vault, with the
+    one data block put in before the page script."""
+    html = _page_shell(read_text(template or PAGE_PATH))
+    if board["meta"].get("mode") != "vault":
+        html = strip_vault_only(html)
+    blob = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+    tag = '<script type="application/json" id="studio-data">\n%s\n</script>\n' % blob
+    for mark in (PAGE_SCRIPT, "</body>"):
+        if mark in html:
+            i = html.index(mark)
+            return html[:i] + tag + html[i:]
+    return html + tag
+
+
+def cmd_canvas(folder, open_it=False, template=None):
+    P = _canvas_paths(folder)
+    board = _load_board(P["board"])
+    bad = check_board(board)
+    if bad:
+        print("canvas: REFUSED, board.json does not pass the data check. Nothing was written.")
+        for e in bad:
+            print("  " + e)
+        return 1
+    fs = sort_findings(lint(board, board["meta"].get("mode", "vault")))
+    pr = printed(board, findings=fs)
+    st = _load_state(P) or {"uid": None, "rev": None, "last_copy": 0, "applied_since": False}
+    if not st.get("uid"):
+        import secrets
+        st["uid"] = secrets.token_hex(4)[:8]
+    data = {"format": CANVAS_FORMAT, "mode": "canvas", "uid": st["uid"], "rev": board.get("rev", 0),
+            "copy_base": st.get("last_copy", 0), "written": _now_iso(), "board": board, "printed": pr}
+    _write_atomic(P["html"], canvas_html(board, data, template))
+    _write_json(P["issued"], board)
+    _write_json(P["base"], board)
+    # each file keeps its own record, so a copy from an older file is compared
+    # with what was last taken from that file, never with today's board
+    _write_json(P["file_issued"](board.get("rev", 0)), board)
+    _write_json(P["file_base"](board.get("rev", 0)), board)
+    st.update({"rev": board.get("rev", 0), "applied_since": False, "written": data["written"],
+               "taken_rev": board.get("rev", 0)})
+    _write_json(P["state"], st)
+    nb, na = len(board["boards"]["before"]["steps"]), len(board["boards"]["after"]["steps"])
+    print("canvas: %s · rev %d · Before %d steps · After %d steps · %d floor findings. Reload the tab."
+          % (os.path.abspath(P["html"]), data["rev"], nb, na, _counts(fs)[0]))
+    size = len(json.dumps(board, ensure_ascii=True, separators=(",", ":")))
+    if size > BIG_PAYLOAD:
+        print("note: the board is %d KB as a Copy block; prefer reading it from the clipboard over a pasted copy." % (size // 1024))
+    if open_it:
+        import subprocess
+        cmd = {"darwin": ["open"], "win32": ["cmd", "/c", "start", ""]}.get(sys.platform, ["xdg-open"])
+        subprocess.Popen(cmd + [os.path.abspath(P["html"])])
+    return 0
+
+
+def cmd_apply(folder, ops_text, pressed=False):
+    P = _canvas_paths(folder)
+    board = _load_board(P["board"])
+    try:
+        ops = json.loads(ops_text)
+    except ValueError as exc:
+        print("REFUSED  the ops do not parse: %s. Nothing was written." % exc)
+        return EXIT_REFUSED
+    if isinstance(ops, dict):
+        ops = [ops]
+    try:
+        new, changed = apply_ops(board, ops, "session", pressed=pressed)
+    except OpRefused as exc:
+        print("REFUSED  %s. Nothing was written." % refusal_words(exc))
+        return EXIT_REFUSED
+    if not changed:
+        print("apply: nothing changed; board.json is still rev %d." % board.get("rev", 0))
+        return 0
+    _write_json(P["board"], new)
+    st = _load_state(P)
+    if st is not None:
+        st["applied_since"] = True
+        _write_json(P["state"], st)
+    lines, n = change_lines(diff_board(board, new), board, new)
+    print("apply: rev %d -> %d. changed: %s" % (board.get("rev", 0), new["rev"], ", ".join(changed)))
+    for l in lines:
+        print(l)
+    print("findings: %d floor, %d warn, %d note. Run `canvas` to rewrite the page." % _counts(lint(new, new["meta"].get("mode", "vault"))))
+    return 0
+
+
+def read_clipboard():
+    import subprocess
+    env = dict(os.environ, LANG="en_US.UTF-8", LC_ALL="en_US.UTF-8")
+    if sys.platform == "darwin":
+        tries = [["pbpaste"]]
+    elif sys.platform == "win32":
+        tries = [["powershell", "-NoProfile", "-Command",
+                  "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; Get-Clipboard -Raw"]]
+    else:
+        tries = [["wl-paste", "--no-newline"], ["xclip", "-selection", "clipboard", "-o"], ["xsel", "--clipboard", "--output"]]
+    for cmd in tries:
+        try:
+            r = subprocess.run(cmd, capture_output=True, env=env, timeout=10)
+        except (OSError, subprocess.SubprocessError):
+            continue
+        if r.returncode == 0:
+            return r.stdout.decode("utf-8", errors="replace")
+    raise OSError("the clipboard could not be read; save the pasted block to a file and pass --file")
+
+
+def cmd_canvas_in(folder, file=None):
+    P = _canvas_paths(folder)
+    st = _load_state(P)
+    if st is None or not os.path.isfile(P["base"]):
+        print("canvas-in: no canvas was written in %s yet; run `canvas` first." % folder, file=sys.stderr)
+        return 2
+    text = read_text(file) if file else read_clipboard()
+    try:
+        blk = parse_copy_block(text)
+    except CopyRefused as exc:
+        print("canvas-in: REFUSED, %s Nothing was written." % exc.text)
+        return exc.code
+    head = "canvas-in: rev %d, copy %d" % (blk["rev"], blk["copy"])
+    if blk["uid"] != st["uid"]:
+        print("%s: REFUSED, this block is from another SOP (its uid is %s, this folder's is %s). Nothing was written."
+              % (head, blk["uid"], st["uid"]))
+        return EXIT_WRONG_UID
+    if blk["copy"] <= st.get("last_copy", 0):
+        print("%s: REFUSED, this is an older copy than the one I already have (copy %d taken). Nothing was written."
+              % (head, st.get("last_copy", 0)))
+        return EXIT_OLD_COPY
+    disk = _load_board(P["board"])
+    base = _load_board(P["base"])
+    pasted = blk["payload"]["board"]
+    note = blk["payload"].get("note") or ""
+    stamp = "copy-%d-rev-%d.txt" % (blk["copy"], blk["rev"])
+    if os.path.isfile(P["html"]) and os.path.isfile(PAGE_PATH):
+        try:
+            if _page_shell(read_text(P["html"])) != _page_shell(canvas_html(disk, {}, None)):
+                print("warning: canvas.html differs from the template outside its data block (written by hand?). Run `canvas` to rewrite it.")
+        except (OSError, ValueError):
+            pass
+    bad = check_board(pasted)
+    if bad:
+        kept = _keep_block(P, "refused", stamp, blk["block"])
+        print("%s: REFUSED, the pasted board is damaged (it fails the data check). Copy again; if it repeats, "
+              "the page has a bug. Nothing was written; the block is kept at %s." % (head, kept))
+        for e in bad:
+            print("  " + e)
+        return EXIT_DAMAGED
+    stale = []
+    if blk["rev"] != st.get("rev"):
+        stale.append("it was copied from the file of rev %d, and the file now on disk is rev %s" % (blk["rev"], st.get("rev")))
+    if st.get("applied_since") or comparable(disk) != comparable(base):
+        stale.append("Claude changed the board since that file was written")
+    if stale:
+        kept = _keep_block(P, "stale", stamp, blk["block"])
+        fb = P["file_base"](blk["rev"])
+        if not os.path.isfile(fb):
+            print("%s: STALE, %s. Nothing was written; the block is kept at %s." % (head, "; ".join(stale), kept))
+            print("No record of the file of rev %d was kept, so its changes cannot be told apart from what changed since. "
+                  "Ask the owner what he changed, or have him reload and redo it." % blk["rev"])
+            return EXIT_STALE
+        base = _load_board(fb)
+        taken, ignored = _take_owner(pasted, base)
+        try:
+            ops = diff_board(base, taken)
+        except (KeyError, TypeError) as exc:
+            print("%s: REFUSED, the board does not read (%s). Nothing was written." % (head, exc))
+            return EXIT_REFUSED
+        theirs = set()
+        for op in diff_board(base, disk):
+            theirs |= _op_keys(op)
+        clean = [op for op in ops if not _clashes(op, theirs)]
+        clash = [op for op in ops if _clashes(op, theirs)]
+        print("%s: STALE, %s. Nothing was written; the block is kept at %s." % (head, "; ".join(stale), kept))
+        print("What this copy changes, relative to the board last taken from the file of rev %d "
+              "(marked: also changed on disk since, by Claude or by a later copy):" % blk["rev"])
+        lines, n = change_lines(ops, base, taken)
+        mark_ids = {k[0] for op in clash for k in _op_keys(op)}
+        for l in lines:
+            ids = set(re.findall(r"\b[LSTKR][0-9]+\b", l))
+            print(l + ("   [Claude also changed this]" if ids & mark_ids and l[:1] in "+-~" else ""))
+        if note:
+            print("NOTE FROM OWNER: %s" % json.dumps(note, ensure_ascii=False))
+        print("Ready ops that touch nothing Claude changed (apply with `apply`):")
+        print(json.dumps(clean, ensure_ascii=False))
+        print("Ops that touch what Claude also changed (ask the owner first):")
+        print(json.dumps(clash, ensure_ascii=False))
+        return EXIT_STALE
+    taken, ignored = _take_owner(pasted, disk)
+    try:
+        ops = diff_board(disk, taken)
+    except (KeyError, TypeError) as exc:
+        kept = _keep_block(P, "refused", stamp, blk["block"])
+        print("%s: REFUSED, the board does not read (%s). Nothing was written; the block is kept at %s." % (head, exc, kept))
+        return EXIT_REFUSED
+    try:
+        result, changed = apply_ops(disk, ops, "owner", pressed=True) if ops else (disk, [])
+    except OpRefused as exc:
+        kept = _keep_block(P, "refused", stamp, blk["block"])
+        print("%s: REFUSED, one change does not pass the rules: %s. Nothing was written; the block is kept at %s."
+              % (head, refusal_words(exc), kept))
+        lines, _ = change_lines(ops, disk, taken)
+        print("What the copy asked for:")
+        for l in lines:
+            print(l)
+        return EXIT_REFUSED
+    if comparable(result) != comparable(taken):
+        kept = _keep_block(P, "refused", stamp, blk["block"])
+        print("%s: REFUSED, the self-check failed: replaying the changes does not give the pasted board. "
+              "Nothing was written; the block is kept at %s. Fields that differ:" % (head, kept))
+        for p in _diff_paths(comparable(result), comparable(taken)):
+            print("  " + p)
+        return EXIT_MISMATCH
+    was = sort_findings(lint(disk, disk["meta"].get("mode", "vault")))
+    now = sort_findings(lint(result, result["meta"].get("mode", "vault")))
+    lines, n = change_lines(ops, disk, result)
+    # the whole report is made before anything is written, so a failure
+    # here leaves no copy recorded and no board half taken
+    report = ["%s: clean. %d change%s, 0 refused. board.json is %s rev %d." % (
+        head, n, "" if n == 1 else "s", "now" if changed else "still", result.get("rev", 0))]
+    if blk.get("dropped"):
+        report.append("dropped %d half characters (lone surrogates, half an emoji) from the pasted text." % blk["dropped"])
+    if ignored:
+        report.append("ignored (Claude's to change, read from board.json): %s" % "; ".join(ignored))
+    report += lines
+    if note:
+        report.append("NOTE FROM OWNER: %s" % json.dumps(note, ensure_ascii=False))
+    key = lambda f: (f["rule"], f["board"], f["target"])
+    old_keys = {key(f) for f in was}
+    fresh = [f for f in now if key(f) not in old_keys]
+    report.append("findings: %d floor, %d warn, %d note (was %d floor, %d warn, %d note).%s" % (
+        _counts(now) + _counts(was) + ((" New: " + "; ".join("%s %s %s" % key(f) for f in fresh[:8]) + (" ..." if len(fresh) > 8 else "")) if fresh else "",)))
+    report.append("canvas.html not rewritten. Run `canvas` when you have answered.")
+    "\n".join(report).encode("utf-8")
+    st["last_copy"] = blk["copy"]
+    st["taken_rev"] = result.get("rev", 0)
+    for obj in (result, st):
+        json.dumps(obj, ensure_ascii=False).encode("utf-8")
+    if changed:
+        _write_json(P["board"], result)
+    _write_json(P["base"], result)
+    _write_json(P["file_base"](blk["rev"]), result)
+    _keep_block(P, "taken", stamp, blk["block"])
+    _write_json(P["state"], st)
+    for l in report:
+        print(l)
+    return 0
+
+
 # ---------------------------------------------------------------- command line
 
 def _load_board(path):
@@ -2808,7 +4090,7 @@ def _load_board(path):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description="The SOP Studio board: lint, print the tables, rebuild a board from a note.")
+    ap = argparse.ArgumentParser(description="The SOP board: lint, print the tables, rebuild a board from a note, write and read the canvas.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("lint", help="the findings for one board")
     p.add_argument("board")
@@ -2833,10 +4115,31 @@ def main(argv=None):
     p.add_argument("note")
     p.add_argument("--vault")
     p.add_argument("--built-state", dest="built")
+    p = sub.add_parser("canvas", help="write <folder>/canvas.html from <folder>/board.json")
+    p.add_argument("folder")
+    p.add_argument("--open", action="store_true", help="open it in the default browser")
+    p = sub.add_parser("apply", help="the session's own changes to <folder>/board.json, as a JSON op list")
+    p.add_argument("folder")
+    p.add_argument("ops")
+    p.add_argument("--pressed", action="store_true", help="the owner said yes to removing two or more steps")
+    p = sub.add_parser("canvas-in", help="take the owner's Copy block (clipboard, or --file)")
+    p.add_argument("folder")
+    p.add_argument("--file")
     args = ap.parse_args(argv)
     try:
+        if args.cmd == "canvas":
+            return cmd_canvas(args.folder, args.open)
+        if args.cmd == "apply":
+            return cmd_apply(args.folder, args.ops, args.pressed)
+        if args.cmd == "canvas-in":
+            return cmd_canvas_in(args.folder, args.file)
         if args.cmd == "lint":
             board = _load_board(args.board)
+            bad = check_board(board)
+            if bad:
+                for e in bad:
+                    print("FLOOR  BOARD-DATA  %s" % e)
+                return 1
             fs = sort_findings(lint(board, board["meta"].get("mode", "vault")))
             if args.json:
                 print(json.dumps(fs, ensure_ascii=False, indent=1))
