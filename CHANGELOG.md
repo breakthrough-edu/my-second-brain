@@ -2,6 +2,17 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.6.1 · 2026-12-26
+
+### What changes for you
+
+- **Station 3 installs one more skill on its own: Help** (`breakthrough-help`). When you are in the middle of something with the AI and cannot tell what is going on (it went quiet, red text scrolled past, it made something you did not ask for), type `/breakthrough-help`. It tells you which kind of stuck this is, shows you why, and walks you out one step at a time. If it cannot be fixed on the spot it writes a one-page help sheet you can show to a person; it never sends the sheet itself. It keeps its own repo, so someone without a 2nd Brain can install it too.
+
+### What you must do after updating
+
+1. Run `npx skills update -g my-second-brain`.
+2. On a 2nd Brain that is already set up, say **"install more skills"** to add Help, or install it by hand: `npx skills add -g breakthrough-edu/breakthrough-help -a claude-code codex -y`. Then open a new session.
+
 ## v5.6.0 · 2026-12-19
 
 ### What changes for you
