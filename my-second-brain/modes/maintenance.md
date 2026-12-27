@@ -14,6 +14,10 @@ Cadence comes from `cadence_days` in `99_Meta/maintenance-state.md` (weekly by d
 
 It covers the mechanical share of the checks below in seconds, so the human pass spends its attention on judgment (orphans, misfiling, what a wing guide actually says now). The script is strictly report-only: it never moves, renames, or deletes anything, and its findings are proposals. Fold its output into the ONE report at the end; the owner still rules on every fix.
 
+**Dead links are in that report too.** The script resolves every `[[wikilink]]` the way Obsidian does and prints one line per missing target, most-linked first, with the notes that point at it. Propose a fix only where the target is certain (a note that was renamed or moved and can be named); a link whose target cannot be named is listed for the owner, never guessed. Links from notes under `98_Archive/` come as one summary line and are left alone: archive history is not repaired.
+
+**The rulebook can be printed on demand.** `python3 <skill>/scripts/decisions.py "<vault-path>" --lane <lane>` lists the active decisions of one lane (or of every lane, without the flag), newest first. It prints and writes nothing, so there is no index file to keep in step.
+
 ⛔ **Read the report, not the exit code.** `checkup.py` returns 0 even when it printed errors, on purpose (it is a linter, not a gate). A session that checks the exit code and reports "clean" has read nothing.
 
 ⛔ **Do not run `deck.py doctor` here and do not fold dark dashboard cells into this report.** Every key it reports is optional in §8, so nothing it finds is a violation, and a weekly list of legal-but-unfilled keys is a nag the owner learns to scroll past. `doctor` runs when the owner asks why a panel is dark, and no other time.

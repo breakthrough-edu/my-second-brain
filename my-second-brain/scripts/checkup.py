@@ -57,10 +57,15 @@ import json
 import os
 import re
 import sys
+import unicodedata
 
 # The section 8 reader, which lives beside this file in the skill payload.
 # Imported by path rather than by name so that running this script from any
 # working directory still finds its sibling.
+# ⛔ Read-only includes the interpreter's own bytecode cache. Without this
+# line, importing the sibling module leaves a __pycache__ folder beside the
+# installed skill on every run, which is a write this file promises not to make.
+sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 try:
     import doctrine_schema
@@ -149,6 +154,13 @@ DEFAULTS = {
     "scan_skip_dirs": ["98_Archive", "99_Meta/Skills", "99_Meta/Templates",
                        "99_Meta/memory-archive", "99_Meta/auto-memory"],
     "template_dir": "99_Meta/Templates",
+    # The archive room. The wikilink check reads its notes (every other content
+    # check skips them through scan_skip_dirs) but reports them apart, as one
+    # summary line: archive history is kept as it was, not repaired.
+    "archive_dir": "98_Archive",
+    # How many source notes a dead-link finding names in the text report. The
+    # --json output always carries every one.
+    "wikilink_sources_shown": 3,
     # Freshness. Fields read from maintenance-state.md frontmatter, and the day
     # threshold past which each is called stale. If the file carries its own
     # `cadence_days`, that wins over staleness_days for the maintenance fields.
@@ -242,18 +254,24 @@ _SEV_ORDER = {ERROR: 0, WARN: 1, INFO: 2}
 
 
 class Finding:
-    __slots__ = ("severity", "check", "message", "path")
+    __slots__ = ("severity", "check", "message", "path", "detail")
 
-    def __init__(self, severity, check, message, path=None):
+    def __init__(self, severity, check, message, path=None, detail=None):
         self.severity = severity
         self.check = check
         self.message = message
         self.path = path
+        # Structured detail for --json only (the text report never prints it).
+        # A grouped finding keeps its full list here, so the report can stay
+        # short without the machine-readable output losing anything.
+        self.detail = detail
 
     def as_dict(self):
         d = {"severity": self.severity, "check": self.check, "message": self.message}
         if self.path:
             d["path"] = self.path
+        if self.detail is not None:
+            d["detail"] = self.detail
         return d
 
 
@@ -284,9 +302,12 @@ _HEX_COLOR_RE = re.compile(r"[0-9a-f]{3}(?:[0-9a-f]{3})?$")
 def _read_text(path):
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
-            return fh.read()
+            text = fh.read()
     except (OSError, UnicodeError):
         return None
+    # A byte order mark some editors put at the top of a file would hide the
+    # frontmatter's opening delimiter from every reader below.
+    return text[1:] if text.startswith("\ufeff") else text
 
 
 def parse_frontmatter(text):
@@ -784,6 +805,231 @@ def check_freshness(vault, cfg):
     return findings, note
 
 
+# --------------------------------------------------------------------------
+# Wikilinks. The doctrine promises zero dead links; this is the check that
+# holds a vault to it.
+#
+# Resolution follows what Obsidian does with a link, and only as far as "does
+# the note exist": a heading or a block id after `#` is never validated.
+#   - a bare name matches any file in the vault with that basename: markdown
+#     without its extension, every other file type with it;
+#   - a target with a `/` matches a file whose vault-relative path ends with
+#     that path, with or without `.md`;
+#   - a target that starts `./` or `../` is read from the linking note's folder
+#     first, then without its dot segments;
+#   - matching ignores case, and Unicode composition (a file name the operating
+#     system stores decomposed still matches the composed spelling in a note);
+#   - a link that is only `#heading` points at its own note.
+#
+# The name index is built once, in one walk of the vault, as a set of every
+# path suffix of every file. A lookup is then one set membership test however
+# many links the vault holds.
+# --------------------------------------------------------------------------
+_WIKILINK_RE = re.compile(r"!?\[\[([^\[\]\n]*)\]\]")
+_CODE_SPAN_RE = re.compile(r"(`+)(?:(?!\1).)+?\1")
+_PLACEHOLDER_CHARS = ("<", ">", "{", "}")
+_FENCE_RE = re.compile(r"^(`{3,}|~{3,})(.*)$")
+_COMMENT_RE = re.compile(r"<!--.*?-->|%%.*?%%", re.S)
+
+
+def _link_key(s):
+    return unicodedata.normalize("NFC", s).lower()
+
+
+def build_link_index(vault):
+    """One walk of the vault. Returns (suffixes, file_count).
+
+    Dot-prefixed folders and files are left out, as Obsidian leaves them out.
+    Nothing else is: a note in the archive or in a template folder is a
+    perfectly good link TARGET even where it is not judged as a source."""
+    suffixes = set()
+    count = 0
+    # A linked folder is followed, as Obsidian follows it: a note that lives
+    # behind a link is a real target. Every folder is entered once by its real
+    # path, so a link that points back up the tree cannot loop the walk.
+    seen = {os.path.realpath(vault)}
+    for root, dirs, files in os.walk(vault, followlinks=True):
+        keep = []
+        for d in dirs:
+            if d.startswith("."):
+                continue
+            real = os.path.realpath(os.path.join(root, d))
+            if real in seen:
+                continue
+            seen.add(real)
+            keep.append(d)
+        dirs[:] = keep
+        rel_dir = os.path.relpath(root, vault)
+        parts = [] if rel_dir == "." else rel_dir.split(os.sep)
+        for f in files:
+            if f.startswith("."):
+                continue
+            count += 1
+            names = [f]
+            if f.lower().endswith(".md"):
+                names.append(f[:-3])
+            for name in names:
+                segs = [_link_key(p) for p in parts] + [_link_key(name)]
+                for i in range(len(segs)):
+                    suffixes.add("/".join(segs[i:]))
+    return suffixes, count
+
+
+def iter_wikilink_targets(text):
+    """Yield the target of every wikilink and embed in a note: the part before
+    any `|alias` and any `#heading`, stripped.
+
+    Frontmatter is read as written (a link there is a quoted value, such as
+    `project: "[[_X-Brief]]"`). In the body, fenced code blocks and inline code
+    spans are dropped first. A table cell escapes its alias pipe as `\\|`, so
+    the backslash goes with the pipe. Yields "" for a same-note `[[#heading]]`
+    link and for an empty `[[]]`; the caller skips both."""
+    lines = text.splitlines()
+    kept = []
+    i = 0
+    n = len(lines)
+    if lines and _FM_DELIM.match(lines[0]):
+        j = 1
+        while j < n and not _FM_DELIM.match(lines[j]):
+            j += 1
+        if j < n:  # a frontmatter block that closes; an unclosed one is body
+            kept.extend(lines[1:j])
+            i = j + 1
+    # A fence closes only on a line of the same character, at least as long as
+    # the one that opened it, so a three-backtick block shown inside a
+    # four-backtick fence stays code.
+    fence = None  # (character, length) while inside a fenced block
+    body = []
+    while i < n:
+        ln = lines[i]
+        i += 1
+        stripped = ln.strip()
+        m = _FENCE_RE.match(stripped)
+        if fence is None:
+            if m:
+                fence = (m.group(1)[0], len(m.group(1)))
+                continue
+            body.append(_CODE_SPAN_RE.sub(" ", ln))
+        elif (m and m.group(1)[0] == fence[0] and len(m.group(1)) >= fence[1]
+              and not m.group(2).strip()):
+            fence = None
+    # Comments are not rendered, so a link inside one is not a link: HTML
+    # `<!-- -->` and Obsidian `%% %%`, on one line or across several.
+    body_text = _COMMENT_RE.sub(" ", "\n".join(body))
+    for ln in kept + body_text.split("\n"):
+        if "[[" not in ln:
+            continue
+        for m in _WIKILINK_RE.finditer(ln):
+            inner = m.group(1).replace("\\|", "|")
+            # A shell test written in prose, `[[ -f notes.txt ]]`, is not a
+            # link: no note name starts with a space and then a dash.
+            if inner[:1].isspace() and inner.lstrip().startswith("-"):
+                continue
+            target = inner.split("|", 1)[0].split("#", 1)[0]
+            yield target.strip().rstrip("\\").strip()
+
+
+def _resolve_wikilink(target, source_rel, suffixes):
+    t = target.replace("\\", "/")
+    if t.startswith("./") or t.startswith("../"):
+        base = os.path.dirname(source_rel).replace(os.sep, "/")
+        joined = os.path.normpath(os.path.join(base, t)).replace(os.sep, "/")
+        if not joined.startswith("..") and _link_key(joined) in suffixes:
+            return True
+        # The relative path leads nowhere. Fall back to the path without its
+        # dot segments, matched like any other: a WARN that calls a link dead
+        # while the note it names is sitting in the vault costs more trust
+        # than the rare stale relative path it would catch.
+        while t.startswith("./") or t.startswith("../"):
+            t = t.split("/", 1)[1]
+    return _link_key(t.strip("/")) in suffixes
+
+
+def check_wikilinks(vault, cfg):
+    archive_dir = cfg.get("archive_dir", DEFAULTS["archive_dir"])
+    shown = cfg.get("wikilink_sources_shown", DEFAULTS["wikilink_sources_shown"])
+    # The same skip list every content check uses, with two adjustments: the
+    # archive is read (and reported apart), and the template folder is skipped
+    # even if a vault's list forgot it, since a template's links are shapes.
+    skip = [d for d in cfg.get("scan_skip_dirs", DEFAULTS["scan_skip_dirs"])
+            if os.path.normpath(d) != os.path.normpath(archive_dir)]
+    template_dir = cfg.get("template_dir", DEFAULTS["template_dir"])
+    if template_dir and template_dir not in skip:
+        skip.append(template_dir)
+
+    suffixes, file_count = build_link_index(vault)
+    archive_prefix = os.path.normpath(archive_dir) + os.sep
+
+    live = {}     # key -> {"target": first spelling, "sources": {rel: count}}
+    archived = {}
+    notes_read = 0
+    links_read = 0
+    for path in iter_markdown_files(vault, skip):
+        text = _read_text(path)
+        if text is None:
+            continue
+        notes_read += 1
+        if "[[" not in text:
+            continue
+        rel = os.path.relpath(path, vault)
+        bucket = archived if (rel + os.sep).startswith(archive_prefix) else live
+        for target in iter_wikilink_targets(text):
+            # Placeholders are shapes, not links: `[[<Project>-Brief]]`,
+            # `[[{{NAME}}]]`, and a target with no letter or digit in it at
+            # all, which is how prose writes "some link here" (`[[...]]`).
+            if (not target or any(c in target for c in _PLACEHOLDER_CHARS)
+                    or not any(c.isalnum() for c in target)):
+                continue
+            links_read += 1
+            if _resolve_wikilink(target, rel, suffixes):
+                continue
+            # Two shapes are a link only when a file answers to them, and the
+            # line above just found none: `[[0]]` and other bare numbers
+            # (array indexing in prose), and `[[^1]]` (a footnote marker).
+            if target.isdigit() or target.startswith("^"):
+                continue
+            entry = bucket.setdefault(_link_key(target), {"target": target, "sources": {}})
+            entry["sources"][rel] = entry["sources"].get(rel, 0) + 1
+
+    def detail_of(entry):
+        srcs = sorted(entry["sources"].items())
+        return {
+            "target": entry["target"],
+            "links": sum(c for _, c in srcs),
+            "notes": len(srcs),
+            "sources": [{"path": p.replace(os.sep, "/"), "links": c} for p, c in srcs],
+        }
+
+    def ranked(bucket):
+        return sorted((detail_of(e) for e in bucket.values()),
+                      key=lambda d: (-d["notes"], -d["links"], d["target"].lower()))
+
+    findings = []
+    for d in ranked(live):
+        names = [s["path"] for s in d["sources"][:shown]]
+        more = d["notes"] - len(names)
+        findings.append(Finding(
+            WARN, "wikilinks",
+            "dead link [[%s]]: no such note or file; linked from %d note(s): %s%s"
+            % (d["target"], d["notes"], ", ".join(names),
+               (" and %d more" % more) if more > 0 else ""),
+            names[0], detail=d))
+    if archived:
+        targets = ranked(archived)
+        n_links = sum(d["links"] for d in targets)
+        n_notes = len({s["path"] for d in targets for s in d["sources"]})
+        findings.append(Finding(
+            WARN, "wikilinks-archive",
+            "%d dead link(s) to %d target(s) in %d note(s) under %s/. Archive "
+            "history is kept as it was, not repaired; the full list is in --json."
+            % (n_links, len(targets), n_notes, archive_dir.replace(os.sep, "/")),
+            detail={"dead_links": n_links, "dead_targets": len(targets),
+                    "source_notes": n_notes, "targets": targets}))
+    note = ("%d link(s) in %d note(s) checked against %d file(s)"
+            % (links_read, notes_read, file_count))
+    return findings, note
+
+
 def check_safety_lock(vault, cfg):
     """Informational: which of this product's guards are registered in
     ~/.claude/settings.json? Read-only. macOS-only, matching the guards' own
@@ -878,6 +1124,7 @@ CHECK_CLASSES = [
     ]),
     ("Cross-file invariants", [
         ("Freshness", check_freshness),
+        ("Wikilinks", check_wikilinks),
     ]),
 ]
 
@@ -931,6 +1178,13 @@ def run(vault, cfg):
     return all_findings, notes
 
 
+def _report_rank(f):
+    if f.check == "wikilinks" and isinstance(f.detail, dict):
+        return (-f.detail.get("notes", 0), -f.detail.get("links", 0),
+                str(f.detail.get("target", "")).lower())
+    return (0, 0, "")
+
+
 def print_report(vault, cfg, source, findings, notes):
     print("=" * 70)
     print("My Second Brain: vault checkup (read-only)")
@@ -960,7 +1214,9 @@ def print_report(vault, cfg, source, findings, notes):
             continue
         print("\n%s  (%d)" % (sev, len(items)))
         print("-" * 70)
-        for f in sorted(items, key=lambda x: (x.check, x.message)):
+        # Wikilink findings print most linked first. Every other check ranks
+        # 0, so its findings keep the order they always had.
+        for f in sorted(items, key=lambda x: (x.check, _report_rank(x), x.message)):
             loc = ("  <%s>" % f.path) if f.path else ""
             print("  [%s] %s%s" % (f.check, f.message, loc))
 
@@ -1000,6 +1256,15 @@ def main(argv=None):
     ap.add_argument("vault", help="path to the vault root")
     ap.add_argument("--json", action="store_true", help="emit findings as JSON instead of a text report")
     args = ap.parse_args(argv)
+
+    # A Windows console or pipe defaults to the ANSI code page, and a note path
+    # or a link target is often not in it. Report in UTF-8 rather than crash
+    # halfway through a report.
+    for _s in (sys.stdout, sys.stderr):
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError):
+            pass
 
     vault = os.path.abspath(os.path.expanduser(args.vault))
     if not os.path.isdir(vault):

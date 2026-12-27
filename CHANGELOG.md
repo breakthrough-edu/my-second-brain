@@ -2,6 +2,19 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.7.0 · 2026-12-27
+
+### What changes for you
+
+- **The weekly checkup now finds dead links.** Your vault's law promises that a link always leads somewhere, and until now nothing checked. The checkup resolves every `[[link]]` the way Obsidian does and lists each missing note once, with how many notes point at it, most-linked first. Links from archived notes are counted in one line and left alone. Every finding is a warning and a proposal: nothing is changed without your yes.
+- **Your active decisions can be listed by lane.** A new script, `decisions.py`, prints the decisions that still stand, grouped by lane, newest first. It only prints: there is no index file to maintain. Weekly maintenance knows about it, and a vault set up from this version on carries a one-line reminder in its `CLAUDE.md`; on an older vault, ask Claude to run it by name.
+- Both tools read your vault and write nothing to it, not even a cache.
+
+### What you must do after updating
+
+1. Run `npx skills update -g my-second-brain`.
+2. Nothing else. The dead link list appears in your next weekly maintenance.
+
 ## v5.6.1 · 2026-12-26
 
 ### What changes for you
