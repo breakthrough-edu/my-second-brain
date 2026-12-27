@@ -60,7 +60,7 @@ Read `99_Meta/filing-log.md`. **Two signals, both proposals**, and they read two
 
 ## Close
 
-- **Write `## What I noticed` into this week's review.** Open the `type: weekly-review` note the anti-drift half filed in `02_Command-Base/Reviews/` this run and write that one section. ⭐ **It is the only durable thing this half leaves behind.** Everything else here is a proposal that either lands in its own note or does not land at all, and a half of the ritual that leaves nothing readable is exactly the hole the weekly review was invented to fill.
+- **Write `## What I noticed` into this week's review.** Open the `type: weekly-review` note the anti-drift half filed in `02_Command-Base/Reviews/` this run (the newest one, when it filed several) and write that one section. ⭐ **It is the only durable thing this half leaves behind.** Everything else here is a proposal that either lands in its own note or does not land at all, and a half of the ritual that leaves nothing readable is exactly the hole the weekly review was invented to fill.
 
     **What it may be drawn from: the four passes above, and nothing else.** What the pool did this week, what the methods look like read side by side, what the filing log kept deciding by judgment with no rule to cite. If none of that moved, you have no material, and you are not entitled to any.
 
@@ -70,7 +70,7 @@ Read `99_Meta/filing-log.md`. **Two signals, both proposals**, and they read two
 
     If the anti-drift half filed no review this run (an empty week gets none), there is nothing to write into. Say that in one line and move on.
 
-- **Set `last_distill:` in `maintenance-state.md`**, append the history line (proposals made / accepted). ⛔ This half stamps `last_distill` and nothing else; the anti-drift half stamps `last_tidy`. That is what lets the doorbell name the half that is actually overdue.
+- **Set `last_distill:` in `maintenance-state.md`**, append the history line (proposals made / accepted). ⛔ This half stamps `last_distill` and nothing else; the anti-drift half stamps `last_tidy` on every pass and `last_full_tidy` on a full one. That is what lets the doorbell name what is actually overdue.
 - **The first playbook.** If this run is the first time a **playbook** was born in this vault, mark it; one line, no ceremony: "That is your first playbook. A method is one move of yours written down; a playbook is several of them turning out to be one way of working. This is the part nobody could have captured for you."
 - **Next week's hook, once.** Read `next_suggestion:` from `capture-progress.md` so it is concrete: "Doorbell rings in <cadence_days> days. <Next room or lane> is the suggested next move-in. Anything you want me to watch for between now and then?" ⭐ This is the last word of the whole ritual, both halves.
 

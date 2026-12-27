@@ -72,7 +72,8 @@ updated: {{DATE}}
 
 <This playbook's summary: when to run it, what to weigh, the moves. Written from day one
 when the owner dictated the playbook. If this folder holds only methods so far, one line
-pointing at the method instead, until a playbook lands. Revised only with the owner's yes.>
+pointing at the method instead, until a playbook lands. Revised only with the owner's yes.
+⛔ Never "read the whole playbook first" once it is long: see the routing table note below.>
 
 ## What we have learned
 
@@ -103,6 +104,18 @@ The two halves age differently. "How we do this work" goes stale and gets revise
   tells beat 1 to leave that row alone forever.
 ⭐ Third time the same sentence appears in "So" = propose revising "How we do this work".
   That is the whole trigger mechanism, and it is a person noticing a repeat on purpose.
+⭐ ONCE THE PLAYBOOK IS LONG (more than 500 lines, or it keeps a dated addenda log), "How we
+  do this work" carries a routing table, and a door never tells its reader to scan a long
+  playbook whole (doctrine §9.2). A shorter playbook has no table; do not add one early.
+  The shape, written under the summary:
+      Every task reads: <the sections every task needs, named once, here and not per row>.
+      | Doing what | Read which sections |
+      |---|---|
+      | <one kind of task> | <the section headings to read, by name> |
+      <Only when the playbook keeps a dated addenda log:> Before you act, search the
+      addenda log for the action at hand: a newer entry can correct an older section.
+  ⛔ The table routes, it does not summarise: no rule is copied out of the playbook into
+  it. A section is named by its heading, so a renamed heading means a row to fix.
 ⚠️ This file is read every time the folder is opened, so it must not be allowed to grow
   without limit: keep "What we have learned" to a few permanent lines and let old rows sink
   to the bottom of "Recent runs".

@@ -399,13 +399,14 @@ next_suggestion: Business-Profile
 
 `rooms_captured:` and `lanes_captured:` are the two vocabularies: room folder names as scaffold created them (the `<Brand>-Brand-Assets/` folder counts as one room), and the four lane names. `next_suggestion:` is **frontmatter, not a body line**, because distill mode reads it by key to name next week's move-in; it holds one value from those same two vocabularies, and it starts at `Business-Profile`, which is where every first capture begins.
 
-`maintenance-state.md`. **Shape** (⛔ no `type:`; both dates seeded with the setup date, so staleness math never meets an empty value):
+`maintenance-state.md`. **Shape** (⛔ no `type:`; all three dates seeded with the setup date, so staleness math never meets an empty value):
 
 ```markdown
 ---
 cadence_days: 7
 memory_max_lines: 120
 last_tidy: {{DATE}}
+last_full_tidy: {{DATE}}
 last_distill: {{DATE}}
 ---
 
@@ -414,7 +415,7 @@ last_distill: {{DATE}}
 - {{DATE}} · seeded at setup. No maintenance run has happened yet.
 ```
 
-`cadence_days` is the single source for every staleness threshold in the product: doorbells and checkers read it rather than hardcoding 7, so an owner who changes the rhythm changes it once. **`memory_max_lines` is the weight past which `99_Meta/memory.md` is too heavy**, read by the anti-drift pass. ⛔ It is config and never a number written into a mode file: an owner running two businesses legitimately carries a longer memory than one running a stall, and a threshold nobody can move is one they will simply ignore. **`last_tidy` and `last_distill` are the two the doorbell compares**, one per half of the weekly ritual, each stamped by the half that owns it. The body is a one-line-per-run history log, appended by each maintenance pass.
+`cadence_days` is the single source for every staleness threshold in the product: doorbells and checkers read it rather than hardcoding 7, so an owner who changes the rhythm changes it once. **`memory_max_lines` is the weight past which `99_Meta/memory.md` is too heavy**, read by the anti-drift pass. ⛔ It is config and never a number written into a mode file: an owner running two businesses legitimately carries a longer memory than one running a stall, and a threshold nobody can move is one they will simply ignore. **`last_tidy`, `last_full_tidy` and `last_distill` are the three the doorbell compares.** `last_tidy` moves on every maintenance pass, short or full, and is judged at one cadence period; `last_full_tidy` moves only when the full pass ran and `last_distill` only when distillation ran, and both are judged at four cadence periods. ⛔ A short pass never writes `last_full_tidy`, and a state file without that key reads as a full pass that is due, never as one that ran. ⚠️ **The seeded `last_full_tidy` starts the clock; it does not say a full pass ran on setup day.** While it still equals the date on the body's "seeded at setup" line, every reader (the short pass's closing line, the doorbell, the skill's staleness check) says "no full pass since setup" and counts the days from it. The body is a one-line-per-run history log, appended by each maintenance pass.
 
 `memory.md` (from [templates/memory.template.md](../templates/memory.template.md), `{{DATE}}` filled; the seeded session-log line "Vault set up." stays). This is the working memory the generated command-base skill reads at session start and appends to at closeout. Old session-log entries rotate out during weekly maintenance, not here.
 

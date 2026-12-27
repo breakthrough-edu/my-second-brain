@@ -53,13 +53,18 @@ Run these in parallel, then respond:
    <!-- session-open-rev: 1 -->
    ⚠️ Same rules as the other markers in this skill: the marker and its number belong to the `my-second-brain` skill, which looks for it to tell whether this command base runs these three reads yet. Leave both alone.
 7. Sweep `cb:` state by grepping frontmatter (recipe below), apply the boot windows.
-8. **Maintenance doorbell:** read `{{VAULT_PATH}}/99_Meta/maintenance-state.md`. Compare `last_tidy` **and** `last_distill` against `cadence_days` from that same file (never a hardcoded 7: {{YOUR_NAME}} can change the rhythm and this must follow). If either is overdue, mention it once in the morning brief (the dates are seeded at setup, so day one never fires; a missing file or empty date means maintenance is due).
+8. **Maintenance doorbell:** read `{{VAULT_PATH}}/99_Meta/maintenance-state.md`. Three dates, two thresholds, both worked out from `cadence_days` in that same file (never a hardcoded 7: {{YOUR_NAME}} can change the rhythm and this must follow). `last_tidy` is compared against **one** cadence period: it moves on every upkeep pass, short or full. `last_full_tidy` and `last_distill` are compared against **four** cadence periods: they move only when the full pass or the distillation actually ran. If anything is overdue, mention it once in the morning brief (the dates are seeded at setup, so day one never fires; a missing file or empty date means maintenance is due, and a file with no `last_full_tidy` line at all means the full pass is due).
 
-   ⛔ **Name the half that is actually overdue.** The ritual is two passes and they are stamped separately, so a single sentence that always says the same thing is wrong roughly half the time it fires:
+   ⛔ **Name what is actually overdue, and offer the pass that fixes it.** The weekly default is the short pass, and the full pass (every check, then distillation) has its own slower rhythm, so a single sentence that always says the same thing is wrong most of the times it fires:
 
-   - `last_tidy` overdue → "Your vault has not had its upkeep pass in N days. Say 'weekly maintenance' and I will run it."
-   - `last_distill` overdue → "It has been N days since anything got distilled. Say 'distill' and I will run it."
-   - both → say both, in that order, and offer the whole ritual: "Maintenance is N days overdue, upkeep and distillation both. Say the word and I will run the pair."
+   - only `last_tidy` overdue → "Your vault has not had its upkeep pass in N days. Say 'weekly maintenance' and I will run the short pass, about ten minutes of your attention."
+   - `last_full_tidy` overdue → "The full pass last ran N days ago (every check, then distillation). Say 'full maintenance' when you have the time for it."
+   - `last_full_tidy` equal to the date on that file's "seeded at setup" line, and overdue → no full pass has run yet, so say that instead: "There has been no full pass since setup, N days ago. Say 'full maintenance' when you have the time for it."
+   - no `last_full_tidy` line at all → there is no N to give: "This vault has never had a full pass stamped (every check, then distillation). Say 'full maintenance' when you have the time for it."
+   - only `last_distill` overdue, the full pass itself in date → "Nothing has been distilled in N days. Say 'distill' and I will run that half alone."
+   - `last_tidy` overdue together with any of the above → one sentence, the full pass sentence that applies, since the full pass contains the short one, ending: "or say 'weekly maintenance' for the short pass today."
+
+   ⛔ **`last_distill` inside four cadence periods is on schedule and rings nothing.** A short pass does not distill, on purpose; a bell that rang for it every morning between full passes would be an alarm {{YOUR_NAME}} learns to skip.
 
    ⭐ **Why this is spelled out rather than left to phrasing:** it is the first thing this product says to {{YOUR_NAME}} in a week, so it is not a caption, it is the product speaking.
 
@@ -67,7 +72,7 @@ Run these in parallel, then respond:
 
    ⛔ **There is no harvest doorbell here and one must not be added.** ⛔ Do not ring a bell for a weekly pass over new Claude Code sessions, and ⛔ do not propose lines to keep out of sessions unasked: what a session was worth is decided at that session's own closeout, by whoever was in it. `session-history` is installed and searchable on demand; ⛔ it rings no bell.
 
-   <!-- doorbell-rev: 4 -->
+   <!-- doorbell-rev: 5 -->
    ⚠️ Leave that marker alone, and leave the number in it alone. It is not decoration: it is how a later session can tell **which version of these paragraphs this machine is actually loading**, which on a copy install is not the same file as the one in the vault. The `my-second-brain` skill sets it when it rewrites this block. Editing it by hand makes it lie.
 9. **Dashboard doorbell (one line, and it never changes).** Run the `deck.py build` that ships in the `my-second-brain` skill's payload against `{{VAULT_PATH}}`, fail-soft. ⭐ **This is the only rebuild there is**, and ⛔ a second one must not be added to the weekly pass: that pass is reached through a doorbell living in this very session start, so the two would share a single point of failure. One rebuild that runs whenever {{YOUR_NAME}} shows up is the whole mechanism. The engine, the display template and every rule about what it draws live over there and are updated by `npx skills update`; this skill only presses the button. If it errors or `python3` is missing, say nothing and carry on: a dashboard must never delay a morning brief.
 10. ⚠️ **The one step the gate does not touch: this runs on EVERY entry, morning or lean.** If a companion-soul skill exists ({{COMPANION_SOUL_NAME}}), load it LAST so the character is the freshest context; it is one file read, and a lean session without it answers in a voice {{YOUR_NAME}} never chose. If it does not exist yet, read `99_Meta/bootstrap-progress.md` and split three ways on what it says, because "no soul" has three different causes and only one of them is normal (on a lean entry, say the doorbell line only if the first case below applies; the other two belong to mornings):

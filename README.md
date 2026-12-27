@@ -95,7 +95,8 @@ After Setup, your daily driver is the command-base skill it generated for you.
 | "how do we onboard a new hire again?" | Answered from your own SOP note. If the answer shows the SOP is stale, it is updated in the same move |
 | "how did we fix this last time?" | Answered from your searchable session history, if session memory is installed |
 | "compile" (end of day) | Finished work still marked open is listed for your yes, then the day's captures become one dated daily note |
-| "distill" (weekly) | The tidy pass, then proposals for your methodology layer. You rule yes or no |
+| "weekly maintenance" | A short pass: the machine checkup, the Inbox and the memory file, in one report. You rule yes or no |
+| "full maintenance" (about once a month) | Every check, then proposals for your methodology layer. You rule yes or no |
 
 ## Why it holds up
 

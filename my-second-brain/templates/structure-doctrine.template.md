@@ -388,7 +388,8 @@ families:
                                         # certain, and a pillar built on it inherits that
                                         # without saying so. ⛔ Nothing checks this date. The
                                         # freshness check reads maintenance-state.md's
-                                        # `last_tidy` and `last_distill` and nothing else, so
+                                        # `last_tidy`, `last_full_tidy` and `last_distill` and
+                                        # nothing else, so
                                         # the key is a date for a person to weigh, not a rule
                                         # with teeth.
                                         # `source` follows resources: it separates what was
@@ -525,6 +526,17 @@ summary once one is composed.
 It goes stale, so it gets revised, and ⛔ revising it takes the owner's yes like
 everything else in this layer (§4 law 4).
 
+⛔ **A door never tells the reader to scan a long playbook whole.** Once the playbook is
+too long to read in one sitting (more than 500 lines, or it keeps a dated addenda log), the
+top half carries a **routing table, "Doing what, read which sections"**: one row per
+kind of task, naming the sections to read. The sections every task reads are named once,
+above the table. When the playbook keeps a dated addenda log, the door says to search
+that log for the action at hand, because a newer entry can correct an older section.
+⛔ **The table routes, it does not summarise: no rule is copied out of the playbook into
+it.** A rule that lives in two places has one copy going stale, and the door is the copy
+everybody reads. A playbook short enough to read in one sitting needs no table, and its
+door does not grow one in advance.
+
 **Bottom half: everything made with this playbook, where it is, and what came back.**
 ⭐ **One row per output, and the first column is an address**: a wikilink or path when
 the thing lives in the vault, a URL or a plain-words location when it does not. That
@@ -616,4 +628,4 @@ change in this vault.
 
 ## Revision log
 
-- **{{DATE}}**: v4, written at vault setup. Four-layer business wing (`01_Assets` / `02_Work` / `03_SOP` / `04_Methodology`), guide files as folder doors, `02_Command-Base` as its own top-level layer, §8 as the machine-readable record schema, §9 as playbook folders: one folder per kind of work, born from either end (the owner dictates the playbook on day one, or the first method written when a job closes), each with a mandatory door whose top half says how to use the playbook and whose bottom half indexes every output made with it, by address, with a bet on the rows that carried one; §4 law 7 names the five publishable layers and what a page there may say, and §7 closes with the five exits, the one map of when a session's output graduates and who nods. The prose here is the human record; `doctrine_version: 4` in the frontmatter is the same fact in the form a machine can read, and the two say v4 together or one of them is wrong.
+- **{{DATE}}**: v4, written at vault setup. Four-layer business wing (`01_Assets` / `02_Work` / `03_SOP` / `04_Methodology`), guide files as folder doors, `02_Command-Base` as its own top-level layer, §8 as the machine-readable record schema, §9 as playbook folders: one folder per kind of work, born from either end (the owner dictates the playbook on day one, or the first method written when a job closes), each with a mandatory door whose top half says how to use the playbook and whose bottom half indexes every output made with it, by address, with a bet on the rows that carried one, and, once the playbook is too long to read in one sitting, a routing table in the top half that says which sections each kind of task reads; §4 law 7 names the five publishable layers and what a page there may say, and §7 closes with the five exits, the one map of when a session's output graduates and who nods. The prose here is the human record; `doctrine_version: 4` in the frontmatter is the same fact in the form a machine can read, and the two say v4 together or one of them is wrong.

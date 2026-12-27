@@ -136,10 +136,29 @@ LONG_DECIDED = ("The morning bake starts at four so the first trays are out befo
                 "passes sixty loaves.")
 
 
+# Launch-1 sits beside a named Launch-12: a prefix must not pass for a name.
+HOME_LOST = ("03_Personal-Wing/Personal-Projects/Tax-Papers",
+             "04_Bakery-Wing/02_Work/Grow/Launch-1",
+             "04_Bakery-Wing/02_Work/Run/Oven-Service")
+
+
 def build_vault(vault):
     D = "02_Command-Base/Decisions/"
     # --- targets that exist
-    write(vault, "02_Command-Base/Home.md", "# Home\n\nThe directory.\n")
+    write(vault, "02_Command-Base/Home.md",
+          "# Home\n\nThe directory.\n\n- `02_Work/Build/Storefront/`: the shop\n"
+          "- `02_Work/Grow/Launch-12/`: the twelfth launch\n- 项目Night-Market夹\n"
+          "- the garden ([[_Garden-Brief|brief]])\n")
+    # --- projects: named in Home, missing from it, and folders that are not projects
+    for named in ("04_Bakery-Wing/02_Work/Grow/Launch-12", "04_Bakery-Wing/02_Work/Grow/Night-Market",
+                  "03_Personal-Wing/Personal-Projects/Garden"):
+        write(vault, named + "/note.md", "# Note\n")
+    for lost in HOME_LOST:
+        write(vault, lost + "/note.md", "# Note\n")
+    write(vault, "03_Personal-Wing/Personal-Projects/Garden/_Garden-Brief.md", "# Garden\n")
+    write(vault, "04_Bakery-Wing/02_Work/Build/Storefront/Drawings/sketch.md", "# Sketch\n")
+    write(vault, "04_Bakery-Wing/02_Work/Build/.cache/x.md", "# x\n")
+    write(vault, "98_Archive/02_Work/Build/Closed-Stall/note.md", "# Note\n")
     write(vault, "04_Bakery-Wing/02_Work/Build/Storefront/_Storefront-Brief.md",
           "---\ncb: project\n---\n# Storefront\n\n## Opening hours\n\nSeven to three. ^hours\n")
     write(vault, "04_Bakery-Wing/02_Work/Build/Storefront/Tasks/Paint-The-Door.md",
@@ -414,6 +433,23 @@ def block_l(vault):
 # --------------------------------------------------------------------------
 # D: the decisions list
 # --------------------------------------------------------------------------
+def block_h(vault, empty):
+    """Projects that Home.md does not name."""
+    code, out, err = run(CHECKUP, vault, "--json")
+    rep = json.loads(out)
+    got = [x for x in rep["findings"] if x["check"] == "home-directory"]
+    row = [c for c in rep["checks"] if c["label"] == "Projects named in Home"]
+    check("H1 the check is wired in as its own row", len(row) == 1, rep["checks"])
+    check("H2 exactly the three planted projects are reported, and a prefix is not a name",
+          sorted(x["path"] for x in got) == sorted(HOME_LOST), [x["path"] for x in got])
+    check("H3 every one is WARN", bool(got) and all(x["severity"] == "WARN" for x in got), got)
+    code, out, err = run(CHECKUP, empty, "--json")
+    rep = json.loads(out)
+    check("H4 a vault with no Home.md gets a note, not a finding and not a crash",
+          code == 0 and not [x for x in rep["findings"] if x["check"] in ("home-directory", "check-crashed")]
+          and any("projects not checked" in str(c.get("note")) for c in rep["checks"]), rep["checks"])
+
+
 def block_d(vault, empty):
     code, out, err = run(DECISIONS, vault)
     check("D1 decisions.py runs and exits 0", code == 0, err[-300:])
@@ -535,6 +571,7 @@ def main():
         before = snapshot(tmp)
         scripts_before = snapshot(SCRIPTS)
         block_l(vault)
+        block_h(vault, empty)
         block_d(vault, empty)
         after = snapshot(tmp)
         check("R1 no file of the throwaway vault changed",

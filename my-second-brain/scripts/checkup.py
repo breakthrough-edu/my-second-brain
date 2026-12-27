@@ -158,13 +158,21 @@ DEFAULTS = {
     # check skips them through scan_skip_dirs) but reports them apart, as one
     # summary line: archive history is kept as it was, not repaired.
     "archive_dir": "98_Archive",
+    # The vault's one directory, read by the check that names missing projects.
+    "home_file": "02_Command-Base/Home.md",
     # How many source notes a dead-link finding names in the text report. The
     # --json output always carries every one.
     "wikilink_sources_shown": 3,
     # Freshness. Fields read from maintenance-state.md frontmatter, and the day
     # threshold past which each is called stale. If the file carries its own
     # `cadence_days`, that wins over staleness_days for the maintenance fields.
-    "freshness_fields": ["last_tidy", "last_distill"],
+    # The weekly maintenance has two tiers (modes/maintenance.md): `last_tidy`
+    # moves on every pass and is judged at one cadence period; the fields in
+    # `freshness_full_pass_fields` move only when the full pass or the
+    # distillation ran, and are judged at `full_pass_cadences` periods.
+    "freshness_fields": ["last_tidy", "last_full_tidy", "last_distill"],
+    "freshness_full_pass_fields": ["last_full_tidy", "last_distill"],
+    "full_pass_cadences": 4,
     "staleness_days": 7,
     "filing_log_file": "filing-log.md",
     "filing_log_stale_days": 14,
@@ -770,20 +778,32 @@ def check_freshness(vault, cfg):
         except (ValueError, TypeError):
             cadence = None
         threshold = cadence if cadence else cfg.get("staleness_days", DEFAULTS["staleness_days"])
+        full_fields = cfg.get("freshness_full_pass_fields", DEFAULTS["freshness_full_pass_fields"])
+        full_threshold = threshold * cfg.get("full_pass_cadences", DEFAULTS["full_pass_cadences"])
         for field in cfg.get("freshness_fields", DEFAULTS["freshness_fields"]):
             val = fm.get(field)
             d = parse_date(val)
             if d is None:
+                if field == "last_full_tidy" and val in (None, ""):
+                    # A vault set up before the two tiers existed has no such
+                    # key. That is not damage, so it is not a warning: it is
+                    # the fact that no full pass has been stamped yet.
+                    findings.append(Finding(
+                        INFO, "freshness",
+                        "full pass never stamped (maintenance-state has no 'last_full_tidy')",
+                        "%s/maintenance-state.md" % meta_dir))
+                    continue
                 findings.append(Finding(
                     WARN, "freshness",
                     "maintenance-state '%s' missing or unparseable" % field,
                     "%s/maintenance-state.md" % meta_dir))
                 continue
             age = (today() - d).days
-            if age > threshold:
+            limit = full_threshold if field in full_fields else threshold
+            if age > limit:
                 findings.append(Finding(
                     WARN, "freshness",
-                    "%s is %d days old (threshold %d): %s" % (field, age, threshold, d.isoformat()),
+                    "%s is %d days old (threshold %d): %s" % (field, age, limit, d.isoformat()),
                     "%s/maintenance-state.md" % meta_dir))
     # filing-log.md
     fl_name = cfg.get("filing_log_file", DEFAULTS["filing_log_file"])
@@ -943,6 +963,62 @@ def _resolve_wikilink(target, source_rel, suffixes):
         while t.startswith("./") or t.startswith("../"):
             t = t.split("/", 1)[1]
     return _link_key(t.strip("/")) in suffixes
+
+
+def iter_project_folders(vault):
+    """Yield the vault-relative path of every project folder.
+
+    A project is a folder directly under a wing's `02_Work/<Lane>/`, or directly
+    under a wing's `Personal-Projects/`. What is inside a project is the
+    project's own business and is not looked at, and a dot folder is machinery.
+    A linked folder is not a project of this vault.
+    """
+    def subdirs(*parts):
+        base = os.path.join(vault, *parts)
+        try:
+            names = sorted(os.listdir(base))
+        except OSError:
+            return []
+        return [n for n in names if not n.startswith(".")
+                and os.path.isdir(os.path.join(base, n))
+                and not os.path.islink(os.path.join(base, n))]
+
+    archive = os.path.normpath(DEFAULTS["archive_dir"])
+    for wing in subdirs():
+        if wing == archive:
+            continue
+        for name in subdirs(wing, "Personal-Projects"):
+            yield "/".join((wing, "Personal-Projects", name))
+        for lane in subdirs(wing, "02_Work"):
+            for name in subdirs(wing, "02_Work", lane):
+                yield "/".join((wing, "02_Work", lane, name))
+
+
+def check_home_directory(vault, cfg):
+    """Projects Home.md does not name.
+
+    The mechanical slice of the doors-and-directory check: projects are the
+    folders made most often, so they are the ones the directory loses. Named
+    means the folder's own name, or its `_<Name>-Brief`, appears as a whole
+    word: `Launch-12` in Home does not stand in for `Launch-1`.
+    """
+    home_rel = cfg.get("home_file", DEFAULTS["home_file"])
+    text = _read_text(os.path.join(vault, home_rel))
+    if text is None:
+        return [], "%s not found or unreadable; projects not checked against it" % home_rel
+    text = unicodedata.normalize("NFC", text)
+    findings = []
+    total = 0
+    for rel in iter_project_folders(vault):
+        total += 1
+        name = re.escape(unicodedata.normalize("NFC", rel.rsplit("/", 1)[1]))
+        # ASCII word characters only: Chinese text may touch a name directly.
+        if re.search(r"(?<![A-Za-z0-9_-])(?:%s|_%s-Brief)(?![A-Za-z0-9_-])" % (name, name), text):
+            continue
+        findings.append(Finding(
+            WARN, "home-directory",
+            "project folder not named in %s: %s" % (home_rel, rel), rel))
+    return findings, "%d project folder(s) checked against %s" % (total, home_rel)
 
 
 def check_wikilinks(vault, cfg):
@@ -1125,6 +1201,7 @@ CHECK_CLASSES = [
     ("Cross-file invariants", [
         ("Freshness", check_freshness),
         ("Wikilinks", check_wikilinks),
+        ("Projects named in Home", check_home_directory),
     ]),
 ]
 

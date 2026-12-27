@@ -2,6 +2,20 @@
 
 Newest first. Each heading is a release; the git tag of the same name points at it. To update: `npx skills update -g my-second-brain`. An update changes the skill files only, never your vault.
 
+## v5.8.0 · 2026-12-27
+
+### What changes for you
+
+- **Weekly maintenance is now short by default.** The short pass is what fits in a week: the machine checkup, the Inbox, the memory file, one report and one yes from you. The full pass keeps every check there was before, distillation included, and Claude offers it when about a month has gone by without one. Say **"full maintenance"** whenever you want it. Every short pass ends by telling you when the full one last ran.
+- **The checkup names projects missing from `Home.md`.** `Home.md` is your vault's only directory, and a project it does not name is a project nobody finds. The weekly checkup now lists them, and Claude proposes the missing lines. Nothing is written without your yes.
+- **Changing a house rule now takes the old wording out.** When you change a rule of your vault, Claude looks for every place that still teaches the old one and replaces it. What the rule used to say is kept in the revision log only, so a later search does not bring back a rule you dropped.
+- **A long playbook gets a "doing what, read which sections" table** at its folder's door, on your yes, so Claude reads the part the job needs instead of the whole thing.
+
+### What you must do after updating
+
+1. Run `npx skills update -g my-second-brain`, then open a new session.
+2. On a 2nd Brain that is already set up, say **"update my maintenance doorbell"** once, so the morning reminder knows the short and the full pass.
+
 ## v5.7.0 · 2026-12-27
 
 ### What changes for you

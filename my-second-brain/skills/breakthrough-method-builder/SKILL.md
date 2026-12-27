@@ -118,7 +118,7 @@ From the **Method template** in `99_Meta/Templates/`, into `04_Methodology/Playb
 3. **Get the three jobs** (section above), in the same breath as step 2 while they are already talking about this kind of work.
 4. **Write the playbook** from the Playbook template into that same folder, `<the-kind-of-work>-playbook.md`. `references:` is filled at birth with the lessons and decisions it leans on, ⛔ once, never revisited (doctrine §7).
 5. **Flip each contributing method** to `status: superseded` with `distilled_into:` naming the playbook. ⛔ Never delete one: which fights this came out of has to stay answerable.
-6. **Update the door's top half** to be the playbook's summary instead of a pointer at a method. ⛔ Do not copy the playbook's text into the door, and ⛔ do not rewrite any row already in the bottom half: those are things that already happened. (Adding the one new row in step 8 is not rewriting them.)
+6. **Update the door's top half** to be the playbook's summary instead of a pointer at a method. ⛔ Do not copy the playbook's text into the door, and ⛔ do not rewrite any row already in the bottom half: those are things that already happened. (Adding the one new row in step 8 is not rewriting them.) When the playbook you just wrote is long, offer the routing table ("A long playbook gets a routing table in its door", below).
 7. **`confirmed_by_owner: true` only after they have seen the actual note and said yes.** One line in `99_Meta/filing-log.md`, and the memory pointer already names this folder, so it does not change.
 8. **Set up the clean run** (section above) and land it as a row in the door's bottom half. ⛔ You do not perform it yourself, in this session; that is the whole point of it.
 
@@ -130,7 +130,7 @@ From the **Method template** in `99_Meta/Templates/`, into `04_Methodology/Playb
 2. ⭐ **Push once on the judgment, because that is what makes it a playbook rather than an SOP**: "what do you weigh that somebody copying your steps would get wrong?"
 3. **Get the three jobs** (section above). ⭐ **On this branch it matters most**: nothing has accumulated, so those three jobs are the only thing the playbook can later be checked against.
 4. **Write the playbook** from the Playbook template into the folder, `<the-kind-of-work>-playbook.md`. `references:` filled at birth with the lessons and decisions it leans on, ⛔ once, never revisited (§7). ⛔ Nothing flips to `superseded`: there are no methods to supersede, and that absence is also how a later reader tells a dictated playbook from a composed one.
-5. **Write the door in the same breath** (see below), its top half being this playbook's summary from day one. ⭐ Its "Recent runs" table starts with exactly one row, the clean run set up in step 8; before that row it is empty, and empty is correct, not incomplete.
+5. **Write the door in the same breath** (see below), its top half being this playbook's summary from day one, with the routing table offered when the playbook came out long (section below). ⭐ Its "Recent runs" table starts with exactly one row, the clean run set up in step 8; before that row it is empty, and empty is correct, not incomplete.
 6. **The folder's name into `02_Command-Base/Home.md`**, in the grouped line for `04_Methodology/Playbooks/`.
 7. ⛔ **Write the memory pointer, naming the FOLDER**, in the owner's own search words (see the pointer rule above), and one line in `99_Meta/filing-log.md`. ⚠️ On this branch nothing wrote that pointer earlier, so it does not already exist.
 8. **`confirmed_by_owner: true` only after they have seen the actual note and said yes**, then **set up the clean run** (section above) as the door's first row. ⛔ You do not perform it yourself, in this session.
@@ -156,9 +156,31 @@ From the **Method template** in `99_Meta/Templates/`, into `04_Methodology/Playb
 
 ⛔ **Never on your own initiative**, and ⛔ never a received page landed because it came from someone senior, a famous book or the company's own wiki: where it came from changes what `received_from:` says, never whether the owner's yes is needed.
 
+## A long playbook gets a routing table in its door
+
+⛔ **A door never tells the reader to scan a long playbook whole** (doctrine §9.2). A playbook that has grown past one sitting gets read badly: a session skims it, or reads all of it and loses the part the job at hand needed. So once a playbook passes the threshold, the door's top half says which sections each kind of task reads.
+
+**When you check.** Every time this run writes or rewrites a playbook, and when the owner asks for the table by name (a yes to the maintenance pass's proposal counts). ⛔ Not on a run that only adds a method to the folder: an offer repeated at every visit is a nag. Count the playbook's lines and look for a dated addenda log in it. ⛔ A count, not a judgment of how the playbook reads.
+
+**The threshold.** More than 500 lines, or the playbook keeps a dated addenda log (a running list of dated corrections and additions, whatever its heading). Either one is enough. Under both, say nothing and add nothing: ⛔ a short playbook's door does not grow a table in advance.
+
+**Offer it, once.** "This playbook is past what anyone reads in one sitting. Want a routing table in its door, saying which sections each kind of task reads?" ⛔ The offer is yours to make and the yes is the owner's; a no is a complete answer and is not raised again this run. A door whose top half already has the table is checked instead: every section a row names still exists under that heading in the playbook, and a row that points at a heading that is gone is put to the owner as one fix.
+
+**On the yes, draft it into the top half, under the summary:**
+
+1. **Name once, above the table, the sections every task reads.** One line: "Every task reads: ...". ⛔ Not repeated in every row.
+2. **The table, "Doing what, read which sections": one row per kind of task.** The first column is a kind of task in the owner's words; the second names the sections to read, by their headings in the playbook. ⭐ Take the kinds of task from what this folder has actually been used for (the door's "Recent runs", the three jobs written into the playbook, what the owner says now), ⛔ never from a list you made up to look complete.
+3. **When the playbook keeps a dated addenda log, one line under the table** telling the reader to search that log for the action at hand before acting, because a newer entry can correct an older section.
+4. ⛔ **The table routes, it does not summarise.** No rule is copied out of the playbook into the door: a rule in two places has one copy going stale, and the door is the copy everybody reads. If a row needs a sentence of explanation to be usable, the playbook's section heading is what is wrong; say so instead of patching it in the door.
+5. **Check every section you named against the playbook's real headings** before showing it. A row that routes to a heading that does not exist sends the reader nowhere.
+6. **Remove any line in the top half that tells the reader to read the whole playbook first.** The table replaces it.
+7. ⛔ **The owner sees the actual top half and says yes before it is written**: revising a door's top half takes their yes like everything else in this layer (doctrine §4 law 4). ⛔ You do not touch the bottom half, and ⛔ you do not reorganise the playbook to make the table easier to write; a playbook that needs reorganising is a rewrite the owner asks for, not a side effect.
+
+⚠️ **This section carries the table's shape on purpose, unlike the rest of the door.** A vault set up before this rule shipped has a Playbook-Guide template, and a doctrine, that never mention it, and an update does not change either. The steps above are what you follow in such a vault; where the vault's own template does carry the table, the two say the same thing.
+
 ## The door's shape lives in the template, not in here
 
-⛔ **Never write a door from memory or from an example in this file.** Read the **Playbook-Guide** block in `99_Meta/Templates/` and follow it. If this file carried a copy it would drift from the template the first time either changed, and a door is the one file in that folder every future session is guaranteed to read.
+⛔ **Never write a door from memory or from an example in this file.** Read the **Playbook-Guide** block in `99_Meta/Templates/` and follow it. If this file carried a copy it would drift from the template the first time either changed, and a door is the one file in that folder every future session is guaranteed to read. (The routing table of a long playbook is the one part written out in this file, in the section above, for the reason given there.)
 
 ## What this skill is NOT
 
